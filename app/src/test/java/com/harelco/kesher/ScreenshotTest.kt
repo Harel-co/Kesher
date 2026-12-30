@@ -1,0 +1,154 @@
+package com.harelco.kesher
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import com.harelco.kesher.data.CallEntry
+import com.harelco.kesher.data.Contact
+import com.harelco.kesher.data.PhoneNumber
+import com.harelco.kesher.ui.screens.ContactDetailScreen
+import com.harelco.kesher.ui.screens.ContactsScreen
+import com.harelco.kesher.ui.screens.FavoritesScreen
+import com.harelco.kesher.ui.screens.KeypadScreen
+import com.harelco.kesher.ui.screens.RecentsScreen
+import com.harelco.kesher.ui.theme.KesherTheme
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * Renders the phone screens on the JVM so the layout can be checked without a device.
+ * Screenshots land in app/build/reports/paparazzi/images.
+ */
+class ScreenshotTest {
+
+    @get:Rule
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
+
+    private val now = System.currentTimeMillis()
+
+    private fun contact(id: Long, name: String, number: String, label: String = "נייד") = Contact(
+        id = id,
+        lookupKey = "key-$id",
+        name = name,
+        photoUri = null,
+        starred = id < 4,
+        numbers = listOf(PhoneNumber(number = number, normalized = number, label = label)),
+    )
+
+    private val contacts = listOf(
+        contact(1, "דנה כהן", "052-1234567"),
+        contact(2, "אמא", "054-9876543", "בית"),
+        contact(3, "יוסי לוי", "050-5551234", "עבודה"),
+        contact(4, "Maya Ben David", "058-4443322"),
+        contact(5, "אבי מזרחי", "053-7778899"),
+        contact(6, "רונית שפירא", "052-3334455"),
+        contact(7, "Omer Katz", "054-2223344"),
+        contact(8, "שירה אבידן", "050-9998877"),
+    )
+
+    private val labels = mapOf(
+        1L to setOf("עבודה"),
+        2L to setOf("אישי"),
+        3L to setOf("עבודה"),
+        5L to setOf("חברים"),
+    )
+
+    private val calls = listOf(
+        CallEntry(1, "052-1234567", "0521234567", "דנה כהן", android.provider.CallLog.Calls.OUTGOING_TYPE, now - 1000 * 60 * 12, 143, 1),
+        CallEntry(2, "054-9876543", "0549876543", "אמא", android.provider.CallLog.Calls.INCOMING_TYPE, now - 1000 * 60 * 90, 620, 2),
+        CallEntry(3, "050-5551234", "0505551234", "יוסי לוי", android.provider.CallLog.Calls.MISSED_TYPE, now - 1000 * 60 * 200, 0, 3),
+        CallEntry(4, "058-4443322", "0584443322", "Maya Ben David", android.provider.CallLog.Calls.OUTGOING_TYPE, now - 1000 * 60 * 60 * 26, 60, 4),
+        CallEntry(5, "053-7778899", "0537778899", "אבי מזרחי", android.provider.CallLog.Calls.INCOMING_TYPE, now - 1000 * 60 * 60 * 30, 42, 5),
+    )
+
+    @Composable
+    private fun Hebrew(content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            KesherTheme(dynamicColor = false, darkTheme = false) {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    content()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun favorites() {
+        paparazzi.snapshot {
+            Hebrew {
+                FavoritesScreen(
+                    favorites = contacts.take(6),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    labels = labels,
+                    selectedLabel = null,
+                    onSelectLabel = {},
+                    onManageLabels = {},
+                    onCall = {},
+                    onOpenContact = {},
+                    onMove = { _, _ -> },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun recents() {
+        paparazzi.snapshot {
+            Hebrew {
+                RecentsScreen(
+                    calls = calls,
+                    contactById = { id -> contacts.firstOrNull { it.id == id } },
+                    onOpenContact = {},
+                    onCallNumber = {},
+                    onOpenNumber = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun contacts() {
+        paparazzi.snapshot {
+            Hebrew {
+                ContactsScreen(contacts = contacts, onOpenContact = {}, onCall = {})
+            }
+        }
+    }
+
+    @Test
+    fun keypad() {
+        paparazzi.snapshot {
+            Hebrew {
+                KeypadScreen(contacts = contacts, onCall = {}, onOpenContact = {})
+            }
+        }
+    }
+
+    @Test
+    fun contactDetail() {
+        paparazzi.snapshot {
+            Hebrew {
+                ContactDetailScreen(
+                    contact = contacts[0],
+                    labels = setOf("עבודה"),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    calls = calls.take(3),
+                    isFavorite = true,
+                    onBack = {},
+                    onCall = {},
+                    onToggleFavorite = {},
+                    onToggleLabel = {},
+                    onEditContact = {},
+                    onManageLabels = {},
+                )
+            }
+        }
+    }
+}
