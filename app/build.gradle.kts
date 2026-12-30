@@ -27,6 +27,11 @@ android {
     }
 
     buildTypes {
+        // Debug builds carry the same signing key so a stopgap debug APK installs over a
+        // release build without an uninstall.
+        debug {
+            signingConfig = signingConfigs.getByName("personal")
+        }
         release {
             // Shrinking matters here: the full Material icon set alone is ~50MB of classes.
             isMinifyEnabled = false
