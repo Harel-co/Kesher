@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,6 +65,9 @@ class MainActivity : ComponentActivity() {
             val base = LocalContext.current
             val localized = remember(language) { base.withLanguage(language) }
             CompositionLocalProvider(
+                // Compose looks this up through the view tree; providing it here makes the
+                // permission and file-picker launchers work regardless of that lookup.
+                LocalActivityResultRegistryOwner provides this@MainActivity,
                 LocalContext provides localized,
                 LocalResources provides localized.resources,
                 LocalConfiguration provides localized.resources.configuration,
