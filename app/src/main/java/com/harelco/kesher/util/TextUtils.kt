@@ -1,0 +1,115 @@
+package com.harelco.kesher.util
+
+import java.text.Collator
+import java.util.Locale
+
+/**
+ * Text matching rules for a Hebrew + English address book.
+ *
+ * Hebrew needs three things the platform does not hand us for free: final letters
+ * folded to their regular form (so "ך" matches "כ"), niqqud removed, and a
+ * Hebrew-aware sort order.
+ */
+object TextUtils {
+
+    private val niqqud = Regex("[\\u0591-\\u05C7]")
+
+    /** Lowercased, niqqud-free, final-letter-folded form used for matching and sorting. */
+    fun fold(input: String): String {
+        val stripped = niqqud.replace(input, "").lowercase(Locale.ROOT)
+        val out = StringBuilder(stripped.length)
+        for (ch in stripped) {
+            out.append(
+                when (ch) {
+                    'ך' -> 'כ'
+                    'ם' -> 'מ'
+                    'ן' -> 'נ'
+                    'ף' -> 'פ'
+                    'ץ' -> 'צ'
+                    else -> ch
+                }
+            )
+        }
+        return out.toString().trim()
+    }
+
+    /** Digits only, with an Israeli country prefix rewritten to the local 0 form. */
+    fun normalizeNumber(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        return when {
+            digits.startsWith("00972") -> "0" + digits.removePrefix("00972")
+            digits.startsWith("972") && digits.length > 9 -> "0" + digits.removePrefix("972")
+            else -> digits
+        }
+    }
+
+    /** Last 7 digits: a forgiving key for matching numbers typed with different prefixes. */
+    fun tailKey(raw: String): String = normalizeNumber(raw).takeLast(7)
+
+    fun startsWithLetter(name: String, letter: String): Boolean {
+        val folded = fold(name)
+        val target = fold(letter)
+        return folded.isNotEmpty() && target.isNotEmpty() && folded.first() == target.first()
+    }
+
+    /** True when every whitespace-separated token of [query] appears somewhere in [name]. */
+    fun nameMatches(name: String, query: String): Boolean {
+        val q = fold(query)
+        if (q.isEmpty()) return true
+        val n = fold(name)
+        return q.split(' ').filter { it.isNotBlank() }.all { n.contains(it) }
+    }
+
+    fun numberMatches(number: String, query: String): Boolean {
+        val digits = query.filter { it.isDigit() }
+        if (digits.isEmpty()) return false
+        return normalizeNumber(number).contains(digits)
+    }
+
+    /** Latin letters offered by the letter index. */
+    val latinLetters: List<String> = ('A'..'Z').map { it.toString() }
+
+    /** Hebrew alphabet without final forms, the set offered by the letter index. */
+    val hebrewLetters: List<String> = listOf(
+        "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "כ", "ל", "מ",
+        "נ", "ס", "ע", "פ", "צ", "ק", "ר", "ש", "ת",
+    )
+
+    /** Which letters actually have contacts, so the index never shows a dead letter. */
+    fun lettersWithMatches(names: List<String>, letters: List<String>): List<String> =
+        letters.filter { letter -> names.any { startsWithLetter(it, letter) } }
+
+    private val collator: Collator = Collator.getInstance(Locale("he", "IL")).apply {
+        strength = Collator.PRIMARY
+    }
+
+    fun compareNames(a: String, b: String): Int = collator.compare(a, b)
+
+    /** Digit a character maps to on a 9-key pad, for the dial pad's live contact filter. */
+    fun digitFor(ch: Char): Char? = when (ch.lowercaseChar()) {
+        in 'a'..'c' -> '2'
+        in 'd'..'f' -> '3'
+        in 'g'..'i' -> '4'
+        in 'j'..'l' -> '5'
+        in 'm'..'o' -> '6'
+        in 'p'..'s' -> '7'
+        in 't'..'v' -> '8'
+        in 'w'..'z' -> '9'
+        'א', 'ב', 'ג' -> '2'
+        'ד', 'ה', 'ו' -> '3'
+        'ז', 'ח', 'ט' -> '4'
+        'י', 'כ', 'ל', 'מ' -> '5'
+        'נ', 'ס', 'ע', 'פ' -> '6'
+        'צ', 'ק', 'ר', 'ש' -> '7'
+        'ת' -> '8'
+        else -> null
+    }
+
+    /** T9 form of a name, spaces and unmapped characters dropped. */
+    fun t9(name: String): String = buildString {
+        for (ch in fold(name)) {
+            val digit = digitFor(ch)
+            if (digit != null) append(digit)
+        }
+    }
+}

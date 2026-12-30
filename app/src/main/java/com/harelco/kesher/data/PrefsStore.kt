@@ -1,0 +1,115 @@
+package com.harelco.kesher.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Everything the app owns that the address book does not: the hand-ordered favorites
+ * list, the labels he assigns to people, the label order behind the filter chips,
+ * and whether a tap dials straight away.
+ *
+ * Stored in SharedPreferences as small JSON blobs. Contact ids are the key, so the
+ * data follows the contact as long as it lives in the address book.
+ */
+class PrefsStore(context: Context) {
+
+    private val prefs = context.getSharedPreferences("kesher.prefs", Context.MODE_PRIVATE)
+
+    private val _favoriteIds = MutableStateFlow(readLongList(KEY_FAVORITES))
+    val favoriteIds: StateFlow<List<Long>> = _favoriteIds.asStateFlow()
+
+    private val _labels = MutableStateFlow(readLabels())
+    val labels: StateFlow<Map<Long, Set<String>>> = _labels.asStateFlow()
+
+    private val _labelOrder = MutableStateFlow(readLabelOrder())
+    val labelOrder: StateFlow<List<String>> = _labelOrder.asStateFlow()
+
+    private val _directCall = MutableStateFlow(prefs.getBoolean(KEY_DIRECT_CALL, true))
+    val directCall: StateFlow<Boolean> = _directCall.asStateFlow()
+
+    fun setFavorites(ids: List<Long>) {
+        _favoriteIds.value = ids
+        prefs.edit().putString(KEY_FAVORITES, JSONArray(ids).toString()).apply()
+    }
+
+    fun setDirectCall(enabled: Boolean) {
+        _directCall.value = enabled
+        prefs.edit().putBoolean(KEY_DIRECT_CALL, enabled).apply()
+    }
+
+    fun setLabelsFor(contactId: Long, labels: Set<String>) {
+        val updated = _labels.value.toMutableMap()
+        if (labels.isEmpty()) updated.remove(contactId) else updated[contactId] = labels
+        _labels.value = updated
+        persistLabels(updated)
+    }
+
+    fun setLabelOrder(order: List<String>) {
+        _labelOrder.value = order
+        prefs.edit().putString(KEY_LABEL_ORDER, JSONArray(order).toString()).apply()
+    }
+
+    fun renameLabel(from: String, to: String) {
+        val clean = to.trim()
+        if (clean.isEmpty() || from == clean) return
+        setLabelOrder(_labelOrder.value.map { if (it == from) clean else it }.distinct())
+        val updated = _labels.value.mapValues { (_, set) ->
+            if (from in set) (set - from) + clean else set
+        }
+        _labels.value = updated
+        persistLabels(updated)
+    }
+
+    fun deleteLabel(label: String) {
+        setLabelOrder(_labelOrder.value - label)
+        val updated = _labels.value.mapValues { (_, set) -> set - label }
+        _labels.value = updated
+        persistLabels(updated)
+    }
+
+    private fun persistLabels(map: Map<Long, Set<String>>) {
+        val json = JSONObject()
+        for ((id, set) in map) {
+            if (set.isNotEmpty()) json.put(id.toString(), JSONArray(set.toList()))
+        }
+        prefs.edit().putString(KEY_LABELS, json.toString()).apply()
+    }
+
+    private fun readLongList(key: String): List<Long> = runCatching {
+        val raw = prefs.getString(key, null) ?: return emptyList()
+        val array = JSONArray(raw)
+        (0 until array.length()).map { array.getLong(it) }
+    }.getOrDefault(emptyList())
+
+    private fun readStringList(key: String): List<String> = runCatching {
+        val raw = prefs.getString(key, null) ?: return emptyList()
+        val array = JSONArray(raw)
+        (0 until array.length()).map { array.getString(it) }
+    }.getOrDefault(emptyList())
+
+    private fun readLabelOrder(): List<String> =
+        readStringList(KEY_LABEL_ORDER).ifEmpty { DEFAULT_LABELS }
+
+    private fun readLabels(): Map<Long, Set<String>> = runCatching {
+        val raw = prefs.getString(KEY_LABELS, null) ?: return emptyMap()
+        val json = JSONObject(raw)
+        buildMap {
+            for (key in json.keys()) {
+                val array = json.getJSONArray(key)
+                put(key.toLong(), (0 until array.length()).map { array.getString(it) }.toSet())
+            }
+        }
+    }.getOrDefault(emptyMap())
+
+    companion object {
+        val DEFAULT_LABELS = listOf("עבודה", "אישי", "חברים")
+        private const val KEY_FAVORITES = "favorites"
+        private const val KEY_LABELS = "labels"
+        private const val KEY_LABEL_ORDER = "label_order"
+        private const val KEY_DIRECT_CALL = "direct_call"
+    }
+}
