@@ -46,6 +46,7 @@ import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.ui.components.SectionHeader
+import androidx.compose.ui.res.stringResource
 
 /**
  * One person: every number they have, the labels he assigned, and the call history
@@ -70,6 +71,7 @@ fun ContactDetailScreen(
     onWhatsAppChat: (String) -> Unit,
     onWhatsAppCall: (String, Boolean) -> Unit,
     onDeleteContact: () -> Unit,
+    onDeleteFailed: () -> Unit,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     Scaffold(
@@ -78,22 +80,22 @@ fun ContactDetailScreen(
                 title = { Text(contact.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(id = R.drawable.ic_arrow_back), contentDescription = "חזרה")
+                        Icon(painterResource(id = R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.contact_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = onShareContact) {
-                        Icon(painterResource(id = R.drawable.ic_share), contentDescription = "שיתוף איש קשר")
+                        Icon(painterResource(id = R.drawable.ic_share), contentDescription = stringResource(R.string.contact_share))
                     }
                     IconButton(onClick = onToggleFavorite) {
                         Icon(
                             painter = painterResource(id = if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline),
-                            contentDescription = "מועדף",
+                            contentDescription = stringResource(R.string.contact_favorite),
                             tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     IconButton(onClick = onEditContact) {
-                        Icon(painterResource(id = R.drawable.ic_edit), contentDescription = "עריכה")
+                        Icon(painterResource(id = R.drawable.ic_edit), contentDescription = stringResource(R.string.labels_edit))
                     }
                 },
             )
@@ -134,7 +136,7 @@ fun ContactDetailScreen(
                         Text(number.number, style = MaterialTheme.typography.titleMedium)
                     }
                     FilledIconButton(onClick = { onCall(number.number) }) {
-                        Icon(painterResource(id = R.drawable.ic_call), contentDescription = "חיוג ${number.number}")
+                        Icon(painterResource(id = R.drawable.ic_call), contentDescription = stringResource(R.string.call_dial) + " " + number.number)
                     }
                 }
                 HorizontalDivider(modifier = Modifier.padding(start = 20.dp))
@@ -147,16 +149,16 @@ fun ContactDetailScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        ContactActionButton(R.drawable.ic_message, "הודעה") { onSms(primary) }
-                        ContactActionButton(R.drawable.ic_chat, "וואטסאפ") { onWhatsAppChat(primary) }
-                        ContactActionButton(R.drawable.ic_videocam, "שיחת וידאו") { onWhatsAppCall(primary, true) }
-                        ContactActionButton(R.drawable.ic_call, "שיחת קול") { onWhatsAppCall(primary, false) }
+                        ContactActionButton(R.drawable.ic_message, stringResource(R.string.action_sms)) { onSms(primary) }
+                        ContactActionButton(R.drawable.ic_chat, stringResource(R.string.action_whatsapp)) { onWhatsAppChat(primary) }
+                        ContactActionButton(R.drawable.ic_videocam, stringResource(R.string.action_whatsapp_video)) { onWhatsAppCall(primary, true) }
+                        ContactActionButton(R.drawable.ic_call, stringResource(R.string.action_whatsapp_voice)) { onWhatsAppCall(primary, false) }
                     }
                 }
             }
 
             item {
-                SectionHeader("תוויות", modifier = Modifier.padding(top = 12.dp))
+                SectionHeader(stringResource(R.string.labels_section), modifier = Modifier.padding(top = 12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -175,13 +177,13 @@ fun ContactDetailScreen(
                         }
                     }
                     IconButton(onClick = onManageLabels) {
-                        Icon(painterResource(id = R.drawable.ic_label), contentDescription = "ניהול תוויות")
+                        Icon(painterResource(id = R.drawable.ic_label), contentDescription = stringResource(R.string.labels_manage_short))
                     }
                 }
             }
 
             item {
-                SectionHeader("היסטוריית שיחות", modifier = Modifier.padding(top = 16.dp))
+                SectionHeader(stringResource(R.string.call_history_section), modifier = Modifier.padding(top = 16.dp))
             }
             if (calls.isEmpty()) {
                 item {
@@ -189,7 +191,7 @@ fun ContactDetailScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            text = "אין שיחות מוקלטות עם איש הקשר הזה.",
+                            text = stringResource(R.string.call_history_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -218,7 +220,7 @@ fun ContactDetailScreen(
                         IconButton(onClick = { onCall(call.number) }) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_call),
-                                contentDescription = "חיוג חזרה",
+                                contentDescription = stringResource(R.string.call_back),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }
@@ -236,7 +238,7 @@ fun ContactDetailScreen(
                         tint = MaterialTheme.colorScheme.error,
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("מחיקת איש קשר", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.contact_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }

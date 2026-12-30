@@ -30,6 +30,7 @@ import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.ui.components.SectionHeader
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
+import androidx.compose.ui.res.stringResource
 
 private sealed interface RecentsRow {
     data class Day(val label: String) : RecentsRow
@@ -45,11 +46,12 @@ fun RecentsScreen(
     onCallNumber: (String) -> Unit,
     onOpenNumber: (String) -> Unit,
 ) {
-    val rows = remember(calls) {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val rows = remember(calls, locale) {
         val out = mutableListOf<RecentsRow>()
         var lastDay = ""
         for (call in calls) {
-            val day = Format.dayLabel(call.date)
+            val day = Format.dayLabel(call.date, locale)
             if (day != lastDay) {
                 out.add(RecentsRow.Day(day))
                 lastDay = day
@@ -61,8 +63,8 @@ fun RecentsScreen(
 
     if (calls.isEmpty()) {
         EmptyState(
-            title = "אין שיחות עדיין",
-            subtitle = "שיחות נכנסות ויוצאות יופיעו כאן מהמכשיר.",
+            title = stringResource(R.string.empty_recents_title),
+            subtitle = stringResource(R.string.empty_recents_body),
         )
         return
     }
@@ -135,7 +137,7 @@ private fun CallRow(
         IconButton(onClick = onCall) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_call),
-                contentDescription = "חיוג",
+                contentDescription = stringResource(R.string.tab_keypad),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }

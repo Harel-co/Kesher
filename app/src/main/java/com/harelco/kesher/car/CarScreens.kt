@@ -17,6 +17,7 @@ import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.core.graphics.drawable.IconCompat
+import com.harelco.kesher.R
 import com.harelco.kesher.data.Contact
 import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.util.Calls
@@ -25,6 +26,9 @@ import com.harelco.kesher.util.TextUtils
 
 /** Base for every car screen: shared data loading, calling and image helpers. */
 abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
+
+    /** Strings follow the app's chosen language, including English, while the contact data stays Hebrew. */
+    protected fun str(resId: Int): String = carContext.getString(resId)
 
     protected fun ensureLoaded() {
         if (!CarData.loaded) CarData.load(carContext) { invalidate() }
@@ -55,32 +59,32 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         val list = ItemList.Builder()
             .addItem(
                 Row.Builder()
-                    .setTitle("מועדפים")
-                    .addText("האנשים שסימנת, בסדר שקבעת")
+                    .setTitle(str(R.string.car_favorites))
+                    .addText(str(R.string.car_favorites_sub))
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarFavoritesScreen(carContext)) }
                     .build()
             )
             .addItem(
                 Row.Builder()
-                    .setTitle("שיחות אחרונות")
-                    .addText("לחזור לשיחה בלחיצה")
+                    .setTitle(str(R.string.car_recents))
+                    .addText(str(R.string.car_recents_sub))
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarRecentsScreen(carContext)) }
                     .build()
             )
             .addItem(
                 Row.Builder()
-                    .setTitle("כל אנשי הקשר")
-                    .addText("לפי אות, כולל עברית")
+                    .setTitle(str(R.string.car_contacts))
+                    .addText(str(R.string.car_contacts_sub))
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarLettersScreen(carContext)) }
                     .build()
             )
             .addItem(
                 Row.Builder()
-                    .setTitle("חייגן")
-                    .addText("חיוג מספר")
+                    .setTitle(str(R.string.car_dialpad))
+                    .addText(str(R.string.car_dialpad_sub))
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarDialPadScreen(carContext)) }
                     .build()
@@ -88,7 +92,7 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .build()
 
         return ListTemplate.Builder()
-            .setTitle("קשר")
+            .setTitle(str(R.string.car_root_title))
             .setSingleList(list)
             .build()
     }
@@ -99,16 +103,16 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     override fun onGetTemplate(): Template {
         ensureLoaded()
-        if (!CarData.loaded) return loadingTemplate("מועדפים")
+        if (!CarData.loaded) return loadingTemplate(str(R.string.car_favorites))
 
         val filterAction = Action.Builder()
-            .setTitle("סינון")
+            .setTitle(str(R.string.car_filter))
             .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
             .build()
 
         val header = Header.Builder()
             .setTitle(
-                CarData.selectedLabel?.let { "מועדפים · $it" } ?: "מועדפים"
+                CarData.selectedLabel?.let { str(R.string.car_favorites) + " · " + it } ?: str(R.string.car_favorites)
             )
             .addEndHeaderAction(filterAction)
             .build()
@@ -116,8 +120,8 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         val visible = CarData.visibleFavorites()
         val gridItems = ItemList.Builder()
             .setNoItemsMessage(
-                if (CarData.favorites.isEmpty()) "אין מועדפים עדיין. אפשר להוסיף מהטלפון."
-                else "אין מועדפים בתווית הזו."
+                if (CarData.favorites.isEmpty()) str(R.string.car_no_favorites)
+                else str(R.string.car_no_favorites_label)
             )
 
         for (contact in visible.take(6)) {
@@ -138,7 +142,7 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         if (visible.size > 6) {
             builder.addAction(
                 Action.Builder()
-                    .setTitle("כל המועדפים")
+                    .setTitle(str(R.string.car_all_favorites))
                     .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
                     .build()
             )
@@ -152,7 +156,7 @@ class CarAllFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext
 
     override fun onGetTemplate(): Template {
         ensureLoaded()
-        val list = ItemList.Builder().setNoItemsMessage("אין מועדפים.")
+        val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_favorites))
         for (contact in CarData.visibleFavorites()) {
             val number = contact.primaryNumber ?: continue
             val row = Row.Builder()
@@ -163,7 +167,7 @@ class CarAllFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
-            .setTitle("כל המועדפים")
+            .setTitle(str(R.string.car_all_favorites))
             .setSingleList(list.build())
             .build()
     }
@@ -174,20 +178,23 @@ class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     override fun onGetTemplate(): Template {
         ensureLoaded()
-        if (!CarData.loaded) return loadingTemplate("שיחות אחרונות")
-        val list = ItemList.Builder().setNoItemsMessage("אין שיחות אחרונות.")
+        if (!CarData.loaded) return loadingTemplate(str(R.string.car_recents))
+        val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
         for (entry in CarData.recents.take(25)) {
             val name = CarData.contactNameFor(entry)
             val contact = entry.contactId?.let { id -> CarData.contacts.firstOrNull { it.id == id } }
             val row = Row.Builder()
                 .setTitle(name)
-                .addText("${Format.callTypeLabel(entry.type)} · ${Format.time(entry.date)}")
+                .addText(
+                    carContext.getString(Format.callTypeLabelRes(entry.type)) + " · " +
+                        Format.time(entry.date, java.util.Locale.getDefault())
+                )
                 .setOnClickListener { call(entry.number) }
             iconFor(carContext, contact)?.let { row.setImage(it) }
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
-            .setTitle("שיחות אחרונות")
+            .setTitle(str(R.string.car_recents))
             .setSingleList(list.build())
             .build()
     }
@@ -198,26 +205,26 @@ class CarLettersScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     override fun onGetTemplate(): Template {
         ensureLoaded()
-        if (!CarData.loaded) return loadingTemplate("אנשי קשר")
+        if (!CarData.loaded) return loadingTemplate(str(R.string.car_contacts))
 
         val names = CarData.contacts.map { it.name }
         val letters = TextUtils.lettersWithMatches(names, TextUtils.hebrewLetters) +
             TextUtils.lettersWithMatches(names, TextUtils.latinLetters)
 
-        val list = ItemList.Builder().setNoItemsMessage("אין אנשי קשר.")
+        val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
         for (letter in letters) {
             val count = CarData.contacts.count { TextUtils.startsWithLetter(it.name, letter) }
             list.addItem(
                 Row.Builder()
                     .setTitle(letter)
-                    .addText("$count אנשי קשר")
+                    .addText(carContext.resources.getQuantityString(R.plurals.car_contact_count, count, count))
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarLetterContactsScreen(carContext, letter)) }
                     .build()
             )
         }
         return ListTemplate.Builder()
-            .setTitle("אנשי קשר")
+            .setTitle(str(R.string.car_contacts))
             .setSingleList(list.build())
             .build()
     }
@@ -231,7 +238,7 @@ class CarLetterContactsScreen(
 
     override fun onGetTemplate(): Template {
         ensureLoaded()
-        val list = ItemList.Builder().setNoItemsMessage("אין אנשי קשר באות הזו.")
+        val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_letter_contacts))
         for (contact in CarData.contacts.filter { TextUtils.startsWithLetter(it.name, letter) }) {
             val number = contact.primaryNumber ?: continue
             val row = Row.Builder()
@@ -256,7 +263,7 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         val list = ItemList.Builder()
             .addItem(
                 Row.Builder()
-                    .setTitle("הכל")
+                    .setTitle(str(R.string.labels_all))
                     .setOnClickListener {
                         CarData.selectedLabel = null
                         screenManager.pop()
@@ -275,7 +282,7 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             )
         }
         return ListTemplate.Builder()
-            .setTitle("סינון לפי תווית")
+            .setTitle(str(R.string.car_filter_title))
             .setSingleList(list.build())
             .build()
     }
@@ -292,7 +299,7 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     override fun onGetTemplate(): Template {
         val callAction = Action.Builder()
-            .setTitle("התקשר")
+            .setTitle(str(R.string.car_call))
             .setBackgroundColor(androidx.car.app.model.CarColor.GREEN)
             .setOnClickListener { call(typed) }
             .build()
@@ -310,7 +317,7 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         return TelephoneKeypadTemplate.Builder(callAction) { number ->
             typed = number
         }
-            .setHeader(Header.Builder().setTitle("חייגן").build())
+            .setHeader(Header.Builder().setTitle(str(R.string.car_dialpad)).build())
             .setPhoneNumber(typed)
             .setKeySecondaryTexts(secondary)
             .build()

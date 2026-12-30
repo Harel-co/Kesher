@@ -48,6 +48,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
+import androidx.compose.ui.res.stringResource
 
 /** Circular contact photo with an initials fallback, sized for grids and rows. */
 @Composable
@@ -113,7 +114,7 @@ fun FilterChipsRow(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelect(null) },
-                label = { Text("הכל") },
+                label = { Text(stringResource(R.string.labels_all)) },
             )
         }
         items(labelOrder, key = { it }) { label ->
@@ -126,7 +127,7 @@ fun FilterChipsRow(
         item {
             AssistChip(
                 onClick = onManageLabels,
-                label = { Text("עריכה") },
+                label = { Text(stringResource(R.string.labels_edit)) },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_tune), contentDescription = null) },
             )
         }
@@ -139,7 +140,7 @@ fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "חיפוש אנשי קשר או מספר",
+    placeholder: String = stringResource(R.string.search_hint),
     focusRequester: FocusRequester? = null,
 ) {
     OutlinedTextField(
@@ -155,7 +156,7 @@ fun SearchField(
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(painterResource(id = R.drawable.ic_close), contentDescription = "ניקוי")
+                    Icon(painterResource(id = R.drawable.ic_close), contentDescription = stringResource(R.string.search_clear))
                 }
             }
         },

@@ -103,6 +103,9 @@
     <string name="car_no_recents">No recent calls.</string>
     <string name="car_no_contacts">No contacts.</string>
     <string name="car_no_letter_contacts">No contacts under this letter.</string>
-    <string name="car_contact_count">%1$d contacts</string>
     <string name="car_call">Call</string>
+    <plurals name="car_contact_count">
+        <item quantity="one">%1$d contact</item>
+        <item quantity="other">%1$d contacts</item>
+    </plurals>
 </resources>

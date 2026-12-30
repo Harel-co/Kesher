@@ -25,6 +25,7 @@ import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.util.TextUtils
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * One search over names and numbers, in Hebrew and English. When the query is a
@@ -49,8 +50,8 @@ fun SearchResults(
 
     if (matches.isEmpty() && digits.isEmpty()) {
         EmptyState(
-            title = "לא נמצאו תוצאות",
-            subtitle = "אפשר לחפש בעברית או באנגלית, לפי שם או לפי מספר.",
+            title = stringResource(R.string.search_no_results),
+            subtitle = stringResource(R.string.search_no_results_hint),
         )
         return
     }
@@ -72,7 +73,7 @@ fun SearchResults(
                     )
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(digits, style = MaterialTheme.typography.titleMedium)
-                        CaptionText("חיוג המספר")
+                        CaptionText(stringResource(R.string.search_call_number))
                     }
                 }
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
@@ -92,7 +93,7 @@ fun SearchResults(
                     )
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(digits, style = MaterialTheme.typography.titleMedium)
-                        CaptionText("הוספת איש קשר חדש")
+                        CaptionText(stringResource(R.string.search_add_contact))
                     }
                 }
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
@@ -123,7 +124,7 @@ fun SearchResults(
                 }
                 Icon(
                     painter = painterResource(id = R.drawable.ic_call),
-                    contentDescription = "חיוג",
+                    contentDescription = stringResource(R.string.tab_keypad),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .clickable { onCallNumber(contact.numbers.firstOrNull()?.number ?: "") }

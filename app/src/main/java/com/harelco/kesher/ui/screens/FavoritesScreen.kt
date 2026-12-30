@@ -51,6 +51,7 @@ import com.harelco.kesher.ui.components.FilterChipsRow
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * The home page: his favorites as large photos, filtered by the label chips,
@@ -79,14 +80,14 @@ fun FavoritesScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (reorderMode) "גרור כדי לשנות סדר" else "מועדפים",
+                text = if (reorderMode) stringResource(R.string.title_reorder) else stringResource(R.string.tab_favorites),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.weight(1f))
             if (favorites.size > 1) {
                 TextButton(onClick = { reorderMode = !reorderMode }) {
-                    Text(if (reorderMode) "סיום" else "סידור")
+                    Text(if (reorderMode) stringResource(R.string.action_done) else stringResource(R.string.action_reorder))
                 }
             }
         }
@@ -98,8 +99,8 @@ fun FavoritesScreen(
         )
         when {
             favorites.isEmpty() -> EmptyState(
-                title = "אין מועדפים עדיין",
-                subtitle = "פתח איש קשר ולחץ על הכוכב כדי להוסיף אותו לכאן.",
+                title = stringResource(R.string.empty_favorites_title),
+                subtitle = stringResource(R.string.empty_favorites_body),
             )
             reorderMode -> ReorderableContactList(
                 contacts = favorites,
@@ -107,8 +108,8 @@ fun FavoritesScreen(
                 modifier = Modifier.fillMaxSize(),
             )
             filtered.isEmpty() -> EmptyState(
-                title = "אין מועדפים בתווית הזו",
-                subtitle = "אפשר לשייך תוויות מתוך כרטיס איש הקשר.",
+                title = stringResource(R.string.empty_favorites_filter_title),
+                subtitle = stringResource(R.string.empty_favorites_filter_body),
             )
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(3),

@@ -104,12 +104,15 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onSms = { number -> ContactActions.sms(context, number) },
             onWhatsAppChat = { number -> ContactActions.whatsAppChat(context, number) },
             onWhatsAppCall = { number, video -> ContactActions.whatsAppCall(context, number, video) },
+            onDeleteFailed = {
+                Toast.makeText(context, context.getString(R.string.contact_delete_failed), Toast.LENGTH_LONG).show()
+            },
             onDeleteContact = {
                 if (ContactActions.deleteContact(context, detail.id)) {
                     detailId = null
                     viewModel.refresh()
                 } else {
-                    Toast.makeText(context, "מחיקה נכשלה - צריך הרשאת עריכת אנשי קשר", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, context.getString(R.string.contact_delete_failed), Toast.LENGTH_LONG).show()
                 }
             },
         )
@@ -129,21 +132,21 @@ fun KesherRoot(viewModel: KesherViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("קשר") },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = { showMenu = true }) {
-                        Icon(painterResource(id = R.drawable.ic_more_vert), contentDescription = "עוד")
+                        Icon(painterResource(id = R.drawable.ic_more_vert), contentDescription = stringResource(R.string.menu_more))
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                         DropdownMenuItem(
-                            text = { Text("תוויות וסינון") },
+                            text = { Text(stringResource(R.string.labels_manage)) },
                             onClick = {
                                 showMenu = false
                                 showLabelSheet = true
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text(if (directCall) "לחיצה מחייגת מיד: פעיל" else "לחיצה פותחת את החייגן") },
+                            text = { Text(if (directCall) stringResource(R.string.settings_direct_call_on) else stringResource(R.string.settings_direct_call_off)) },
                             onClick = {
                                 viewModel.setDirectCall(!directCall)
                                 showMenu = false
@@ -160,7 +163,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("חייגן המכשיר") },
+                            text = { Text(stringResource(R.string.menu_dialer)) },
                             onClick = {
                                 showMenu = false
                                 Calls.openDialer(context)
@@ -176,32 +179,32 @@ fun KesherRoot(viewModel: KesherViewModel) {
                     selected = tab == TAB_FAVORITES,
                     onClick = { tab = TAB_FAVORITES },
                     icon = { Icon(painterResource(id = R.drawable.ic_star), contentDescription = null) },
-                    label = { Text("מועדפים") },
+                    label = { Text(stringResource(R.string.tab_favorites)) },
                 )
                 NavigationBarItem(
                     selected = tab == TAB_RECENTS,
                     onClick = { tab = TAB_RECENTS },
                     icon = { Icon(painterResource(id = R.drawable.ic_history), contentDescription = null) },
-                    label = { Text("שיחות") },
+                    label = { Text(stringResource(R.string.tab_recents)) },
                 )
                 NavigationBarItem(
                     selected = tab == TAB_CONTACTS,
                     onClick = { tab = TAB_CONTACTS },
                     icon = { Icon(painterResource(id = R.drawable.ic_people), contentDescription = null) },
-                    label = { Text("אנשי קשר") },
+                    label = { Text(stringResource(R.string.tab_contacts)) },
                 )
                 NavigationBarItem(
                     selected = tab == TAB_KEYPAD,
                     onClick = { tab = TAB_KEYPAD },
                     icon = { Icon(painterResource(id = R.drawable.ic_dialpad), contentDescription = null) },
-                    label = { Text("חיוג") },
+                    label = { Text(stringResource(R.string.tab_keypad)) },
                 )
             }
         },
         floatingActionButton = {
             if (tab == TAB_CONTACTS && query.isBlank()) {
                 FloatingActionButton(onClick = { Calls.addContact(context) }) {
-                    Icon(painterResource(id = R.drawable.ic_person_add), contentDescription = "הוספת איש קשר")
+                    Icon(painterResource(id = R.drawable.ic_person_add), contentDescription = stringResource(R.string.search_add_contact))
                 }
             }
         },

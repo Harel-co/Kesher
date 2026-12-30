@@ -37,6 +37,8 @@ import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.util.TextUtils
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.harelco.kesher.R
 
 private sealed interface ContactRow {
     data class Letter(val letter: String) : ContactRow
@@ -55,8 +57,8 @@ fun ContactsScreen(
 ) {
     if (contacts.isEmpty()) {
         EmptyState(
-            title = "אין אנשי קשר",
-            subtitle = "אפשר להוסיף איש קשר חדש עם הכפתור למעלה.",
+            title = stringResource(R.string.empty_contacts_title),
+            subtitle = stringResource(R.string.empty_contacts_body),
         )
         return
     }

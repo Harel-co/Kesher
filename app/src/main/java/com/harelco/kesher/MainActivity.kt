@@ -39,6 +39,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.harelco.kesher.ui.KesherRoot
 import com.harelco.kesher.ui.KesherViewModel
 import com.harelco.kesher.ui.theme.KesherTheme
+import androidx.compose.ui.res.stringResource
+import com.harelco.kesher.R
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,17 +96,17 @@ private fun KesherContent() {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("קשר צריך גישה לאנשי הקשר ולשיחות", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "האפליקציה מציגה את אנשי הקשר והשיחות מהמכשיר. שום דבר לא נשלח לשום מקום.",
+                text = stringResource(R.string.permission_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
             Button(onClick = { launcher.launch(REQUIRED_PERMISSIONS) }) {
-                Text("אישור הרשאות")
+                Text(stringResource(R.string.permission_grant))
             }
         }
     }

@@ -42,6 +42,7 @@ import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.util.TextUtils
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
+import androidx.compose.ui.res.stringResource
 
 private data class DialKey(
     val digit: String,
@@ -82,7 +83,7 @@ fun KeypadScreen(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = typed.ifEmpty { "הקלד מספר" },
+                text = typed.ifEmpty { stringResource(R.string.keypad_hint) },
                 fontSize = 30.sp,
                 fontWeight = if (typed.isEmpty()) FontWeight.Normal else FontWeight.Medium,
                 color = if (typed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
@@ -113,7 +114,7 @@ fun KeypadScreen(
                         }
                         Icon(
                             painter = painterResource(id = R.drawable.ic_call),
-                            contentDescription = "חיוג",
+                            contentDescription = stringResource(R.string.tab_keypad),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .clip(CircleShape)
@@ -160,13 +161,13 @@ fun KeypadScreen(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Icon(painterResource(id = R.drawable.ic_call), contentDescription = "חיוג")
+                    Icon(painterResource(id = R.drawable.ic_call), contentDescription = stringResource(R.string.tab_keypad))
                 }
                 Spacer(Modifier.width(24.dp))
                 Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_backspace),
-                        contentDescription = "מחיקה",
+                        contentDescription = stringResource(R.string.labels_delete),
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable { typed = typed.dropLast(1) }

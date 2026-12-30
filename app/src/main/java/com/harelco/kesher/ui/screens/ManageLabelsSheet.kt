@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Label management: the order here is the order of the filter chips on the home page,
@@ -57,10 +58,10 @@ fun ManageLabelsSheet(
                 .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text("תוויות וסינון", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.labels_manage), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "הסדר כאן קובע את סדר הכפתורים במסך המועדפים.",
+                text = stringResource(R.string.labels_order_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -81,7 +82,7 @@ fun ManageLabelsSheet(
                         Button(onClick = {
                             onRename(label, renameText)
                             renaming = null
-                        }) { Text("שמור") }
+                        }) { Text(stringResource(R.string.labels_save)) }
                     } else {
                         Text(
                             text = label,
@@ -94,16 +95,16 @@ fun ManageLabelsSheet(
                                 renameText = label
                             },
                         ) {
-                            Icon(painterResource(id = R.drawable.ic_add), contentDescription = "שינוי שם", modifier = Modifier.width(0.dp))
+                            Icon(painterResource(id = R.drawable.ic_add), contentDescription = stringResource(R.string.labels_rename), modifier = Modifier.width(0.dp))
                         }
                         IconButton(onClick = { if (index > 0) onMove(index, index - 1) }) {
-                            Icon(painterResource(id = R.drawable.ic_arrow_up), contentDescription = "הזז למעלה")
+                            Icon(painterResource(id = R.drawable.ic_arrow_up), contentDescription = stringResource(R.string.labels_move_up))
                         }
                         IconButton(onClick = { if (index < labelOrder.lastIndex) onMove(index, index + 1) }) {
-                            Icon(painterResource(id = R.drawable.ic_arrow_down), contentDescription = "הזז למטה")
+                            Icon(painterResource(id = R.drawable.ic_arrow_down), contentDescription = stringResource(R.string.labels_move_down))
                         }
                         IconButton(onClick = { onDelete(label) }) {
-                            Icon(painterResource(id = R.drawable.ic_delete), contentDescription = "מחיקה")
+                            Icon(painterResource(id = R.drawable.ic_delete), contentDescription = stringResource(R.string.labels_delete))
                         }
                     }
                 }
@@ -117,7 +118,7 @@ fun ManageLabelsSheet(
                     onValueChange = { newLabel = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    placeholder = { Text("תווית חדשה") },
+                    placeholder = { Text(stringResource(R.string.labels_new)) },
                 )
                 Spacer(Modifier.width(8.dp))
                 Button(
@@ -126,7 +127,7 @@ fun ManageLabelsSheet(
                         newLabel = ""
                     },
                     enabled = newLabel.isNotBlank(),
-                ) { Text("הוסף") }
+                ) { Text(stringResource(R.string.labels_add)) }
             }
             Spacer(Modifier.height(28.dp))
         }
