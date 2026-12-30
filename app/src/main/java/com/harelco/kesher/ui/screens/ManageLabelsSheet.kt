@@ -1,6 +1,10 @@
 package com.harelco.kesher.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,10 +33,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import com.harelco.kesher.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import com.harelco.kesher.R
+import com.harelco.kesher.ui.components.LabelIcons
 
 /**
  * Label management: the order here is the order of the filter chips on the home page,
@@ -40,6 +50,8 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun ManageLabelsSheet(
     labelOrder: List<String>,
+    labelIcons: Map<String, String>,
+    onSetIcon: (String, String?) -> Unit,
     onMove: (Int, Int) -> Unit,
     onRename: (String, String) -> Unit,
     onDelete: (String) -> Unit,
@@ -49,6 +61,7 @@ fun ManageLabelsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var newLabel by remember { mutableStateOf("") }
     var renaming by remember { mutableStateOf<String?>(null) }
+    var iconPickerFor by remember { mutableStateOf<String?>(null) }
     var renameText by remember { mutableStateOf("") }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -84,6 +97,14 @@ fun ManageLabelsSheet(
                             renaming = null
                         }) { Text(stringResource(R.string.labels_save)) }
                     } else {
+                        IconButton(onClick = { iconPickerFor = label }) {
+                            val iconRes = LabelIcons.drawableFor(labelIcons[label])
+                            Icon(
+                                painter = painterResource(id = iconRes ?: R.drawable.ic_label),
+                                contentDescription = stringResource(R.string.label_icon),
+                                tint = if (iconRes != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(
                             text = label,
                             style = MaterialTheme.typography.titleMedium,
@@ -130,6 +151,58 @@ fun ManageLabelsSheet(
                 ) { Text(stringResource(R.string.labels_add)) }
             }
             Spacer(Modifier.height(28.dp))
+        }
+    }
+
+    val pickerLabel = iconPickerFor
+    if (pickerLabel != null) {
+        AlertDialog(
+            onDismissRequest = { iconPickerFor = null },
+            title = { Text(stringResource(R.string.label_icon)) },
+            text = {
+                Column {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (key in LabelIcons.options.take(4)) {
+                            IconChoice(key) {
+                                onSetIcon(pickerLabel, key)
+                                iconPickerFor = null
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (key in LabelIcons.options.drop(4)) {
+                            IconChoice(key) {
+                                onSetIcon(pickerLabel, key)
+                                iconPickerFor = null
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSetIcon(pickerLabel, null)
+                    iconPickerFor = null
+                }) { Text(stringResource(R.string.label_icon_none)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun IconChoice(key: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        val iconRes = LabelIcons.drawableFor(key)
+        if (iconRes != null) {
+            Icon(painterResource(id = iconRes), contentDescription = key)
         }
     }
 }

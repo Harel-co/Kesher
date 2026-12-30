@@ -36,6 +36,7 @@ object CarData {
                 recents = loadedRecents
                 labels = app.prefs.labels.value
                 labelOrder = app.prefs.labelOrder.value
+                selectedLabel = app.prefs.defaultFilterCar.value?.takeIf { it in app.prefs.labelOrder.value }
                 val byId = loadedContacts.associateBy { it.id }
                 favorites = app.prefs.favoriteIds.value.mapNotNull { byId[it] }
             }

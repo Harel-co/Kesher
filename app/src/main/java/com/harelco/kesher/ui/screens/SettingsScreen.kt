@@ -1,6 +1,7 @@
 package com.harelco.kesher.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -23,6 +26,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -45,6 +52,11 @@ fun SettingsScreen(
     onLanguage: (String) -> Unit,
     onDirectCall: (Boolean) -> Unit,
     onManageLabels: () -> Unit,
+    labelOrder: List<String>,
+    defaultFilterPhone: String?,
+    defaultFilterCar: String?,
+    onDefaultFilterPhone: (String?) -> Unit,
+    onDefaultFilterCar: (String?) -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -80,6 +92,22 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            SectionLabel(stringResource(R.string.settings_default_filters))
+            FilterChoice(
+                title = stringResource(R.string.settings_default_filter_phone),
+                labels = labelOrder,
+                selected = defaultFilterPhone,
+                onSelect = onDefaultFilterPhone,
+            )
+            FilterChoice(
+                title = stringResource(R.string.settings_default_filter_car),
+                labels = labelOrder,
+                selected = defaultFilterCar,
+                onSelect = onDefaultFilterCar,
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -146,5 +174,50 @@ private fun ChoiceRow(label: String, selected: Boolean, onSelect: () -> Unit) {
         RadioButton(selected = selected, onClick = onSelect)
         Spacer(Modifier.width(8.dp))
         Text(label, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** A row that opens a menu of "All" plus his labels, used for the two open-on filters. */
+@Composable
+private fun FilterChoice(
+    title: String,
+    labels: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { expanded = true }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(
+            text = selected ?: stringResource(R.string.labels_all),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Box {
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.labels_all)) },
+                    onClick = {
+                        onSelect(null)
+                        expanded = false
+                    },
+                )
+                for (label in labels) {
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            onSelect(label)
+                            expanded = false
+                        },
+                    )
+                }
+            }
+        }
     }
 }

@@ -65,10 +65,14 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val labelIcons by viewModel.labelIcons.collectAsStateWithLifecycle()
+    val defaultFilterPhone by viewModel.defaultFilterPhone.collectAsStateWithLifecycle()
+    val defaultFilterCar by viewModel.defaultFilterCar.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableIntStateOf(TAB_FAVORITES) }
     var query by rememberSaveable { mutableStateOf("") }
-    var selectedLabel by rememberSaveable { mutableStateOf<String?>(null) }
+    // Opens on the filter he set in settings, and stays put while he browses.
+    var selectedLabel by rememberSaveable { mutableStateOf<String?>(defaultFilterPhone) }
     var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showLabelSheet by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -100,11 +104,18 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onLanguage = viewModel::setLanguage,
             onDirectCall = viewModel::setDirectCall,
             onManageLabels = { showLabelSheet = true },
+            labelOrder = labelOrder,
+            defaultFilterPhone = defaultFilterPhone,
+            defaultFilterCar = defaultFilterCar,
+            onDefaultFilterPhone = viewModel::setDefaultFilterPhone,
+            onDefaultFilterCar = viewModel::setDefaultFilterCar,
             onBack = { showSettings = false },
         )
         if (showLabelSheet) {
             ManageLabelsSheet(
                 labelOrder = labelOrder,
+                labelIcons = labelIcons,
+                onSetIcon = viewModel::setLabelIcon,
                 onMove = viewModel::moveLabel,
                 onRename = viewModel::renameLabel,
                 onDelete = viewModel::deleteLabel,
@@ -147,6 +158,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
         if (showLabelSheet) {
             ManageLabelsSheet(
                 labelOrder = labelOrder,
+                labelIcons = labelIcons,
+                onSetIcon = viewModel::setLabelIcon,
                 onMove = viewModel::moveLabel,
                 onRename = viewModel::renameLabel,
                 onDelete = viewModel::deleteLabel,
@@ -244,6 +257,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                         TAB_FAVORITES -> FavoritesScreen(
                             favorites = favorites,
                             labelOrder = labelOrder,
+                            labelIcons = labelIcons,
                             labels = labels,
                             selectedLabel = selectedLabel,
                             onSelectLabel = { selectedLabel = it },
@@ -278,6 +292,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
     if (showLabelSheet) {
         ManageLabelsSheet(
             labelOrder = labelOrder,
+            labelIcons = labelIcons,
+            onSetIcon = viewModel::setLabelIcon,
             onMove = viewModel::moveLabel,
             onRename = viewModel::renameLabel,
             onDelete = viewModel::deleteLabel,

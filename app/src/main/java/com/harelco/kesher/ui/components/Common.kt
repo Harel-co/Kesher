@@ -1,6 +1,9 @@
 package com.harelco.kesher.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +15,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -98,10 +102,18 @@ private fun avatarColor(seed: String): Color {
     return palette[abs(seed.hashCode()) % palette.size]
 }
 
-/** YouTube-style filter chips over his labels, plus the entry point for editing them. */
+/**
+ * YouTube-style filter chips over his labels.
+ *
+ * Each chip can carry an icon he picked, and a long press jumps straight to label
+ * management - which is where the chip order is changed - so reordering is reachable
+ * from the row itself rather than only from the menu.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FilterChipsRow(
     labelOrder: List<String>,
+    labelIcons: Map<String, String>,
     selected: String?,
     onSelect: (String?) -> Unit,
     onManageLabels: () -> Unit,
@@ -111,17 +123,21 @@ fun FilterChipsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            FilterChip(
+            LabelChip(
+                text = stringResource(R.string.labels_all),
+                iconKey = null,
                 selected = selected == null,
                 onClick = { onSelect(null) },
-                label = { Text(stringResource(R.string.labels_all)) },
+                onLongClick = onManageLabels,
             )
         }
         items(labelOrder, key = { it }) { label ->
-            FilterChip(
+            LabelChip(
+                text = label,
+                iconKey = labelIcons[label],
                 selected = selected == label,
                 onClick = { onSelect(if (selected == label) null else label) },
-                label = { Text(label) },
+                onLongClick = onManageLabels,
             )
         }
         item {
@@ -130,6 +146,43 @@ fun FilterChipsRow(
                 label = { Text(stringResource(R.string.labels_edit)) },
                 leadingIcon = { Icon(painterResource(id = R.drawable.ic_tune), contentDescription = null) },
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LabelChip(
+    text: String,
+    iconKey: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        modifier = Modifier
+            .height(32.dp)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        shape = RoundedCornerShape(8.dp),
+        color = container,
+        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            LabelIcons.drawableFor(iconKey)?.let { iconRes ->
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Text(text = text, style = MaterialTheme.typography.labelLarge, color = content)
         }
     }
 }

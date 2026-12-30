@@ -25,6 +25,18 @@ class PrefsStore(context: Context) {
     private val _labels = MutableStateFlow(readLabels())
     val labels: StateFlow<Map<Long, Set<String>>> = _labels.asStateFlow()
 
+    /** Optional icon per label, stored as one of the app's own icon keys. */
+    private val _labelIcons = MutableStateFlow(readStringMap(KEY_LABEL_ICONS))
+    val labelIcons: StateFlow<Map<String, String>> = _labelIcons.asStateFlow()
+
+    /** Which filter the phone app opens on; null means All. */
+    private val _defaultFilterPhone = MutableStateFlow(prefs.getString(KEY_DEFAULT_FILTER_PHONE, null))
+    val defaultFilterPhone: StateFlow<String?> = _defaultFilterPhone.asStateFlow()
+
+    /** Which filter the car app opens on; null means All. */
+    private val _defaultFilterCar = MutableStateFlow(prefs.getString(KEY_DEFAULT_FILTER_CAR, null))
+    val defaultFilterCar: StateFlow<String?> = _defaultFilterCar.asStateFlow()
+
     private val _labelOrder = MutableStateFlow(readLabelOrder())
     val labelOrder: StateFlow<List<String>> = _labelOrder.asStateFlow()
 
@@ -66,6 +78,25 @@ class PrefsStore(context: Context) {
         persistLabels(updated)
     }
 
+    fun setLabelIcon(label: String, iconKey: String?) {
+        val updated = _labelIcons.value.toMutableMap()
+        if (iconKey.isNullOrBlank()) updated.remove(label) else updated[label] = iconKey
+        _labelIcons.value = updated
+        val json = JSONObject()
+        for ((key, value) in updated) json.put(key, value)
+        prefs.edit().putString(KEY_LABEL_ICONS, json.toString()).apply()
+    }
+
+    fun setDefaultFilterPhone(label: String?) {
+        _defaultFilterPhone.value = label
+        prefs.edit().putString(KEY_DEFAULT_FILTER_PHONE, label).apply()
+    }
+
+    fun setDefaultFilterCar(label: String?) {
+        _defaultFilterCar.value = label
+        prefs.edit().putString(KEY_DEFAULT_FILTER_CAR, label).apply()
+    }
+
     fun setLabelOrder(order: List<String>) {
         _labelOrder.value = order
         prefs.edit().putString(KEY_LABEL_ORDER, JSONArray(order).toString()).apply()
@@ -75,6 +106,12 @@ class PrefsStore(context: Context) {
         val clean = to.trim()
         if (clean.isEmpty() || from == clean) return
         setLabelOrder(_labelOrder.value.map { if (it == from) clean else it }.distinct())
+        _labelIcons.value[from]?.let { icon ->
+            setLabelIcon(clean, icon)
+            setLabelIcon(from, null)
+        }
+        if (_defaultFilterPhone.value == from) setDefaultFilterPhone(clean)
+        if (_defaultFilterCar.value == from) setDefaultFilterCar(clean)
         val updated = _labels.value.mapValues { (_, set) ->
             if (from in set) (set - from) + clean else set
         }
@@ -84,6 +121,9 @@ class PrefsStore(context: Context) {
 
     fun deleteLabel(label: String) {
         setLabelOrder(_labelOrder.value - label)
+        setLabelIcon(label, null)
+        if (_defaultFilterPhone.value == label) setDefaultFilterPhone(null)
+        if (_defaultFilterCar.value == label) setDefaultFilterCar(null)
         val updated = _labels.value.mapValues { (_, set) -> set - label }
         _labels.value = updated
         persistLabels(updated)
@@ -112,6 +152,12 @@ class PrefsStore(context: Context) {
     private fun readLabelOrder(): List<String> =
         readStringList(KEY_LABEL_ORDER).ifEmpty { DEFAULT_LABELS }
 
+    private fun readStringMap(key: String): Map<String, String> = runCatching {
+        val raw = prefs.getString(key, null) ?: return emptyMap()
+        val json = JSONObject(raw)
+        buildMap { for (k in json.keys()) put(k, json.getString(k)) }
+    }.getOrDefault(emptyMap())
+
     private fun readLabels(): Map<Long, Set<String>> = runCatching {
         val raw = prefs.getString(KEY_LABELS, null) ?: return emptyMap()
         val json = JSONObject(raw)
@@ -128,6 +174,9 @@ class PrefsStore(context: Context) {
         private const val KEY_FAVORITES = "favorites"
         private const val KEY_LABELS = "labels"
         private const val KEY_LABEL_ORDER = "label_order"
+        private const val KEY_LABEL_ICONS = "label_icons"
+        private const val KEY_DEFAULT_FILTER_PHONE = "default_filter_phone"
+        private const val KEY_DEFAULT_FILTER_CAR = "default_filter_car"
         private const val KEY_DIRECT_CALL = "direct_call"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"

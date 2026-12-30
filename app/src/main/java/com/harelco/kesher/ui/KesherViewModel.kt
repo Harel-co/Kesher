@@ -42,6 +42,9 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     val favoriteIds: StateFlow<List<Long>> = prefs.favoriteIds
     val labels: StateFlow<Map<Long, Set<String>>> = prefs.labels
     val labelOrder: StateFlow<List<String>> = prefs.labelOrder
+    val labelIcons: StateFlow<Map<String, String>> = prefs.labelIcons
+    val defaultFilterPhone: StateFlow<String?> = prefs.defaultFilterPhone
+    val defaultFilterCar: StateFlow<String?> = prefs.defaultFilterCar
     val directCall: StateFlow<Boolean> = prefs.directCall
     val language: StateFlow<String> = prefs.language
     val themeMode: StateFlow<String> = prefs.themeMode
@@ -128,6 +131,12 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun renameLabel(from: String, to: String) = prefs.renameLabel(from, to)
+
+    fun setLabelIcon(label: String, iconKey: String?) = prefs.setLabelIcon(label, iconKey)
+
+    fun setDefaultFilterPhone(label: String?) = prefs.setDefaultFilterPhone(label)
+
+    fun setDefaultFilterCar(label: String?) = prefs.setDefaultFilterCar(label)
 
     fun deleteLabel(label: String) = prefs.deleteLabel(label)
 

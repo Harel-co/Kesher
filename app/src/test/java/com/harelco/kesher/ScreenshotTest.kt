@@ -107,6 +107,7 @@ class ScreenshotTest {
                 FavoritesScreen(
                     favorites = contacts.take(6),
                     labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    labelIcons = mapOf("עבודה" to "work", "אישי" to "home", "חברים" to "group"),
                     labels = labels,
                     selectedLabel = null,
                     onSelectLabel = {},
@@ -177,6 +178,7 @@ class ScreenshotTest {
                 FavoritesScreen(
                     favorites = contacts.take(6),
                     labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    labelIcons = mapOf("עבודה" to "work", "אישי" to "home", "חברים" to "group"),
                     labels = labels,
                     selectedLabel = null,
                     onSelectLabel = {},
@@ -228,6 +230,11 @@ class ScreenshotTest {
                     onLanguage = {},
                     onDirectCall = {},
                     onManageLabels = {},
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    defaultFilterPhone = null,
+                    defaultFilterCar = "עבודה",
+                    onDefaultFilterPhone = {},
+                    onDefaultFilterCar = {},
                     onBack = {},
                 )
             }
@@ -246,6 +253,11 @@ class ScreenshotTest {
                     onLanguage = {},
                     onDirectCall = {},
                     onManageLabels = {},
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    defaultFilterPhone = null,
+                    defaultFilterCar = "עבודה",
+                    onDefaultFilterPhone = {},
+                    onDefaultFilterCar = {},
                     onBack = {},
                 )
             }
@@ -259,6 +271,7 @@ class ScreenshotTest {
                 FavoritesScreen(
                     favorites = contacts.take(6),
                     labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    labelIcons = mapOf("עבודה" to "work", "אישי" to "home", "חברים" to "group"),
                     labels = labels,
                     selectedLabel = null,
                     onSelectLabel = {},

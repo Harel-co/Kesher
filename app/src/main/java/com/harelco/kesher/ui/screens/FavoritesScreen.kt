@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 fun FavoritesScreen(
     favorites: List<Contact>,
     labelOrder: List<String>,
+    labelIcons: Map<String, String>,
     labels: Map<Long, Set<String>>,
     selectedLabel: String?,
     onSelectLabel: (String?) -> Unit,
@@ -93,6 +94,7 @@ fun FavoritesScreen(
         }
         FilterChipsRow(
             labelOrder = labelOrder,
+            labelIcons = labelIcons,
             selected = selectedLabel,
             onSelect = onSelectLabel,
             onManageLabels = onManageLabels,

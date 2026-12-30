@@ -122,4 +122,10 @@
     <string name="settings_direct_call_body">Off: a tap opens the dialer with the number ready.</string>
     <string name="settings_labels">Labels</string>
     <string name="settings_about">Kesher 0.3 - contacts and calling interface. All data stays on the phone.</string>
+    <string name="settings_default_filters">Opens on</string>
+    <string name="settings_default_filter_phone">In the app</string>
+    <string name="settings_default_filter_car">In the car</string>
+    <string name="label_icon">Label icon</string>
+    <string name="label_icon_none">No icon</string>
+    <string name="labels_hint_reorder">Long-press a filter chip to open label management, which is also where the order is changed.</string>
 </resources>
