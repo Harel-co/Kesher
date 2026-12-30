@@ -108,4 +108,18 @@
         <item quantity="one">%1$d contact</item>
         <item quantity="other">%1$d contacts</item>
     </plurals>
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="appearance_system">Follow the device</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="settings_language_title">Language</string>
+    <string name="language_hebrew">עברית</string>
+    <string name="language_english">English</string>
+    <string name="language_hint">In English the interface is translated, but contacts, search and the letter index stay Hebrew - in the car too.</string>
+    <string name="settings_dialing">Dialing</string>
+    <string name="settings_direct_call">A tap calls immediately</string>
+    <string name="settings_direct_call_body">Off: a tap opens the dialer with the number ready.</string>
+    <string name="settings_labels">Labels</string>
+    <string name="settings_about">Kesher 0.3 - contacts and calling interface. All data stays on the phone.</string>
 </resources>

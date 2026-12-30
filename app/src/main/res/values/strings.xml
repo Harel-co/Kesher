@@ -130,4 +130,18 @@
         <item quantity="one">איש קשר %1$d</item>
         <item quantity="other">%1$d אנשי קשר</item>
     </plurals>
+    <string name="settings_title">הגדרות</string>
+    <string name="settings_appearance">מראה</string>
+    <string name="appearance_system">לפי המכשיר</string>
+    <string name="appearance_light">בהיר</string>
+    <string name="appearance_dark">כהה</string>
+    <string name="settings_language_title">שפה</string>
+    <string name="language_hebrew">עברית</string>
+    <string name="language_english">English</string>
+    <string name="language_hint">באנגלית הממשק מתרגם, אבל אנשי הקשר, החיפוש והאותיות בעברית נשארים עברית - גם ברכב.</string>
+    <string name="settings_dialing">חיוג</string>
+    <string name="settings_direct_call">לחיצה מחייגת מיד</string>
+    <string name="settings_direct_call_body">כבוי: לחיצה פותחת את החייגן עם המספר מוכן.</string>
+    <string name="settings_labels">תוויות</string>
+    <string name="settings_about">קשר 0.3 - אפליקציית אנשי קשר וחיוג. כל הנתונים נשארים במכשיר.</string>
 </resources>

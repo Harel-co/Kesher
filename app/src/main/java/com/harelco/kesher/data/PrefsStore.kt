@@ -35,6 +35,15 @@ class PrefsStore(context: Context) {
     private val _language = MutableStateFlow(prefs.getString(KEY_LANGUAGE, LANGUAGE_HEBREW) ?: LANGUAGE_HEBREW)
     val language: StateFlow<String> = _language.asStateFlow()
 
+    /** "system", "light" or "dark". */
+    private val _themeMode = MutableStateFlow(prefs.getString(KEY_THEME, THEME_SYSTEM) ?: THEME_SYSTEM)
+    val themeMode: StateFlow<String> = _themeMode.asStateFlow()
+
+    fun setThemeMode(mode: String) {
+        _themeMode.value = mode
+        prefs.edit().putString(KEY_THEME, mode).apply()
+    }
+
     fun setLanguage(tag: String) {
         _language.value = tag
         prefs.edit().putString(KEY_LANGUAGE, tag).apply()
@@ -121,6 +130,10 @@ class PrefsStore(context: Context) {
         private const val KEY_LABEL_ORDER = "label_order"
         private const val KEY_DIRECT_CALL = "direct_call"
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_THEME = "theme_mode"
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
         const val LANGUAGE_HEBREW = "he"
         const val LANGUAGE_ENGLISH = "en"
     }

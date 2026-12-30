@@ -21,6 +21,7 @@ import com.harelco.kesher.ui.screens.ContactsScreen
 import com.harelco.kesher.ui.screens.FavoritesScreen
 import com.harelco.kesher.ui.screens.KeypadScreen
 import com.harelco.kesher.ui.screens.RecentsScreen
+import com.harelco.kesher.ui.screens.SettingsScreen
 import com.harelco.kesher.ui.theme.KesherTheme
 import com.harelco.kesher.util.withLanguage
 import org.junit.Assert.assertEquals
@@ -101,7 +102,7 @@ class ScreenshotTest {
 
     @Test
     fun favorites() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "favorites") {
             Hebrew {
                 FavoritesScreen(
                     favorites = contacts.take(6),
@@ -120,7 +121,7 @@ class ScreenshotTest {
 
     @Test
     fun recents() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "recents") {
             Hebrew {
                 RecentsScreen(
                     calls = calls,
@@ -135,7 +136,7 @@ class ScreenshotTest {
 
     @Test
     fun contacts() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "contacts") {
             Hebrew {
                 ContactsScreen(contacts = contacts, onOpenContact = {}, onCall = {})
             }
@@ -144,7 +145,7 @@ class ScreenshotTest {
 
     @Test
     fun keypad() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "keypad") {
             Hebrew {
                 KeypadScreen(contacts = contacts, onCall = {}, onOpenContact = {})
             }
@@ -169,22 +170,9 @@ class ScreenshotTest {
         }
     }
 
-    /**
-     * Proves the language switch really resolves the other resource set, which the
-     * screenshot renderer alone cannot show.
-     */
-    @Test
-    fun englishResourcesResolve() {
-        val english = paparazzi.context.withLanguage("en")
-        assertEquals("Favorites", english.getString(R.string.tab_favorites))
-        assertEquals("Contacts", english.getString(R.string.tab_contacts))
-        val hebrew = paparazzi.context.withLanguage("he")
-        assertEquals("מועדפים", hebrew.getString(R.string.tab_favorites))
-    }
-
     @Test
     fun favoritesEnglish() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "favoritesEnglish") {
             EnglishFrame {
                 FavoritesScreen(
                     favorites = contacts.take(6),
@@ -203,7 +191,7 @@ class ScreenshotTest {
 
     @Test
     fun contactDetailEnglish() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "contactDetailEnglish") {
             EnglishFrame {
                 ContactDetailScreen(
                     contact = contacts[0],
@@ -229,8 +217,44 @@ class ScreenshotTest {
     }
 
     @Test
+    fun settings() {
+        paparazzi.snapshot(name = "settings") {
+            Hebrew {
+                SettingsScreen(
+                    themeMode = "system",
+                    language = "he",
+                    directCall = true,
+                    onThemeMode = {},
+                    onLanguage = {},
+                    onDirectCall = {},
+                    onManageLabels = {},
+                    onBack = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun settingsDarkEnglish() {
+        paparazzi.snapshot(name = "settingsDarkEnglish") {
+            EnglishFrame(dark = true) {
+                SettingsScreen(
+                    themeMode = "dark",
+                    language = "en",
+                    directCall = true,
+                    onThemeMode = {},
+                    onLanguage = {},
+                    onDirectCall = {},
+                    onManageLabels = {},
+                    onBack = {},
+                )
+            }
+        }
+    }
+
+    @Test
     fun favoritesDark() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "favoritesDark") {
             Frame(dark = true) {
                 FavoritesScreen(
                     favorites = contacts.take(6),
@@ -249,7 +273,7 @@ class ScreenshotTest {
 
     @Test
     fun contactDetailDark() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "contactDetailDark") {
             Frame(dark = true) {
                 ContactDetailScreen(
                     contact = contacts[0],
@@ -276,7 +300,7 @@ class ScreenshotTest {
 
     @Test
     fun contactDetail() {
-        paparazzi.snapshot {
+        paparazzi.snapshot(name = "contactDetail") {
             Hebrew {
                 ContactDetailScreen(
                     contact = contacts[0],

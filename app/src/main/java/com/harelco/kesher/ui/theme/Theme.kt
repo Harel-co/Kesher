@@ -21,7 +21,14 @@ private val LightScheme = lightColorScheme(
     onPrimaryContainer = Color(0xFF041E49),
     secondary = Color(0xFF00639B),
     surface = Color(0xFFFDFCFF),
+    onSurface = Color(0xFF1B1B1F),
     surfaceVariant = Color(0xFFE1E2EC),
+    onSurfaceVariant = Color(0xFF44474F),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF7F8FB),
+    surfaceContainer = Color(0xFFF1F3F8),
+    surfaceContainerHigh = Color(0xFFE9EBF1),
+    surfaceContainerHighest = Color(0xFFE1E3EA),
 )
 
 private val DarkScheme = darkColorScheme(
@@ -30,8 +37,22 @@ private val DarkScheme = darkColorScheme(
     primaryContainer = Color(0xFF0842A0),
     onPrimaryContainer = Color(0xFFD3E3FD),
     secondary = Color(0xFF7FCFFF),
-    surface = Color(0xFF111318),
-    surfaceVariant = Color(0xFF44474F),
+    onSecondary = Color(0xFF00344F),
+    background = Color(0xFF101216),
+    onBackground = Color(0xFFE3E2E6),
+    surface = Color(0xFF101216),
+    onSurface = Color(0xFFE3E2E6),
+    surfaceVariant = Color(0xFF41474F),
+    onSurfaceVariant = Color(0xFFC1C7D0),
+    surfaceContainerLowest = Color(0xFF0B0D11),
+    surfaceContainerLow = Color(0xFF14171C),
+    surfaceContainer = Color(0xFF181B21),
+    surfaceContainerHigh = Color(0xFF22262C),
+    surfaceContainerHighest = Color(0xFF2D3138),
+    outline = Color(0xFF8B919B),
+    outlineVariant = Color(0xFF41474F),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
 )
 
 /**

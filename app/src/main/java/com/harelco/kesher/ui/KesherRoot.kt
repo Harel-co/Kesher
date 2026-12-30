@@ -39,6 +39,7 @@ import com.harelco.kesher.ui.screens.KeypadScreen
 import com.harelco.kesher.ui.screens.ManageLabelsSheet
 import com.harelco.kesher.ui.screens.RecentsScreen
 import com.harelco.kesher.ui.screens.SearchResults
+import com.harelco.kesher.ui.screens.SettingsScreen
 import android.widget.Toast
 import com.harelco.kesher.R
 import com.harelco.kesher.data.PrefsStore
@@ -63,6 +64,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableIntStateOf(TAB_FAVORITES) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -70,6 +72,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
     var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showLabelSheet by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // He wants the contacts tab to open ready to type: focus the search field and raise
     // the keyboard as soon as that tab is selected.
@@ -86,6 +89,31 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val detail = detailId?.let { id -> contacts.firstOrNull { it.id == id } }
 
     BackHandler(enabled = detail != null) { detailId = null }
+    BackHandler(enabled = showSettings) { showSettings = false }
+
+    if (showSettings) {
+        SettingsScreen(
+            themeMode = themeMode,
+            language = language,
+            directCall = directCall,
+            onThemeMode = viewModel::setThemeMode,
+            onLanguage = viewModel::setLanguage,
+            onDirectCall = viewModel::setDirectCall,
+            onManageLabels = { showLabelSheet = true },
+            onBack = { showSettings = false },
+        )
+        if (showLabelSheet) {
+            ManageLabelsSheet(
+                labelOrder = labelOrder,
+                onMove = viewModel::moveLabel,
+                onRename = viewModel::renameLabel,
+                onDelete = viewModel::deleteLabel,
+                onAdd = viewModel::addLabel,
+                onDismiss = { showLabelSheet = false },
+            )
+        }
+        return
+    }
 
     if (detail != null) {
         ContactDetailScreen(
@@ -139,27 +167,10 @@ fun KesherRoot(viewModel: KesherViewModel) {
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.labels_manage)) },
+                            text = { Text(stringResource(R.string.settings_title)) },
                             onClick = {
                                 showMenu = false
-                                showLabelSheet = true
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(if (directCall) stringResource(R.string.settings_direct_call_on) else stringResource(R.string.settings_direct_call_off)) },
-                            onClick = {
-                                viewModel.setDirectCall(!directCall)
-                                showMenu = false
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.settings_language)) },
-                            onClick = {
-                                viewModel.setLanguage(
-                                    if (language == PrefsStore.LANGUAGE_HEBREW) PrefsStore.LANGUAGE_ENGLISH
-                                    else PrefsStore.LANGUAGE_HEBREW
-                                )
-                                showMenu = false
+                                showSettings = true
                             },
                         )
                         DropdownMenuItem(

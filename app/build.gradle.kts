@@ -15,7 +15,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        resourceConfigurations += listOf("en", "he")
     }
 
     signingConfigs {
@@ -43,11 +42,39 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        // Only the two languages the app ships; the rest of the support-library
+        // translations are dead weight in the APK.
+        localeFilters += listOf("he", "en")
+    }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
     packaging {
-        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}")
+        jniLibs {
+            // Emulator ABIs only; phones and cars are arm.
+            excludes += setOf("lib/x86/**", "lib/x86_64/**")
+        }
+        resources.excludes += setOf("assets/dexopt/baseline.prof")
+        resources.excludes += setOf(
+            "/META-INF/{AL2.0,LGPL2.1}",
+            "META-INF/*.version",
+            "META-INF/*.kotlin_module",
+            "META-INF/*.kotlin_builtins",
+            "kotlin/**",
+            "DebugProbesKt.bin",
+            "kotlin-tooling-metadata.json",
+            "META-INF/LICENSE*",
+            "META-INF/NOTICE*",
+            "META-INF/**/LICENSE.txt",
+            "META-INF/**/NOTICE.txt",
+            "META-INF/**/LICENSE",
+            "META-INF/**/NOTICE",
+        )
     }
 }
 
@@ -61,7 +88,6 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.05.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
@@ -69,7 +95,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("androidx.navigation:navigation-compose:2.8.5")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

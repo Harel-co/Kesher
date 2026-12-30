@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.harelco.kesher.ui.KesherRoot
 import com.harelco.kesher.ui.KesherViewModel
+import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.ui.theme.KesherTheme
 import androidx.compose.ui.res.stringResource
 import com.harelco.kesher.R
@@ -52,6 +54,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val app = application as KesherApp
             val language by app.prefs.language.collectAsStateWithLifecycle()
+            val themeMode by app.prefs.themeMode.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (themeMode) {
+                PrefsStore.THEME_LIGHT -> false
+                PrefsStore.THEME_DARK -> true
+                else -> systemDark
+            }
             val base = LocalContext.current
             val localized = remember(language) { base.withLanguage(language) }
             CompositionLocalProvider(
@@ -60,7 +69,7 @@ class MainActivity : ComponentActivity() {
                 LocalConfiguration provides localized.resources.configuration,
                 LocalLayoutDirection provides if (language == "en") LayoutDirection.Ltr else LayoutDirection.Rtl,
             ) {
-                KesherTheme {
+                KesherTheme(darkTheme = darkTheme) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                         KesherContent()
                     }
