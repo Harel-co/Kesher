@@ -150,4 +150,6 @@
     <string name="label_icon">סמל לתווית</string>
     <string name="label_icon_none">בלי סמל</string>
     <string name="labels_hint_reorder">לחיצה ארוכה על כפתור סינון פותחת את ניהול התוויות, ושם גם משנים את הסדר.</string>
+    <string name="settings_support">תמיכה</string>
+    <string name="settings_share_crash">שליחת דוח קריסה אחרונה</string>
 </resources>

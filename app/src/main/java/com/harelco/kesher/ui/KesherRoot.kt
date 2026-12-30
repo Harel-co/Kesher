@@ -40,7 +40,9 @@ import com.harelco.kesher.ui.screens.ManageLabelsSheet
 import com.harelco.kesher.ui.screens.RecentsScreen
 import com.harelco.kesher.ui.screens.SearchResults
 import com.harelco.kesher.ui.screens.SettingsScreen
+import android.content.Intent
 import android.widget.Toast
+import com.harelco.kesher.KesherApp
 import com.harelco.kesher.R
 import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.util.Calls
@@ -109,6 +111,18 @@ fun KesherRoot(viewModel: KesherViewModel) {
             defaultFilterCar = defaultFilterCar,
             onDefaultFilterPhone = viewModel::setDefaultFilterPhone,
             onDefaultFilterCar = viewModel::setDefaultFilterCar,
+            crashReportAvailable = KesherApp.lastCrash(context) != null,
+            onShareCrashReport = {
+                val report = KesherApp.lastCrash(context)
+                if (report != null) {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "Kesher crash report")
+                        putExtra(Intent.EXTRA_TEXT, report)
+                    }
+                    context.startActivity(Intent.createChooser(intent, context.getString(R.string.settings_share_crash)))
+                }
+            },
             onBack = { showSettings = false },
         )
         if (showLabelSheet) {

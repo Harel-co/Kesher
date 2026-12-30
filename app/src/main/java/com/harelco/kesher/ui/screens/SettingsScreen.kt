@@ -57,6 +57,8 @@ fun SettingsScreen(
     defaultFilterCar: String?,
     onDefaultFilterPhone: (String?) -> Unit,
     onDefaultFilterCar: (String?) -> Unit,
+    crashReportAvailable: Boolean = false,
+    onShareCrashReport: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -138,6 +140,21 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.labels_manage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Icon(painterResource(id = R.drawable.ic_label), contentDescription = null)
+            }
+
+            if (crashReportAvailable) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                SectionLabel(stringResource(R.string.settings_support))
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onShareCrashReport).padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.settings_share_crash),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             Spacer(Modifier.height(24.dp))
