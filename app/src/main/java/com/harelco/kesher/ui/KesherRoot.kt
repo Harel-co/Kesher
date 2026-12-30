@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -241,13 +242,18 @@ fun KesherRoot(viewModel: KesherViewModel) {
         },
         floatingActionButton = {
             if (tab == TAB_CONTACTS && query.isBlank()) {
-                FloatingActionButton(onClick = { Calls.addContact(context) }) {
+                // The keyboard is open on this tab, so the button floats above it instead of
+                // disappearing behind it.
+                FloatingActionButton(
+                    onClick = { Calls.addContact(context) },
+                    modifier = Modifier.imePadding(),
+                ) {
                     Icon(painterResource(id = R.drawable.ic_person_add), contentDescription = stringResource(R.string.search_add_contact))
                 }
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
             SearchField(
                 query = query,
                 onQueryChange = { query = it },
@@ -296,6 +302,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             contacts = contacts,
                             onCall = placeCall,
                             onOpenContact = { contact -> detailId = contact.id },
+                            onAddContact = { Calls.addContact(context) },
                         )
                     }
                 }

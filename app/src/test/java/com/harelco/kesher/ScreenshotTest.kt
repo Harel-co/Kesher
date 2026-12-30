@@ -1,6 +1,13 @@
 package com.harelco.kesher
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -61,6 +68,10 @@ class ScreenshotTest {
         contact(6, "רונית שפירא", "052-3334455"),
         contact(7, "Omer Katz", "054-2223344"),
         contact(8, "שירה אבידן", "050-9998877"),
+        // The two shapes his real address book has that the fixtures were missing:
+        // a service number that starts with a star, and a name holding only a direction mark.
+        contact(9, "*25 הבידור", "*25"),
+        contact(10, "\u200F", "052-0000000"),
     )
 
     private val labels = mapOf(
@@ -78,21 +89,20 @@ class ScreenshotTest {
         CallEntry(5, "053-7778899", "0537778899", "אבי מזרחי", android.provider.CallLog.Calls.INCOMING_TYPE, now - 1000 * 60 * 60 * 30, 42, 5),
     )
 
+    /**
+     * The Hebrew frame carries a Hebrew configuration as well as RTL, the way MainActivity
+     * does on the device, so dates and day names in the screenshot match what he sees.
+     */
     @Composable
-    private fun Frame(dark: Boolean = false, content: @Composable () -> Unit) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    private fun Hebrew(dark: Boolean = false, content: @Composable () -> Unit) {
+        val localized = paparazzi.context.withLanguage("he")
+        CompositionLocalProvider(
+            LocalContext provides localized,
+            LocalResources provides localized.resources,
+            LocalConfiguration provides localized.resources.configuration,
+            LocalLayoutDirection provides LayoutDirection.Rtl,
+        ) {
             KesherTheme(dynamicColor = false, darkTheme = dark) {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    content()
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun Hebrew(content: @Composable () -> Unit) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            KesherTheme(dynamicColor = false, darkTheme = false) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     content()
                 }
@@ -140,6 +150,27 @@ class ScreenshotTest {
         paparazzi.snapshot(name = "contacts") {
             Hebrew {
                 ContactsScreen(contacts = contacts, onOpenContact = {}, onCall = {})
+            }
+        }
+    }
+
+    /**
+     * The contacts list with the add-contact button in the spot the Scaffold puts it, which is
+     * what he photographed: the button must not sit on top of the letter index.
+     */
+    @Test
+    fun contactsWithAddButton() {
+        paparazzi.snapshot(name = "contactsWithAddButton") {
+            Hebrew {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    ContactsScreen(contacts = contacts, onOpenContact = {}, onCall = {})
+                    FloatingActionButton(
+                        onClick = {},
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                    ) {
+                        Icon(painterResource(id = R.drawable.ic_person_add), contentDescription = null)
+                    }
+                }
             }
         }
     }
@@ -267,7 +298,7 @@ class ScreenshotTest {
     @Test
     fun favoritesDark() {
         paparazzi.snapshot(name = "favoritesDark") {
-            Frame(dark = true) {
+            Hebrew(dark = true) {
                 FavoritesScreen(
                     favorites = contacts.take(6),
                     labelOrder = listOf("עבודה", "אישי", "חברים"),
@@ -287,7 +318,7 @@ class ScreenshotTest {
     @Test
     fun contactDetailDark() {
         paparazzi.snapshot(name = "contactDetailDark") {
-            Frame(dark = true) {
+            Hebrew(dark = true) {
                 ContactDetailScreen(
                     contact = contacts[0],
                     labels = setOf("עבודה"),

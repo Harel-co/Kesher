@@ -23,6 +23,7 @@ import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.util.TextUtils
+import com.harelco.kesher.util.ltrIsolated
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
 import androidx.compose.ui.res.stringResource
@@ -72,7 +73,7 @@ fun SearchResults(
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(digits, style = MaterialTheme.typography.titleMedium)
+                        Text(ltrIsolated(digits), style = MaterialTheme.typography.titleMedium)
                         CaptionText(stringResource(R.string.search_call_number))
                     }
                 }
@@ -92,7 +93,7 @@ fun SearchResults(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(digits, style = MaterialTheme.typography.titleMedium)
+                        Text(ltrIsolated(digits), style = MaterialTheme.typography.titleMedium)
                         CaptionText(stringResource(R.string.search_add_contact))
                     }
                 }
@@ -120,7 +121,7 @@ fun SearchResults(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    contact.numbers.firstOrNull()?.let { CaptionText("${it.label} · ${it.number}") }
+                    contact.numbers.firstOrNull()?.let { CaptionText("${it.label} · ${ltrIsolated(it.number)}") }
                 }
                 Icon(
                     painter = painterResource(id = R.drawable.ic_call),

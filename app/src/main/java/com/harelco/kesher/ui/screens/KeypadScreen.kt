@@ -40,6 +40,7 @@ import com.harelco.kesher.data.Contact
 import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.util.TextUtils
+import com.harelco.kesher.util.ltrIsolated
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
 import androidx.compose.ui.res.stringResource
@@ -66,6 +67,7 @@ fun KeypadScreen(
     contacts: List<Contact>,
     onCall: (String) -> Unit,
     onOpenContact: (Contact) -> Unit,
+    onAddContact: () -> Unit = {},
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
 
@@ -79,17 +81,32 @@ fun KeypadScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = typed.ifEmpty { stringResource(R.string.keypad_hint) },
+                text = typed.ifEmpty { stringResource(R.string.keypad_hint) }.let { if (typed.isEmpty()) it else ltrIsolated(it) },
                 fontSize = 30.sp,
                 fontWeight = if (typed.isEmpty()) FontWeight.Normal else FontWeight.Medium,
                 color = if (typed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 56.dp),
             )
+            // Adding a contact from here too, at the top of the screen, as he asked.
+            FloatingActionButton(
+                onClick = onAddContact,
+                modifier = Modifier.align(Alignment.CenterStart).size(44.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.primary,
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_person_add),
+                    contentDescription = stringResource(R.string.search_add_contact),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
 
         if (matches.isNotEmpty()) {
@@ -110,7 +127,7 @@ fun KeypadScreen(
                         )
                         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(contact.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            contact.numbers.firstOrNull()?.let { CaptionText(it.number) }
+                            contact.numbers.firstOrNull()?.let { CaptionText(ltrIsolated(it.number)) }
                         }
                         Icon(
                             painter = painterResource(id = R.drawable.ic_call),

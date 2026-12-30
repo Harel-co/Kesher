@@ -16,16 +16,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +40,7 @@ import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.util.TextUtils
+import com.harelco.kesher.util.ltrIsolated
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import com.harelco.kesher.R
@@ -69,8 +74,21 @@ fun ContactsScreen(
             rows.forEachIndexed { index, row -> if (row is ContactRow.Letter) put(row.letter, index) }
         }
     }
+    // Which section each row sits in, so the index can highlight the letter he is looking at.
+    val letterForRow = remember(rows) {
+        val out = ArrayList<String>(rows.size)
+        var current = ""
+        for (row in rows) {
+            if (row is ContactRow.Letter) current = row.letter
+            out.add(current)
+        }
+        out
+    }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val currentLetter by remember {
+        derivedStateOf { letterForRow.getOrNull(listState.firstVisibleItemIndex) }
+    }
 
     Row(modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -89,19 +107,23 @@ fun ContactsScreen(
             modifier = Modifier
                 .width(28.dp)
                 .fillMaxHeight()
-                .padding(vertical = 12.dp),
+                // The add-contact button sits at the bottom of this same edge, so the index
+                // stops above it instead of running underneath it.
+                .padding(top = 6.dp, bottom = 84.dp),
             verticalArrangement = Arrangement.SpaceEvenly,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             for ((letter, index) in letterIndex) {
+                val active = letter == currentLetter
                 Text(
                     text = letter,
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(CircleShape)
+                        .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { scope.launch { listState.scrollToItem(index) } }
                         .padding(horizontal = 4.dp),
                 )
@@ -132,12 +154,13 @@ private fun LetterHeader(letter: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .padding(horizontal = 16.dp, vertical = 5.dp),
     ) {
         Text(
             text = letter,
             style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
         )
     }
@@ -170,7 +193,12 @@ private fun ContactRowView(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            contact.numbers.firstOrNull()?.let { CaptionText("${it.label} · ${it.number}") }
+            // A contact with no name shows its number as the title, so the number must not
+            // then be repeated underneath it.
+            val first = contact.numbers.firstOrNull()
+            if (first != null && TextUtils.normalizeNumber(first.number) != TextUtils.normalizeNumber(contact.name)) {
+                CaptionText("${first.label} · ${ltrIsolated(first.number)}")
+            }
         }
     }
     HorizontalDivider(modifier = Modifier.padding(start = 74.dp))

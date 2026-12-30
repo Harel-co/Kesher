@@ -1,5 +1,7 @@
 package com.harelco.kesher.data
 
+import com.harelco.kesher.util.TextUtils
+
 /** A phone number belonging to a contact. */
 data class PhoneNumber(
     val number: String,
@@ -22,14 +24,7 @@ data class Contact(
     val normalizedNumbers: List<String> get() = numbers.map { it.normalized }
 
     val initials: String
-        get() {
-            val parts = name.trim().split(' ').filter { it.isNotBlank() }
-            return when {
-                parts.isEmpty() -> "#"
-                parts.size == 1 -> parts[0].take(1)
-                else -> parts.first().take(1) + parts.last().take(1)
-            }.uppercase()
-        }
+        get() = TextUtils.initialsOf(name)
 }
 
 /** One row of the device call log. */

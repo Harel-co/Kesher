@@ -38,7 +38,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import com.harelco.kesher.R
+import com.harelco.kesher.util.ltrIsolated
 import androidx.compose.ui.unit.dp
 import com.harelco.kesher.data.CallEntry
 import com.harelco.kesher.data.Contact
@@ -127,13 +132,22 @@ fun ContactDetailScreen(
             }
 
             items(contact.numbers) { number ->
+                val context = LocalContext.current
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("phone", number.number))
+                            Toast.makeText(context, context.getString(R.string.number_copied), Toast.LENGTH_SHORT).show()
+                        }
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         CaptionText(number.label)
-                        Text(number.number, style = MaterialTheme.typography.titleMedium)
+                        // The number keeps Latin/digit order inside a Hebrew layout.
+                        Text(ltrIsolated(number.number), style = MaterialTheme.typography.titleMedium)
                     }
                     FilledIconButton(onClick = { onCall(number.number) }) {
                         Icon(painterResource(id = R.drawable.ic_call), contentDescription = stringResource(R.string.call_dial) + " " + number.number)
@@ -146,13 +160,14 @@ fun ContactDetailScreen(
                 val primary = contact.numbers.firstOrNull()?.number
                 if (primary != null) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ContactActionButton(R.drawable.ic_message, stringResource(R.string.action_sms)) { onSms(primary) }
-                        ContactActionButton(R.drawable.ic_chat, stringResource(R.string.action_whatsapp)) { onWhatsAppChat(primary) }
-                        ContactActionButton(R.drawable.ic_videocam, stringResource(R.string.action_whatsapp_video)) { onWhatsAppCall(true) }
-                        ContactActionButton(R.drawable.ic_call, stringResource(R.string.action_whatsapp_voice)) { onWhatsAppCall(false) }
+                        ContactActionButton(R.drawable.ic_message, stringResource(R.string.action_sms), Modifier.weight(1f)) { onSms(primary) }
+                        ContactActionButton(R.drawable.ic_chat, stringResource(R.string.action_whatsapp), Modifier.weight(1f)) { onWhatsAppChat(primary) }
+                        ContactActionButton(R.drawable.ic_videocam, stringResource(R.string.action_whatsapp_video), Modifier.weight(1f)) { onWhatsAppCall(true) }
+                        ContactActionButton(R.drawable.ic_call, stringResource(R.string.action_whatsapp_voice), Modifier.weight(1f)) { onWhatsAppCall(false) }
                     }
                 }
             }
@@ -248,12 +263,12 @@ fun ContactDetailScreen(
 
 /** One of the four quick actions under the number: icon with a caption underneath. */
 @Composable
-private fun ContactActionButton(iconRes: Int, label: String, onClick: () -> Unit) {
+private fun ContactActionButton(iconRes: Int, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(

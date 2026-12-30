@@ -48,13 +48,19 @@ class ContactRepository(private val context: Context) {
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idIdx)
-                    val number = cursor.getString(numberIdx) ?: continue
+                    // An empty number row would show up as a blank line in the list, so skip it.
+                    val number = cursor.getString(numberIdx)?.trim().orEmpty()
+                    if (number.isEmpty()) continue
                     val rawNormalized = cursor.getString(normalizedIdx) ?: number
                     val builder = byId.getOrPut(id) {
+                        // Direction marks and zero-width characters are stripped here: a name made
+                        // only of them used to render an empty row. Fall back to the number, which
+                        // is what Google Contacts shows for a contact with no name.
+                        val displayName = TextUtils.sanitizeName(cursor.getString(nameIdx) ?: "")
                         ContactBuilder(
                             id = id,
                             lookupKey = cursor.getString(keyIdx) ?: id.toString(),
-                            name = cursor.getString(nameIdx)?.takeIf { it.isNotBlank() } ?: number,
+                            name = displayName.ifEmpty { number },
                             photoUri = cursor.getString(photoIdx),
                             starred = cursor.getInt(starredIdx) == 1,
                         )
@@ -73,6 +79,7 @@ class ContactRepository(private val context: Context) {
         }
         return byId.values
             .map { it.build() }
+            .filter { it.name.isNotBlank() && it.numbers.isNotEmpty() }
             .sortedWith { a, b -> TextUtils.compareNames(a.name, b.name) }
     }
 

@@ -152,4 +152,8 @@
     <string name="labels_hint_reorder">לחיצה ארוכה על כפתור סינון פותחת את ניהול התוויות, ושם גם משנים את הסדר.</string>
     <string name="settings_support">תמיכה</string>
     <string name="settings_share_crash">שליחת דוח קריסה אחרונה</string>
+    <string name="number_copied">המספר הועתק</string>
+    <string name="whatsapp_no_row">לא נמצאה רשומת וואטסאפ לאיש הקשר - פותח צ׳אט</string>
+    <string name="whatsapp_no_handler">וואטסאפ לא הגיבה לקריאת השיחה - פותח צ׳אט</string>
+    <string name="whatsapp_launch_failed">לא הצלחתי לפתוח את שיחת הוואטסאפ</string>
 </resources>

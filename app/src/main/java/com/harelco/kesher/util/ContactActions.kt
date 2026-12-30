@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.content.ContentUris
+import android.content.pm.PackageManager
+import com.harelco.kesher.R
 import android.provider.ContactsContract
 import android.widget.Toast
 import com.harelco.kesher.data.Contact
@@ -41,33 +43,68 @@ object ContactActions {
      */
     fun whatsAppCall(context: Context, contactId: Long, number: String, video: Boolean): Boolean {
         val mimeType = if (video) MIME_WHATSAPP_VIDEO_CALL else MIME_WHATSAPP_VOICE_CALL
-        val rowId = whatsAppDataRow(context, contactId, mimeType)
-        if (rowId != null) {
-            val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, rowId)
-            val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (intent.resolveActivity(context.packageManager) != null) {
-                return runCatching { context.startActivity(intent); true }.getOrDefault(false)
-            }
+        val rowId = whatsAppDataRow(context, contactId, mimeType, number)
+        if (rowId == null) {
+            Toast.makeText(context, R.string.whatsapp_no_row, Toast.LENGTH_LONG).show()
+            whatsAppChat(context, number)
+            return false
         }
-        Toast.makeText(context, "לא נמצאה שיחת וואטסאפ לאיש הקשר, פותח צ׳אט", Toast.LENGTH_SHORT).show()
-        whatsAppChat(context, number)
-        return false
+        // The dialer builds this intent with setDataAndType: WhatsApp's activity matches on
+        // the MIME type as well as the data URI, so a plain ACTION_VIEW with the URI alone
+        // does not resolve to it.
+        val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, rowId)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeType)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val resolves = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        if (resolves.isEmpty()) {
+            Toast.makeText(context, R.string.whatsapp_no_handler, Toast.LENGTH_LONG).show()
+            whatsAppChat(context, number)
+            return false
+        }
+        val started = runCatching { context.startActivity(intent) }.isSuccess
+        if (!started) {
+            Toast.makeText(context, R.string.whatsapp_launch_failed, Toast.LENGTH_LONG).show()
+        }
+        return started
     }
 
-    /** The Data row WhatsApp wrote for this contact with the given MIME type, if any. */
-    private fun whatsAppDataRow(context: Context, contactId: Long, mimeType: String): Long? = try {
-        context.contentResolver.query(
-            ContactsContract.Data.CONTENT_URI,
-            arrayOf(ContactsContract.Data._ID),
-            "${ContactsContract.Data.CONTACT_ID}=? AND ${ContactsContract.Data.MIMETYPE}=?",
-            arrayOf(contactId.toString(), mimeType),
-            null,
-        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
-    } catch (e: SecurityException) {
-        null
-    } catch (e: Exception) {
-        null
-    }
+    /**
+     * The Data row WhatsApp wrote for this contact with the given MIME type.
+     *
+     * WhatsApp keeps one row per phone number it knows, so we look across the contact's
+     * raw contacts and, when several rows exist, prefer the one whose DATA1 matches the
+     * number the card is showing.
+     */
+    private fun whatsAppDataRow(context: Context, contactId: Long, mimeType: String, number: String? = null): Long? =
+        try {
+            val projection = arrayOf(ContactsContract.Data._ID, ContactsContract.Data.DATA1)
+            context.contentResolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                projection,
+                "${ContactsContract.Data.CONTACT_ID}=? AND ${ContactsContract.Data.MIMETYPE}=?",
+                arrayOf(contactId.toString(), mimeType),
+                null,
+            )?.use { cursor ->
+                val idIdx = cursor.getColumnIndexOrThrow(ContactsContract.Data._ID)
+                val dataIdx = cursor.getColumnIndexOrThrow(ContactsContract.Data.DATA1)
+                var fallback: Long? = null
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idIdx)
+                    if (fallback == null) fallback = id
+                    val rowNumber = cursor.getString(dataIdx).orEmpty()
+                    if (number != null && rowNumber.isNotBlank() &&
+                        digits(rowNumber).takeLast(9) == digits(number).takeLast(9)
+                    ) {
+                        return@use id
+                    }
+                }
+                fallback
+            }
+        } catch (e: Exception) {
+            null
+        }
 
     /** Shares a small vCard so the other side gets a contact, not just text. */
     fun shareContact(context: Context, contact: Contact) {

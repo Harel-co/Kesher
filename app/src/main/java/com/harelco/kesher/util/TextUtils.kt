@@ -79,6 +79,31 @@ object TextUtils {
     fun lettersWithMatches(names: List<String>, letters: List<String>): List<String> =
         letters.filter { letter -> names.any { startsWithLetter(it, letter) } }
 
+    /** Direction marks and zero-width characters that render as nothing on screen. */
+    private val invisible = Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
+
+    /**
+     * A name with direction marks and zero-width characters stripped, so a row can never
+     * come out looking empty. A name that is only marks comes back blank, and the caller
+     * falls back to the number.
+     */
+    fun sanitizeName(raw: String): String = invisible.replace(raw, "").trim()
+
+    /**
+     * Up to two initials taken from real letters or digits. A name like "(פרחים)" used to
+     * yield "(" and an avatar that looked blank; this always lands on something visible.
+     */
+    fun initialsOf(name: String): String {
+        fun first(value: String): String =
+            value.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString().orEmpty()
+        val parts = sanitizeName(name).split(' ').filter { part -> part.any { it.isLetterOrDigit() } }
+        return when {
+            parts.isEmpty() -> "#"
+            parts.size == 1 -> first(parts[0]).ifEmpty { "#" }
+            else -> (first(parts.first()) + first(parts.last())).ifEmpty { "#" }
+        }
+    }
+
     private val collator: Collator = Collator.getInstance(Locale("he", "IL")).apply {
         strength = Collator.PRIMARY
     }

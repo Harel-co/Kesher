@@ -28,6 +28,7 @@ import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.ui.components.SectionHeader
+import com.harelco.kesher.util.ltrIsolated
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
 import androidx.compose.ui.res.stringResource
@@ -94,7 +95,7 @@ private fun CallRow(
     onOpen: () -> Unit,
     onCall: () -> Unit,
 ) {
-    val name = contact?.name ?: entry.displayName ?: entry.number
+    val name = contact?.name ?: entry.displayName ?: ltrIsolated(entry.number)
     Row(
         modifier = Modifier
             .fillMaxWidth()
