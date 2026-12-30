@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.harelco.kesher.R
+import com.harelco.kesher.util.LocalAppLanguage
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -57,12 +58,13 @@ object Format {
     fun time(dateMillis: Long, locale: Locale): String =
         SimpleDateFormat("HH:mm", locale).format(Date(dateMillis))
 
-    /** Today / Yesterday / a date, in the app's current language. */
+    /** The locale the app renders in, taken from the language he picked in settings. */
+    fun localeFor(language: String): Locale =
+        if (language == "en") Locale.ENGLISH else Locale("he", "IL")
+
+    /** Today / Yesterday / a date, in the app's chosen language. */
     @Composable
-    fun dayLabel(dateMillis: Long): String {
-        val locale = LocalConfiguration.current.locales[0]
-        return dayLabel(dateMillis, locale)
-    }
+    fun dayLabel(dateMillis: Long): String = dayLabel(dateMillis, localeFor(LocalAppLanguage.current))
 
     fun dayLabel(dateMillis: Long, locale: Locale): String {
         val today = Calendar.getInstance()

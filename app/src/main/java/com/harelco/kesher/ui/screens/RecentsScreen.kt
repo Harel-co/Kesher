@@ -47,7 +47,9 @@ fun RecentsScreen(
     onCallNumber: (String) -> Unit,
     onOpenNumber: (String) -> Unit,
 ) {
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = com.harelco.kesher.ui.components.Format.localeFor(
+        com.harelco.kesher.util.LocalAppLanguage.current,
+    )
     val rows = remember(calls, locale) {
         val out = mutableListOf<RecentsRow>()
         var lastDay = ""

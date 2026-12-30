@@ -254,12 +254,15 @@ fun KesherRoot(viewModel: KesherViewModel) {
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
-            SearchField(
-                query = query,
-                onQueryChange = { query = it },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                focusRequester = searchFocus,
-            )
+            // The favorites page does not need a search field; the other tabs keep theirs.
+            if (tab != TAB_FAVORITES) {
+                SearchField(
+                    query = query,
+                    onQueryChange = { query = it },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    focusRequester = searchFocus,
+                )
+            }
             Box(modifier = Modifier.fillMaxSize()) {
                 if (query.isNotBlank()) {
                     SearchResults(

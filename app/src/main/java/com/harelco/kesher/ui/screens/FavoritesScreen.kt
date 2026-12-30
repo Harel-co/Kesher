@@ -28,9 +28,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +48,7 @@ import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.ui.components.FilterChipsRow
+import com.harelco.kesher.util.ltrIsolated
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
@@ -169,9 +170,14 @@ private fun FavoriteTile(
 }
 
 /**
- * Drag-to-reorder list. Row height is fixed so the dragged row's offset converts
- * directly into a target index, which keeps the maths honest during a long drag.
+ * Drag-to-reorder list.
+ *
+ * The row pitch is fixed, and nothing is committed until he lets go: the dragged row
+ * follows the finger for as long as he keeps dragging and the rows it passes slide out of
+ * the way. The previous version reordered live on every row crossing, which restarted the
+ * gesture after the first swap and made a long move impossible.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ReorderableContactList(
     contacts: List<Contact>,
@@ -182,75 +188,88 @@ fun ReorderableContactList(
     val rowHeightPx = with(LocalDensity.current) { rowHeight.toPx() }
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
-    val currentContacts by rememberUpdatedState(contacts)
+    var startIndex by remember { mutableIntStateOf(-1) }
+
+    val targetIndex = if (draggingId == null || startIndex < 0) {
+        startIndex
+    } else {
+        (startIndex + (dragOffset / rowHeightPx).roundToInt()).coerceIn(0, contacts.lastIndex)
+    }
 
     Column(modifier = modifier.verticalScroll(rememberScrollState())) {
-        contacts.forEach { contact ->
-            val isDragging = draggingId == contact.id
-            Row(
+        contacts.forEachIndexed { index, contact ->
+            val isDragging = contact.id == draggingId
+            val shiftPx = when {
+                draggingId == null -> 0f
+                isDragging -> dragOffset
+                index > startIndex && index <= targetIndex -> -rowHeightPx
+                index < startIndex && index >= targetIndex -> rowHeightPx
+                else -> 0f
+            }
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(rowHeight)
                     .zIndex(if (isDragging) 1f else 0f)
-                    .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
-                    .background(
-                        if (isDragging) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
-                    )
+                    .graphicsLayer { translationY = shiftPx }
+                    .background(if (isDragging) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                     .pointerInput(contact.id) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
                                 draggingId = contact.id
+                                startIndex = index
                                 dragOffset = 0f
                             },
                             onDrag = { change, dragAmount ->
                                 change.consume()
                                 dragOffset += dragAmount.y
-                                val from = currentContacts.indexOfFirst { it.id == draggingId }
-                                if (from < 0) return@detectDragGesturesAfterLongPress
-                                val shift = (dragOffset / rowHeightPx).roundToInt()
-                                if (shift != 0) {
-                                    val to = (from + shift).coerceIn(0, currentContacts.lastIndex)
-                                    if (to != from) {
-                                        onMove(from, to)
-                                        dragOffset -= (to - from) * rowHeightPx
-                                    }
-                                }
                             },
                             onDragEnd = {
+                                val from = startIndex
+                                val to = (from + (dragOffset / rowHeightPx).roundToInt())
+                                    .coerceIn(0, contacts.lastIndex)
                                 draggingId = null
                                 dragOffset = 0f
+                                startIndex = -1
+                                if (from >= 0 && to != from) onMove(from, to)
                             },
                             onDragCancel = {
                                 draggingId = null
                                 dragOffset = 0f
+                                startIndex = -1
                             },
                         )
-                    }
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    },
             ) {
-                ContactAvatar(
-                    name = contact.name,
-                    initials = contact.initials,
-                    photoUri = contact.photoUri,
-                    size = 44.dp,
-                )
-                Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(
-                        text = contact.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).align(Alignment.CenterStart),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ContactAvatar(
+                        name = contact.name,
+                        initials = contact.initials,
+                        photoUri = contact.photoUri,
+                        size = 44.dp,
                     )
-                    contact.primaryNumber?.let { CaptionText(it) }
+                    Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(
+                            text = contact.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        contact.primaryNumber?.let { CaptionText(ltrIsolated(it)) }
+                    }
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_drag_handle),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_drag_handle),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                HorizontalDivider(
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 72.dp),
                 )
             }
-            HorizontalDivider(modifier = Modifier.padding(start = 72.dp))
         }
         Spacer(Modifier.height(24.dp))
     }

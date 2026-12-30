@@ -3,6 +3,7 @@ package com.harelco.kesher.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -141,11 +142,29 @@ fun FilterChipsRow(
             )
         }
         item {
-            AssistChip(
-                onClick = onManageLabels,
-                label = { Text(stringResource(R.string.labels_edit)) },
-                leadingIcon = { Icon(painterResource(id = R.drawable.ic_tune), contentDescription = null) },
-            )
+            // Icon only, and the same 32dp height and border as the label chips so the whole
+            // row sits on one line instead of the edit button standing taller than the rest.
+            Surface(
+                modifier = Modifier
+                    .height(32.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onManageLabels),
+                shape = RoundedCornerShape(8.dp),
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 7.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_tune),
+                        contentDescription = stringResource(R.string.labels_edit),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
         }
     }
 }
