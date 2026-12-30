@@ -3,6 +3,7 @@ package com.harelco.kesher.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.content.ContentUris
 import android.provider.ContactsContract
 import android.widget.Toast
 import com.harelco.kesher.data.Contact
@@ -11,10 +12,11 @@ import com.harelco.kesher.data.Contact
  * The extra actions on a contact card: text message, WhatsApp chat, WhatsApp video and
  * voice calls, share, and delete.
  *
- * Chat goes through the documented https://wa.me link. The two call links
- * (whatsapp://call?phone=...&video=...) are not part of any published WhatsApp API, so
- * every attempt is resolved first and falls back to the WhatsApp chat if the installed
- * app does not answer it.
+ * Chat goes through the documented https://wa.me link. The two call buttons work the way
+ * Google's own dialer does it: WhatsApp writes rows into the contact's Data table with its
+ * own MIME types (vnd.android.cursor.item/vnd.com.whatsapp.voip.call and ...video.call), and
+ * the call is started by opening that data row with ACTION_VIEW. No private API, no guessing
+ * at a URL scheme. If the contact has no such row (not on WhatsApp) we fall back to the chat.
  */
 object ContactActions {
 
@@ -32,20 +34,39 @@ object ContactActions {
         launch(context, intent, "לא נמצאה וואטסאפ")
     }
 
-    fun whatsAppCall(context: Context, number: String, video: Boolean) {
-        val digits = digits(number)
-        if (digits.isEmpty()) return
-        val deepLink = "whatsapp://call?phone=$digits" + if (video) "&video=true" else ""
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(deepLink))
-            .setPackage("com.whatsapp")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (intent.resolveActivity(context.packageManager) != null) {
-            context.startActivity(intent)
-        } else {
-            // No published call URI: land in the chat rather than doing nothing.
-            Toast.makeText(context, "שיחת וואטסאפ לא זמינה בגרסה הזו, פותח צ׳אט", Toast.LENGTH_SHORT).show()
-            whatsAppChat(context, number)
+    /**
+     * Starts a WhatsApp voice or video call through the contact's WhatsApp data row,
+     * the same path the Google dialer takes. Returns false when the contact has no
+     * WhatsApp row, in which case the caller falls back to the chat.
+     */
+    fun whatsAppCall(context: Context, contactId: Long, number: String, video: Boolean): Boolean {
+        val mimeType = if (video) MIME_WHATSAPP_VIDEO_CALL else MIME_WHATSAPP_VOICE_CALL
+        val rowId = whatsAppDataRow(context, contactId, mimeType)
+        if (rowId != null) {
+            val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, rowId)
+            val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (intent.resolveActivity(context.packageManager) != null) {
+                return runCatching { context.startActivity(intent); true }.getOrDefault(false)
+            }
         }
+        Toast.makeText(context, "לא נמצאה שיחת וואטסאפ לאיש הקשר, פותח צ׳אט", Toast.LENGTH_SHORT).show()
+        whatsAppChat(context, number)
+        return false
+    }
+
+    /** The Data row WhatsApp wrote for this contact with the given MIME type, if any. */
+    private fun whatsAppDataRow(context: Context, contactId: Long, mimeType: String): Long? = try {
+        context.contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.Data._ID),
+            "${ContactsContract.Data.CONTACT_ID}=? AND ${ContactsContract.Data.MIMETYPE}=?",
+            arrayOf(contactId.toString(), mimeType),
+            null,
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+    } catch (e: SecurityException) {
+        null
+    } catch (e: Exception) {
+        null
     }
 
     /** Shares a small vCard so the other side gets a contact, not just text. */
@@ -90,6 +111,9 @@ object ContactActions {
             false
         }
     }
+
+    private const val MIME_WHATSAPP_VOICE_CALL = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call"
+    private const val MIME_WHATSAPP_VIDEO_CALL = "vnd.android.cursor.item/vnd.com.whatsapp.video.call"
 
     private fun digits(number: String): String = number.filter { it.isDigit() || it == '+' }.removePrefix("+")
 

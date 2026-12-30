@@ -69,7 +69,7 @@ fun ContactDetailScreen(
     onShareContact: () -> Unit,
     onSms: (String) -> Unit,
     onWhatsAppChat: (String) -> Unit,
-    onWhatsAppCall: (String, Boolean) -> Unit,
+    onWhatsAppCall: (Boolean) -> Unit,
     onDeleteContact: () -> Unit,
     onDeleteFailed: () -> Unit,
 ) {
@@ -151,8 +151,8 @@ fun ContactDetailScreen(
                     ) {
                         ContactActionButton(R.drawable.ic_message, stringResource(R.string.action_sms)) { onSms(primary) }
                         ContactActionButton(R.drawable.ic_chat, stringResource(R.string.action_whatsapp)) { onWhatsAppChat(primary) }
-                        ContactActionButton(R.drawable.ic_videocam, stringResource(R.string.action_whatsapp_video)) { onWhatsAppCall(primary, true) }
-                        ContactActionButton(R.drawable.ic_call, stringResource(R.string.action_whatsapp_voice)) { onWhatsAppCall(primary, false) }
+                        ContactActionButton(R.drawable.ic_videocam, stringResource(R.string.action_whatsapp_video)) { onWhatsAppCall(true) }
+                        ContactActionButton(R.drawable.ic_call, stringResource(R.string.action_whatsapp_voice)) { onWhatsAppCall(false) }
                     }
                 }
             }

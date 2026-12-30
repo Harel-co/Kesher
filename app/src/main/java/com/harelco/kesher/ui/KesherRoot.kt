@@ -103,7 +103,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onShareContact = { ContactActions.shareContact(context, detail) },
             onSms = { number -> ContactActions.sms(context, number) },
             onWhatsAppChat = { number -> ContactActions.whatsAppChat(context, number) },
-            onWhatsAppCall = { number, video -> ContactActions.whatsAppCall(context, number, video) },
+            onWhatsAppCall = { video -> ContactActions.whatsAppCall(context, detail.id, detail.primaryNumber.orEmpty(), video) },
             onDeleteFailed = {
                 Toast.makeText(context, context.getString(R.string.contact_delete_failed), Toast.LENGTH_LONG).show()
             },

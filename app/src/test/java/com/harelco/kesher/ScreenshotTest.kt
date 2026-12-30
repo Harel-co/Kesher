@@ -23,6 +23,7 @@ import com.harelco.kesher.ui.screens.KeypadScreen
 import com.harelco.kesher.ui.screens.RecentsScreen
 import com.harelco.kesher.ui.theme.KesherTheme
 import com.harelco.kesher.util.withLanguage
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -168,6 +169,19 @@ class ScreenshotTest {
         }
     }
 
+    /**
+     * Proves the language switch really resolves the other resource set, which the
+     * screenshot renderer alone cannot show.
+     */
+    @Test
+    fun englishResourcesResolve() {
+        val english = paparazzi.context.withLanguage("en")
+        assertEquals("Favorites", english.getString(R.string.tab_favorites))
+        assertEquals("Contacts", english.getString(R.string.tab_contacts))
+        val hebrew = paparazzi.context.withLanguage("he")
+        assertEquals("מועדפים", hebrew.getString(R.string.tab_favorites))
+    }
+
     @Test
     fun favoritesEnglish() {
         paparazzi.snapshot {
@@ -206,7 +220,7 @@ class ScreenshotTest {
                     onShareContact = {},
                     onSms = {},
                     onWhatsAppChat = {},
-                    onWhatsAppCall = { _, _ -> },
+                    onWhatsAppCall = { },
                     onDeleteContact = {},
                     onDeleteFailed = {},
                 )
@@ -252,7 +266,7 @@ class ScreenshotTest {
                     onShareContact = {},
                     onSms = {},
                     onWhatsAppChat = {},
-                    onWhatsAppCall = { _, _ -> },
+                    onWhatsAppCall = { },
                     onDeleteContact = {},
                     onDeleteFailed = {},
                 )
@@ -279,7 +293,7 @@ class ScreenshotTest {
                     onShareContact = {},
                     onSms = {},
                     onWhatsAppChat = {},
-                    onWhatsAppCall = { _, _ -> },
+                    onWhatsAppCall = { },
                     onDeleteContact = {},
                     onDeleteFailed = {},
                 )
