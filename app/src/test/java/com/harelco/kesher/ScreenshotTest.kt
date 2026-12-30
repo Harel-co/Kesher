@@ -228,6 +228,8 @@ class ScreenshotTest {
                     onLanguage = {},
                     onDirectCall = {},
                     onManageLabels = {},
+                    onExport = {},
+                    onImport = {},
                     onBack = {},
                 )
             }
@@ -246,6 +248,8 @@ class ScreenshotTest {
                     onLanguage = {},
                     onDirectCall = {},
                     onManageLabels = {},
+                    onExport = {},
+                    onImport = {},
                     onBack = {},
                 )
             }

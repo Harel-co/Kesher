@@ -144,4 +144,10 @@
     <string name="settings_direct_call_body">כבוי: לחיצה פותחת את החייגן עם המספר מוכן.</string>
     <string name="settings_labels">תוויות</string>
     <string name="settings_about">קשר 0.3 - אפליקציית אנשי קשר וחיוג. כל הנתונים נשארים במכשיר.</string>
+    <string name="settings_backup">גיבוי</string>
+    <string name="settings_export">שמירת מועדפים ותוויות לקובץ</string>
+    <string name="settings_import">שחזור מקובץ גיבוי</string>
+    <string name="backup_saved">הגיבוי נשמר</string>
+    <string name="backup_restored">הגיבוי שוחזר</string>
+    <string name="backup_failed">השחזור נכשל - הקובץ אינו גיבוי של קשר</string>
 </resources>

@@ -122,4 +122,10 @@
     <string name="settings_direct_call_body">Off: a tap opens the dialer with the number ready.</string>
     <string name="settings_labels">Labels</string>
     <string name="settings_about">Kesher 0.3 - contacts and calling interface. All data stays on the phone.</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_export">Save favorites and labels to a file</string>
+    <string name="settings_import">Restore from a backup file</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="backup_failed">Restore failed - that file is not a Kesher backup</string>
 </resources>

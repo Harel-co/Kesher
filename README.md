@@ -109,6 +109,15 @@ testing doc says so. Two routes work:
 JAVA_HOME=~/tc/jdk21 ANDROID_HOME=~/tc/sdk ~/tc/gradle-8.13/bin/gradle :app:testDebugUnitTest
 ```
 
+## Branches
+
+`master` is the shipped app. Feature work sits on its own branch until he decides:
+
+- `feature/grouped-recents` - consecutive calls with the same person collapse into one row
+  with a count, the way Google's dialer does it. Five unit tests on the grouping rules.
+- `feature/backup-restore` - export favorites, labels and chip order to a JSON file and
+  restore them on a new phone. Foreign files are rejected instead of wiping the data.
+
 ## Not verified yet
 
 - The Android Auto screens pass the template tests but have never been shown by a real car host.

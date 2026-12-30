@@ -49,6 +49,21 @@ class PrefsStore(context: Context) {
         prefs.edit().putString(KEY_LANGUAGE, tag).apply()
     }
 
+    /** Everything the app owns, for export. */
+    fun snapshot(): KesherBackup = KesherBackup(
+        favorites = _favoriteIds.value,
+        labels = _labels.value,
+        labelOrder = _labelOrder.value,
+    )
+
+    /** Replaces favorites, labels and chip order with a restored backup. */
+    fun restore(backup: KesherBackup) {
+        setFavorites(backup.favorites)
+        _labels.value = backup.labels
+        persistLabels(backup.labels)
+        setLabelOrder(backup.labelOrder.ifEmpty { DEFAULT_LABELS })
+    }
+
     fun setFavorites(ids: List<Long>) {
         _favoriteIds.value = ids
         prefs.edit().putString(KEY_FAVORITES, JSONArray(ids).toString()).apply()
