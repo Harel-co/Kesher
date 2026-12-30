@@ -156,4 +156,11 @@
     <string name="whatsapp_no_row">לא נמצאה רשומת וואטסאפ לאיש הקשר - פותח צ׳אט</string>
     <string name="whatsapp_no_handler">וואטסאפ לא הגיבה לקריאת השיחה - פותח צ׳אט</string>
     <string name="whatsapp_launch_failed">לא הצלחתי לפתוח את שיחת הוואטסאפ</string>
+    <string name="label_cat_work">עבודה</string>
+    <string name="label_cat_home">בית</string>
+    <string name="label_cat_people">אנשים</string>
+    <string name="label_cat_hobbies">תחביבים</string>
+    <string name="label_cat_transport">תחבורה</string>
+    <string name="label_cat_food">אוכל</string>
+    <string name="label_cat_other">אחר</string>
 </resources>

@@ -1,6 +1,16 @@
 package com.harelco.kesher
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import com.harelco.kesher.ui.components.LabelIcons
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FloatingActionButton
@@ -158,6 +168,45 @@ class ScreenshotTest {
      * The contacts list with the add-contact button in the spot the Scaffold puts it, which is
      * what he photographed: the button must not sit on top of the letter index.
      */
+    /** Every label icon, so a broken vector shows up here instead of in his picker. */
+    @Test
+    fun labelIcons() {
+        paparazzi.snapshot(name = "labelIcons") {
+            Hebrew {
+                Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
+                    for (category in LabelIcons.categories) {
+                        Text(
+                            text = stringResource(category.titleRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+                        )
+                        for (row in category.keys.chunked(8)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                for (key in row) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(LabelIcons.drawableFor(key)!!),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun contactsWithAddButton() {
         paparazzi.snapshot(name = "contactsWithAddButton") {

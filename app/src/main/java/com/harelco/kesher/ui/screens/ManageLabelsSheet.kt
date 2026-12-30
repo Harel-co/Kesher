@@ -38,6 +38,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.size
 import com.harelco.kesher.R
 import com.harelco.kesher.ui.components.LabelIcons
@@ -160,18 +166,23 @@ fun ManageLabelsSheet(
             onDismissRequest = { iconPickerFor = null },
             title = { Text(stringResource(R.string.label_icon)) },
             text = {
-                Column {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (key in LabelIcons.options.take(4)) {
-                            IconChoice(key) {
-                                onSetIcon(pickerLabel, key)
-                                iconPickerFor = null
-                            }
+                // Every icon, grouped by kind, in a grid he can scroll through.
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(5),
+                    modifier = Modifier.heightIn(max = 420.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (category in LabelIcons.categories) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = stringResource(category.titleRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
                         }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (key in LabelIcons.options.drop(4)) {
+                        items(category.keys, key = { it }) { key ->
                             IconChoice(key) {
                                 onSetIcon(pickerLabel, key)
                                 iconPickerFor = null

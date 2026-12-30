@@ -134,4 +134,11 @@
     <string name="whatsapp_no_row">No WhatsApp entry for this contact - opening the chat</string>
     <string name="whatsapp_no_handler">WhatsApp did not answer the call intent - opening the chat</string>
     <string name="whatsapp_launch_failed">Could not open the WhatsApp call</string>
+    <string name="label_cat_work">Work</string>
+    <string name="label_cat_home">Home</string>
+    <string name="label_cat_people">People</string>
+    <string name="label_cat_hobbies">Hobbies</string>
+    <string name="label_cat_transport">Transport</string>
+    <string name="label_cat_food">Food</string>
+    <string name="label_cat_other">Other</string>
 </resources>
