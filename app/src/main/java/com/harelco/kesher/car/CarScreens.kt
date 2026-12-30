@@ -39,8 +39,8 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     protected fun iconFor(context: Context, contact: Contact?): CarIcon? {
-        val bitmap: Bitmap = contact?.let { ContactPhotos.loadBitmap(context, it.photoUri, 160) } ?: return null
-        return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
+        if (contact == null) return null
+        return CarIcons.forContact(context, contact.name, contact.initials, contact.photoUri)
     }
 
     protected fun loadingTemplate(title: String): Template =
@@ -298,8 +298,9 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
     private var typed: String = ""
 
     override fun onGetTemplate(): Template {
+        // A car keypad's primary action is an icon action; custom-titled actions are rejected.
         val callAction = Action.Builder()
-            .setTitle(str(R.string.car_call))
+            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_call)).build())
             .setBackgroundColor(androidx.car.app.model.CarColor.GREEN)
             .setOnClickListener { call(typed) }
             .build()
