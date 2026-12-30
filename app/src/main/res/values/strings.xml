@@ -1,4 +1,130 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">קשר</string>
+
+    <!-- tabs and titles -->
+    <string name="tab_favorites">מועדפים</string>
+    <string name="tab_recents">שיחות</string>
+    <string name="tab_contacts">אנשי קשר</string>
+    <string name="tab_keypad">חיוג</string>
+    <string name="title_reorder">גרור כדי לשנות סדר</string>
+    <string name="title_favorites">מועדפים</string>
+    <string name="action_reorder">סידור</string>
+    <string name="action_done">סיום</string>
+
+    <!-- search -->
+    <string name="search_hint">חיפוש אנשי קשר או מספר</string>
+    <string name="search_clear">ניקוי</string>
+    <string name="search_call_number">חיוג המספר</string>
+    <string name="search_add_contact">הוספת איש קשר חדש</string>
+    <string name="search_no_results">לא נמצאו תוצאות</string>
+    <string name="search_no_results_hint">אפשר לחפש בעברית או באנגלית, לפי שם או לפי מספר.</string>
+
+    <!-- labels -->
+    <string name="labels_all">הכל</string>
+    <string name="labels_edit">עריכה</string>
+    <string name="labels_manage">תוויות וסינון</string>
+    <string name="labels_manage_short">ניהול תוויות</string>
+    <string name="labels_title">תוויות וסינון</string>
+    <string name="labels_order_hint">הסדר כאן קובע את סדר הכפתורים במסך המועדפים.</string>
+    <string name="labels_new">תווית חדשה</string>
+    <string name="labels_add">הוסף</string>
+    <string name="labels_save">שמור</string>
+    <string name="labels_rename">שינוי שם</string>
+    <string name="labels_move_up">הזז למעלה</string>
+    <string name="labels_move_down">הזז למטה</string>
+    <string name="labels_delete">מחיקה</string>
+    <string name="labels_section">תוויות</string>
+
+    <!-- empty states -->
+    <string name="empty_favorites_title">אין מועדפים עדיין</string>
+    <string name="empty_favorites_body">פתח איש קשר ולחץ על הכוכב כדי להוסיף אותו לכאן.</string>
+    <string name="empty_favorites_filter_title">אין מועדפים בתווית הזו</string>
+    <string name="empty_favorites_filter_body">אפשר לשייך תוויות מתוך כרטיס איש הקשר.</string>
+    <string name="empty_recents_title">אין שיחות עדיין</string>
+    <string name="empty_recents_body">שיחות נכנסות ויוצאות יופיעו כאן מהמכשיר.</string>
+    <string name="empty_contacts_title">אין אנשי קשר</string>
+    <string name="empty_contacts_body">אפשר להוסיף איש קשר חדש עם הכפתור למעלה.</string>
+
+    <!-- call log -->
+    <string name="call_incoming">נכנסת</string>
+    <string name="call_outgoing">יוצאת</string>
+    <string name="call_missed">שהוחמצה</string>
+    <string name="call_rejected">נדחתה</string>
+    <string name="call_blocked">חסומה</string>
+    <string name="call_voicemail">תא קולי</string>
+    <string name="call_other">שיחה</string>
+    <string name="call_dial">חיוג</string>
+    <string name="call_back">חיוג חזרה</string>
+    <string name="call_history_section">היסטוריית שיחות</string>
+    <string name="call_history_empty">אין שיחות מוקלטות עם איש הקשר הזה.</string>
+    <string name="today">היום</string>
+    <string name="yesterday">אתמול</string>
+
+    <!-- contact card -->
+    <string name="contact_favorite">מועדף</string>
+    <string name="contact_edit">עריכה</string>
+    <string name="contact_back">חזרה</string>
+    <string name="contact_share">שיתוף איש קשר</string>
+    <string name="contact_delete">מחיקת איש קשר</string>
+    <string name="contact_delete_confirm">למחוק את איש הקשר?</string>
+    <string name="contact_delete_confirm_body">הפעולה מוחקת את איש הקשר מהמכשיר ומהחשבון המסונכרן, ואי אפשר לבטל אותה.</string>
+    <string name="contact_delete_yes">מחיקה</string>
+    <string name="contact_delete_no">ביטול</string>
+    <string name="contact_delete_failed">מחיקה נכשלה - צריך הרשאת עריכת אנשי קשר</string>
+    <string name="action_sms">הודעה</string>
+    <string name="action_whatsapp">וואטסאפ</string>
+    <string name="action_whatsapp_video">שיחת וידאו</string>
+    <string name="action_whatsapp_voice">שיחת קול</string>
+    <string name="whatsapp_call_unavailable">שיחת וואטסאפ לא זמינה בגרסה הזו, פותח צ׳אט</string>
+    <string name="no_messaging_app">לא נמצאה אפליקציית הודעות</string>
+    <string name="no_whatsapp">לא נמצאה וואטסאפ</string>
+    <string name="no_share_app">לא נמצאה אפליקציה לשיתוף</string>
+    <string name="no_phone_app">לא נמצאה אפליקציית טלפון</string>
+    <string name="share_chooser">שיתוף איש קשר</string>
+
+    <!-- number types -->
+    <string name="number_mobile">נייד</string>
+    <string name="number_home">בית</string>
+    <string name="number_work">עבודה</string>
+    <string name="number_fax">פקס</string>
+    <string name="number_main">ראשי</string>
+    <string name="number_other">אחר</string>
+
+    <!-- keypad -->
+    <string name="keypad_hint">הקלד מספר</string>
+    <string name="keypad_delete">מחיקה</string>
+
+    <!-- menu and settings -->
+    <string name="menu_more">עוד</string>
+    <string name="menu_dialer">חייגן המכשיר</string>
+    <string name="settings_direct_call_on">לחיצה מחייגת מיד: פעיל</string>
+    <string name="settings_direct_call_off">לחיצה פותחת את החייגן</string>
+    <string name="settings_language">English</string>
+
+    <!-- permissions -->
+    <string name="permission_title">קשר צריך גישה לאנשי הקשר ולשיחות</string>
+    <string name="permission_body">האפליקציה מציגה את אנשי הקשר והשיחות מהמכשיר. שום דבר לא נשלח לשום מקום.</string>
+    <string name="permission_grant">אישור הרשאות</string>
+
+    <!-- car -->
+    <string name="car_root_title">קשר</string>
+    <string name="car_favorites">מועדפים</string>
+    <string name="car_favorites_sub">האנשים שסימנת, בסדר שקבעת</string>
+    <string name="car_recents">שיחות אחרונות</string>
+    <string name="car_recents_sub">לחזור לשיחה בלחיצה</string>
+    <string name="car_contacts">כל אנשי הקשר</string>
+    <string name="car_contacts_sub">לפי אות, כולל עברית</string>
+    <string name="car_dialpad">חייגן</string>
+    <string name="car_dialpad_sub">חיוג מספר</string>
+    <string name="car_filter">סינון</string>
+    <string name="car_filter_title">סינון לפי תווית</string>
+    <string name="car_all_favorites">כל המועדפים</string>
+    <string name="car_no_favorites">אין מועדפים עדיין. אפשר להוסיף מהטלפון.</string>
+    <string name="car_no_favorites_label">אין מועדפים בתווית הזו.</string>
+    <string name="car_no_recents">אין שיחות אחרונות.</string>
+    <string name="car_no_contacts">אין אנשי קשר.</string>
+    <string name="car_no_letter_contacts">אין אנשי קשר באות הזו.</string>
+    <string name="car_contact_count">%1$d אנשי קשר</string>
+    <string name="car_call">התקשר</string>
 </resources>

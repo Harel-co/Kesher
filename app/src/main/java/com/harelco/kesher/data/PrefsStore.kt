@@ -31,6 +31,15 @@ class PrefsStore(context: Context) {
     private val _directCall = MutableStateFlow(prefs.getBoolean(KEY_DIRECT_CALL, true))
     val directCall: StateFlow<Boolean> = _directCall.asStateFlow()
 
+    /** "he" or "en". Hebrew is the default; the car screens follow the same choice. */
+    private val _language = MutableStateFlow(prefs.getString(KEY_LANGUAGE, LANGUAGE_HEBREW) ?: LANGUAGE_HEBREW)
+    val language: StateFlow<String> = _language.asStateFlow()
+
+    fun setLanguage(tag: String) {
+        _language.value = tag
+        prefs.edit().putString(KEY_LANGUAGE, tag).apply()
+    }
+
     fun setFavorites(ids: List<Long>) {
         _favoriteIds.value = ids
         prefs.edit().putString(KEY_FAVORITES, JSONArray(ids).toString()).apply()
@@ -111,5 +120,8 @@ class PrefsStore(context: Context) {
         private const val KEY_LABELS = "labels"
         private const val KEY_LABEL_ORDER = "label_order"
         private const val KEY_DIRECT_CALL = "direct_call"
+        private const val KEY_LANGUAGE = "language"
+        const val LANGUAGE_HEBREW = "he"
+        const val LANGUAGE_ENGLISH = "en"
     }
 }

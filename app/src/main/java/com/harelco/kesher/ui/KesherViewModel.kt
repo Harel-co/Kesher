@@ -43,6 +43,7 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     val labels: StateFlow<Map<Long, Set<String>>> = prefs.labels
     val labelOrder: StateFlow<List<String>> = prefs.labelOrder
     val directCall: StateFlow<Boolean> = prefs.directCall
+    val language: StateFlow<String> = prefs.language
 
     /** Favorites in the order he arranged them, skipping ids that left the address book. */
     val favorites: StateFlow<List<Contact>> = combine(_contacts, prefs.favoriteIds) { contacts, ids ->
@@ -138,6 +139,8 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setDirectCall(enabled: Boolean) = prefs.setDirectCall(enabled)
+
+    fun setLanguage(tag: String) = prefs.setLanguage(tag)
 
     override fun onCleared() {
         observer?.let { runCatching { getApplication<Application>().contentResolver.unregisterContentObserver(it) } }

@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harelco.kesher.ui.components.SearchField
@@ -39,10 +40,11 @@ import com.harelco.kesher.ui.screens.ManageLabelsSheet
 import com.harelco.kesher.ui.screens.RecentsScreen
 import com.harelco.kesher.ui.screens.SearchResults
 import android.widget.Toast
+import com.harelco.kesher.R
+import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactActions
 import androidx.compose.ui.res.painterResource
-import com.harelco.kesher.R
 
 private const val TAB_FAVORITES = 0
 private const val TAB_RECENTS = 1
@@ -60,6 +62,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val labels by viewModel.labels.collectAsStateWithLifecycle()
     val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableIntStateOf(TAB_FAVORITES) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -143,6 +146,16 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             text = { Text(if (directCall) "לחיצה מחייגת מיד: פעיל" else "לחיצה פותחת את החייגן") },
                             onClick = {
                                 viewModel.setDirectCall(!directCall)
+                                showMenu = false
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.settings_language)) },
+                            onClick = {
+                                viewModel.setLanguage(
+                                    if (language == PrefsStore.LANGUAGE_HEBREW) PrefsStore.LANGUAGE_ENGLISH
+                                    else PrefsStore.LANGUAGE_HEBREW
+                                )
                                 showMenu = false
                             },
                         )
