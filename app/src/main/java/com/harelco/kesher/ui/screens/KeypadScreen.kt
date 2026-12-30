@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +40,8 @@ import com.harelco.kesher.data.Contact
 import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.util.TextUtils
+import androidx.compose.ui.res.painterResource
+import com.harelco.kesher.R
 
 private data class DialKey(
     val digit: String,
@@ -113,7 +112,7 @@ fun KeypadScreen(
                             contact.numbers.firstOrNull()?.let { CaptionText(it.number) }
                         }
                         Icon(
-                            imageVector = Icons.Filled.Call,
+                            painter = painterResource(id = R.drawable.ic_call),
                             contentDescription = "חיוג",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
@@ -161,12 +160,12 @@ fun KeypadScreen(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
-                    Icon(Icons.Filled.Call, contentDescription = "חיוג")
+                    Icon(painterResource(id = R.drawable.ic_call), contentDescription = "חיוג")
                 }
                 Spacer(Modifier.width(24.dp))
                 Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Backspace,
+                        painter = painterResource(id = R.drawable.ic_backspace),
                         contentDescription = "מחיקה",
                         modifier = Modifier
                             .clip(CircleShape)

@@ -18,9 +18,22 @@ android {
         resourceConfigurations += listOf("en", "he")
     }
 
+    signingConfigs {
+        create("personal") {
+            storeFile = file("kesher-release.jks")
+            storePassword = "REDACTED"
+            keyAlias = "kesher"
+            keyPassword = "REDACTED"
+        }
+    }
+
     buildTypes {
         release {
+            // Shrinking matters here: the full Material icon set alone is ~50MB of classes.
             isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("personal")
         }
     }
     compileOptions {
@@ -50,7 +63,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.core:core-ktx:1.15.0")

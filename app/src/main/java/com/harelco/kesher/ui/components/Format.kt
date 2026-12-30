@@ -1,14 +1,9 @@
 package com.harelco.kesher.ui.components
 
 import android.provider.CallLog
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PhoneMissed
-import androidx.compose.material.icons.filled.CallMade
-import androidx.compose.material.icons.filled.CallReceived
-import androidx.compose.material.icons.filled.PhoneForwarded
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.MaterialTheme
+import com.harelco.kesher.R
 import androidx.compose.runtime.Composable
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -20,12 +15,12 @@ object Format {
 
     private val locale = Locale("he", "IL")
 
-    fun callTypeIcon(type: Int): ImageVector = when (type) {
-        CallLog.Calls.MISSED_TYPE -> Icons.AutoMirrored.Filled.PhoneMissed
-        CallLog.Calls.OUTGOING_TYPE -> Icons.Filled.CallMade
-        CallLog.Calls.REJECTED_TYPE -> Icons.Filled.PhoneForwarded
-        CallLog.Calls.BLOCKED_TYPE -> Icons.Filled.PhoneForwarded
-        else -> Icons.Filled.CallReceived
+    fun callTypeIcon(type: Int): Int = when (type) {
+        CallLog.Calls.MISSED_TYPE -> R.drawable.ic_call_missed
+        CallLog.Calls.OUTGOING_TYPE -> R.drawable.ic_call_made
+        CallLog.Calls.REJECTED_TYPE -> R.drawable.ic_call_blocked
+        CallLog.Calls.BLOCKED_TYPE -> R.drawable.ic_call_blocked
+        else -> R.drawable.ic_call_received
     }
 
     @Composable

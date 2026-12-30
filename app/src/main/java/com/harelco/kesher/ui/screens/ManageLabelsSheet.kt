@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -33,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import com.harelco.kesher.R
 
 /**
  * Label management: the order here is the order of the filter chips on the home page,
@@ -97,16 +94,16 @@ fun ManageLabelsSheet(
                                 renameText = label
                             },
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = "שינוי שם", modifier = Modifier.width(0.dp))
+                            Icon(painterResource(id = R.drawable.ic_add), contentDescription = "שינוי שם", modifier = Modifier.width(0.dp))
                         }
                         IconButton(onClick = { if (index > 0) onMove(index, index - 1) }) {
-                            Icon(Icons.Filled.ArrowUpward, contentDescription = "הזז למעלה")
+                            Icon(painterResource(id = R.drawable.ic_arrow_up), contentDescription = "הזז למעלה")
                         }
                         IconButton(onClick = { if (index < labelOrder.lastIndex) onMove(index, index + 1) }) {
-                            Icon(Icons.Filled.ArrowDownward, contentDescription = "הזז למטה")
+                            Icon(painterResource(id = R.drawable.ic_arrow_down), contentDescription = "הזז למטה")
                         }
                         IconButton(onClick = { onDelete(label) }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "מחיקה")
+                            Icon(painterResource(id = R.drawable.ic_delete), contentDescription = "מחיקה")
                         }
                     }
                 }

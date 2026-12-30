@@ -20,8 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +49,8 @@ import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.ui.components.FilterChipsRow
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.painterResource
+import com.harelco.kesher.R
 
 /**
  * The home page: his favorites as large photos, filtered by the label chips,
@@ -242,7 +242,7 @@ fun ReorderableContactList(
                     contact.primaryNumber?.let { CaptionText(it) }
                 }
                 Icon(
-                    imageVector = Icons.Filled.DragHandle,
+                    painter = painterResource(id = R.drawable.ic_drag_handle),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

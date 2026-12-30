@@ -16,10 +16,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -33,6 +29,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -48,6 +46,8 @@ import com.harelco.kesher.util.ContactPhotos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import androidx.compose.ui.res.painterResource
+import com.harelco.kesher.R
 
 /** Circular contact photo with an initials fallback, sized for grids and rows. */
 @Composable
@@ -127,7 +127,7 @@ fun FilterChipsRow(
             AssistChip(
                 onClick = onManageLabels,
                 label = { Text("עריכה") },
-                leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null) },
+                leadingIcon = { Icon(painterResource(id = R.drawable.ic_tune), contentDescription = null) },
             )
         }
     }
@@ -140,17 +140,22 @@ fun SearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "חיפוש אנשי קשר או מספר",
+    focusRequester: FocusRequester? = null,
 ) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = if (focusRequester != null) {
+            modifier.fillMaxWidth().focusRequester(focusRequester)
+        } else {
+            modifier.fillMaxWidth()
+        },
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        leadingIcon = { Icon(painterResource(id = R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = "ניקוי")
+                    Icon(painterResource(id = R.drawable.ic_close), contentDescription = "ניקוי")
                 }
             }
         },

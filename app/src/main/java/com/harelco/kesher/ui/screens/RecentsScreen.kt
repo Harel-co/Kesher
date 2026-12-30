@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +28,8 @@ import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.ui.components.SectionHeader
+import androidx.compose.ui.res.painterResource
+import com.harelco.kesher.R
 
 private sealed interface RecentsRow {
     data class Day(val label: String) : RecentsRow
@@ -118,7 +118,7 @@ private fun CallRow(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Format.callTypeIcon(entry.type),
+                    painter = painterResource(id = Format.callTypeIcon(entry.type)),
                     contentDescription = Format.callTypeLabel(entry.type),
                     tint = Format.callTypeColor(entry.type),
                     modifier = Modifier.padding(end = 4.dp).then(Modifier),
@@ -134,7 +134,7 @@ private fun CallRow(
         }
         IconButton(onClick = onCall) {
             Icon(
-                imageVector = Icons.Filled.Call,
+                painter = painterResource(id = R.drawable.ic_call),
                 contentDescription = "חיוג",
                 tint = MaterialTheme.colorScheme.primary,
             )

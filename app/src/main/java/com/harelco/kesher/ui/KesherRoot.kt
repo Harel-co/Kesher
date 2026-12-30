@@ -5,13 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Dialpad
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harelco.kesher.ui.components.SearchField
@@ -42,7 +38,11 @@ import com.harelco.kesher.ui.screens.KeypadScreen
 import com.harelco.kesher.ui.screens.ManageLabelsSheet
 import com.harelco.kesher.ui.screens.RecentsScreen
 import com.harelco.kesher.ui.screens.SearchResults
+import android.widget.Toast
 import com.harelco.kesher.util.Calls
+import com.harelco.kesher.util.ContactActions
+import androidx.compose.ui.res.painterResource
+import com.harelco.kesher.R
 
 private const val TAB_FAVORITES = 0
 private const val TAB_RECENTS = 1
@@ -68,6 +68,17 @@ fun KesherRoot(viewModel: KesherViewModel) {
     var showLabelSheet by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
 
+    // He wants the contacts tab to open ready to type: focus the search field and raise
+    // the keyboard as soon as that tab is selected.
+    val searchFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(tab) {
+        if (tab == TAB_CONTACTS) {
+            searchFocus.requestFocus()
+            keyboard?.show()
+        }
+    }
+
     val placeCall: (String) -> Unit = { number -> Calls.place(context, number, directCall) }
     val detail = detailId?.let { id -> contacts.firstOrNull { it.id == id } }
 
@@ -86,6 +97,18 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onToggleLabel = { label -> viewModel.toggleLabel(detail.id, label) },
             onEditContact = { Calls.viewContact(context, detail.lookupKey) },
             onManageLabels = { showLabelSheet = true },
+            onShareContact = { ContactActions.shareContact(context, detail) },
+            onSms = { number -> ContactActions.sms(context, number) },
+            onWhatsAppChat = { number -> ContactActions.whatsAppChat(context, number) },
+            onWhatsAppCall = { number, video -> ContactActions.whatsAppCall(context, number, video) },
+            onDeleteContact = {
+                if (ContactActions.deleteContact(context, detail.id)) {
+                    detailId = null
+                    viewModel.refresh()
+                } else {
+                    Toast.makeText(context, "מחיקה נכשלה - צריך הרשאת עריכת אנשי קשר", Toast.LENGTH_LONG).show()
+                }
+            },
         )
         if (showLabelSheet) {
             ManageLabelsSheet(
@@ -106,7 +129,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                 title = { Text("קשר") },
                 actions = {
                     IconButton(onClick = { showMenu = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "עוד")
+                        Icon(painterResource(id = R.drawable.ic_more_vert), contentDescription = "עוד")
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                         DropdownMenuItem(
@@ -139,25 +162,25 @@ fun KesherRoot(viewModel: KesherViewModel) {
                 NavigationBarItem(
                     selected = tab == TAB_FAVORITES,
                     onClick = { tab = TAB_FAVORITES },
-                    icon = { Icon(Icons.Filled.Star, contentDescription = null) },
+                    icon = { Icon(painterResource(id = R.drawable.ic_star), contentDescription = null) },
                     label = { Text("מועדפים") },
                 )
                 NavigationBarItem(
                     selected = tab == TAB_RECENTS,
                     onClick = { tab = TAB_RECENTS },
-                    icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                    icon = { Icon(painterResource(id = R.drawable.ic_history), contentDescription = null) },
                     label = { Text("שיחות") },
                 )
                 NavigationBarItem(
                     selected = tab == TAB_CONTACTS,
                     onClick = { tab = TAB_CONTACTS },
-                    icon = { Icon(Icons.Filled.People, contentDescription = null) },
+                    icon = { Icon(painterResource(id = R.drawable.ic_people), contentDescription = null) },
                     label = { Text("אנשי קשר") },
                 )
                 NavigationBarItem(
                     selected = tab == TAB_KEYPAD,
                     onClick = { tab = TAB_KEYPAD },
-                    icon = { Icon(Icons.Filled.Dialpad, contentDescription = null) },
+                    icon = { Icon(painterResource(id = R.drawable.ic_dialpad), contentDescription = null) },
                     label = { Text("חיוג") },
                 )
             }
@@ -165,7 +188,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
         floatingActionButton = {
             if (tab == TAB_CONTACTS && query.isBlank()) {
                 FloatingActionButton(onClick = { Calls.addContact(context) }) {
-                    Icon(Icons.Filled.PersonAdd, contentDescription = "הוספת איש קשר")
+                    Icon(painterResource(id = R.drawable.ic_person_add), contentDescription = "הוספת איש קשר")
                 }
             }
         },
@@ -175,6 +198,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                 query = query,
                 onQueryChange = { query = it },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                focusRequester = searchFocus,
             )
             Box(modifier = Modifier.fillMaxSize()) {
                 if (query.isNotBlank()) {

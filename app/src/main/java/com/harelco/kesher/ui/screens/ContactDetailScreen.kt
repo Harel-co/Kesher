@@ -11,16 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
@@ -30,12 +25,20 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.harelco.kesher.R
 import androidx.compose.ui.unit.dp
 import com.harelco.kesher.data.CallEntry
 import com.harelco.kesher.data.Contact
@@ -62,26 +65,35 @@ fun ContactDetailScreen(
     onToggleLabel: (String) -> Unit,
     onEditContact: () -> Unit,
     onManageLabels: () -> Unit,
+    onShareContact: () -> Unit,
+    onSms: (String) -> Unit,
+    onWhatsAppChat: (String) -> Unit,
+    onWhatsAppCall: (String, Boolean) -> Unit,
+    onDeleteContact: () -> Unit,
 ) {
+    var confirmDelete by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(contact.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "חזרה")
+                        Icon(painterResource(id = R.drawable.ic_arrow_back), contentDescription = "חזרה")
                     }
                 },
                 actions = {
+                    IconButton(onClick = onShareContact) {
+                        Icon(painterResource(id = R.drawable.ic_share), contentDescription = "שיתוף איש קשר")
+                    }
                     IconButton(onClick = onToggleFavorite) {
                         Icon(
-                            imageVector = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                            painter = painterResource(id = if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline),
                             contentDescription = "מועדף",
                             tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     IconButton(onClick = onEditContact) {
-                        Icon(Icons.Filled.Edit, contentDescription = "עריכה")
+                        Icon(painterResource(id = R.drawable.ic_edit), contentDescription = "עריכה")
                     }
                 },
             )
@@ -122,10 +134,25 @@ fun ContactDetailScreen(
                         Text(number.number, style = MaterialTheme.typography.titleMedium)
                     }
                     FilledIconButton(onClick = { onCall(number.number) }) {
-                        Icon(Icons.Filled.Call, contentDescription = "חיוג ${number.number}")
+                        Icon(painterResource(id = R.drawable.ic_call), contentDescription = "חיוג ${number.number}")
                     }
                 }
                 HorizontalDivider(modifier = Modifier.padding(start = 20.dp))
+            }
+
+            item {
+                val primary = contact.numbers.firstOrNull()?.number
+                if (primary != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        ContactActionButton(R.drawable.ic_message, "הודעה") { onSms(primary) }
+                        ContactActionButton(R.drawable.ic_chat, "וואטסאפ") { onWhatsAppChat(primary) }
+                        ContactActionButton(R.drawable.ic_videocam, "שיחת וידאו") { onWhatsAppCall(primary, true) }
+                        ContactActionButton(R.drawable.ic_call, "שיחת קול") { onWhatsAppCall(primary, false) }
+                    }
+                }
             }
 
             item {
@@ -148,7 +175,7 @@ fun ContactDetailScreen(
                         }
                     }
                     IconButton(onClick = onManageLabels) {
-                        Icon(Icons.Filled.Label, contentDescription = "ניהול תוויות")
+                        Icon(painterResource(id = R.drawable.ic_label), contentDescription = "ניהול תוויות")
                     }
                 }
             }
@@ -175,7 +202,7 @@ fun ContactDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Format.callTypeIcon(call.type),
+                            painter = painterResource(id = Format.callTypeIcon(call.type)),
                             contentDescription = Format.callTypeLabel(call.type),
                             tint = Format.callTypeColor(call.type),
                         )
@@ -190,7 +217,7 @@ fun ContactDetailScreen(
                         }
                         IconButton(onClick = { onCall(call.number) }) {
                             Icon(
-                                imageVector = Icons.Filled.Call,
+                                painter = painterResource(id = R.drawable.ic_call),
                                 contentDescription = "חיוג חזרה",
                                 tint = MaterialTheme.colorScheme.primary,
                             )
@@ -198,7 +225,46 @@ fun ContactDetailScreen(
                     }
                 }
             }
+            item {
+                TextButton(
+                    onClick = { confirmDelete = true },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        painterResource(id = R.drawable.ic_delete),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("מחיקת איש קשר", color = MaterialTheme.colorScheme.error)
+                }
+            }
             item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+}
+
+/** One of the four quick actions under the number: icon with a caption underneath. */
+@Composable
+private fun ContactActionButton(iconRes: Int, label: String, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = label,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

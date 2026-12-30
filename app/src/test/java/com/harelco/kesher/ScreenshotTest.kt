@@ -29,7 +29,11 @@ import org.junit.Test
 class ScreenshotTest {
 
     @get:Rule
-    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5)
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(softButtons = true),
+        showSystemUi = true,
+        theme = "android:Theme.Material.Light.NoActionBar",
+    )
 
     private val now = System.currentTimeMillis()
 
@@ -67,6 +71,17 @@ class ScreenshotTest {
         CallEntry(4, "058-4443322", "0584443322", "Maya Ben David", android.provider.CallLog.Calls.OUTGOING_TYPE, now - 1000 * 60 * 60 * 26, 60, 4),
         CallEntry(5, "053-7778899", "0537778899", "אבי מזרחי", android.provider.CallLog.Calls.INCOMING_TYPE, now - 1000 * 60 * 60 * 30, 42, 5),
     )
+
+    @Composable
+    private fun Frame(dark: Boolean = false, content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            KesherTheme(dynamicColor = false, darkTheme = dark) {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    content()
+                }
+            }
+        }
+    }
 
     @Composable
     private fun Hebrew(content: @Composable () -> Unit) {
@@ -127,6 +142,46 @@ class ScreenshotTest {
         paparazzi.snapshot {
             Hebrew {
                 KeypadScreen(contacts = contacts, onCall = {}, onOpenContact = {})
+            }
+        }
+    }
+
+    @Test
+    fun favoritesDark() {
+        paparazzi.snapshot {
+            Frame(dark = true) {
+                FavoritesScreen(
+                    favorites = contacts.take(6),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    labels = labels,
+                    selectedLabel = null,
+                    onSelectLabel = {},
+                    onManageLabels = {},
+                    onCall = {},
+                    onOpenContact = {},
+                    onMove = { _, _ -> },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun contactDetailDark() {
+        paparazzi.snapshot {
+            Frame(dark = true) {
+                ContactDetailScreen(
+                    contact = contacts[0],
+                    labels = setOf("עבודה"),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    calls = calls.take(3),
+                    isFavorite = true,
+                    onBack = {},
+                    onCall = {},
+                    onToggleFavorite = {},
+                    onToggleLabel = {},
+                    onEditContact = {},
+                    onManageLabels = {},
+                )
             }
         }
     }

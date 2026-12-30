@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +23,8 @@ import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.util.TextUtils
+import androidx.compose.ui.res.painterResource
+import com.harelco.kesher.R
 
 /**
  * One search over names and numbers, in Hebrew and English. When the query is a
@@ -67,7 +66,7 @@ fun SearchResults(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Call,
+                        painter = painterResource(id = R.drawable.ic_call),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                     )
@@ -87,7 +86,7 @@ fun SearchResults(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.PersonAdd,
+                        painter = painterResource(id = R.drawable.ic_person_add),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -123,7 +122,7 @@ fun SearchResults(
                     contact.numbers.firstOrNull()?.let { CaptionText("${it.label} · ${it.number}") }
                 }
                 Icon(
-                    imageVector = Icons.Filled.Call,
+                    painter = painterResource(id = R.drawable.ic_call),
                     contentDescription = "חיוג",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
