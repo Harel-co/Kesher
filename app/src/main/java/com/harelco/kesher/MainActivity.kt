@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity() {
             val localized = remember(language) { base.withLanguage(language) }
             CompositionLocalProvider(
                 LocalContext provides localized,
+                LocalResources provides localized.resources,
                 LocalConfiguration provides localized.resources.configuration,
                 LocalLayoutDirection provides if (language == "en") LayoutDirection.Ltr else LayoutDirection.Rtl,
             ) {

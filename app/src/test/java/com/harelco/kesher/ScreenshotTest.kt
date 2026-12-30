@@ -6,7 +6,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -19,6 +22,7 @@ import com.harelco.kesher.ui.screens.FavoritesScreen
 import com.harelco.kesher.ui.screens.KeypadScreen
 import com.harelco.kesher.ui.screens.RecentsScreen
 import com.harelco.kesher.ui.theme.KesherTheme
+import com.harelco.kesher.util.withLanguage
 import org.junit.Rule
 import org.junit.Test
 
@@ -146,6 +150,70 @@ class ScreenshotTest {
         }
     }
 
+    @Composable
+    private fun EnglishFrame(dark: Boolean = false, content: @Composable () -> Unit) {
+        val base = paparazzi.context
+        val localized = base.withLanguage("en")
+        CompositionLocalProvider(
+            LocalContext provides localized,
+            LocalResources provides localized.resources,
+            LocalConfiguration provides localized.resources.configuration,
+            LocalLayoutDirection provides LayoutDirection.Ltr,
+        ) {
+            KesherTheme(dynamicColor = false, darkTheme = dark) {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    content()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun favoritesEnglish() {
+        paparazzi.snapshot {
+            EnglishFrame {
+                FavoritesScreen(
+                    favorites = contacts.take(6),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    labels = labels,
+                    selectedLabel = null,
+                    onSelectLabel = {},
+                    onManageLabels = {},
+                    onCall = {},
+                    onOpenContact = {},
+                    onMove = { _, _ -> },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun contactDetailEnglish() {
+        paparazzi.snapshot {
+            EnglishFrame {
+                ContactDetailScreen(
+                    contact = contacts[0],
+                    labels = setOf("עבודה"),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    calls = calls.take(3),
+                    isFavorite = true,
+                    onBack = {},
+                    onCall = {},
+                    onToggleFavorite = {},
+                    onToggleLabel = {},
+                    onEditContact = {},
+                    onManageLabels = {},
+                    onShareContact = {},
+                    onSms = {},
+                    onWhatsAppChat = {},
+                    onWhatsAppCall = { _, _ -> },
+                    onDeleteContact = {},
+                    onDeleteFailed = {},
+                )
+            }
+        }
+    }
+
     @Test
     fun favoritesDark() {
         paparazzi.snapshot {
@@ -181,6 +249,12 @@ class ScreenshotTest {
                     onToggleLabel = {},
                     onEditContact = {},
                     onManageLabels = {},
+                    onShareContact = {},
+                    onSms = {},
+                    onWhatsAppChat = {},
+                    onWhatsAppCall = { _, _ -> },
+                    onDeleteContact = {},
+                    onDeleteFailed = {},
                 )
             }
         }
@@ -202,6 +276,12 @@ class ScreenshotTest {
                     onToggleLabel = {},
                     onEditContact = {},
                     onManageLabels = {},
+                    onShareContact = {},
+                    onSms = {},
+                    onWhatsAppChat = {},
+                    onWhatsAppCall = { _, _ -> },
+                    onDeleteContact = {},
+                    onDeleteFailed = {},
                 )
             }
         }
