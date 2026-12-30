@@ -80,7 +80,38 @@ Favorites, labels and the chip order live in SharedPreferences as small JSON blo
 (`PrefsStore`). The address book itself is only read, never written, so edits made in Google
 Contacts show up on the next load.
 
+## Installing on the phone
+
+`app/build/outputs/apk/release/app-release.apk` is signed with the project's own keystore
+(`app/kesher-release.jks`, alias `kesher`). It installs by sideloading. Two consequences:
+
+- If a Play-signed build is ever installed, Android refuses the swap until the old app is
+  uninstalled, because the signing certificate differs.
+- Keep that keystore: every later build that should upgrade this install must use it.
+
+## Getting it into Android Auto
+
+"Allow unknown sources" in Android Auto does **not** cover Car App Library apps - Google's own
+testing doc says so. Two routes work:
+
+1. **Play Internal App Sharing** (supported): upload the APK in the Play Console, share the
+   link, install from the Play Store on the phone. No review. Needs a Play developer account.
+2. **UnknownAuto** (github.com/GitMag/UnknownAuto), which sets the installed-from-Play flag on
+   the device so the car host accepts the app. Unofficial, and it rewrites package state; the
+   APK must stay signed with the same key or the phone will demand an uninstall first.
+
+## Tests
+
+```bash
+# Car screens driven through Google's car-app testing library (templates asserted)
+# Locale switching asserted through real Android resource machinery (Robolectric)
+# Phone screens rendered to PNG (Paparazzi)
+JAVA_HOME=~/tc/jdk21 ANDROID_HOME=~/tc/sdk ~/tc/gradle-8.13/bin/gradle :app:testDebugUnitTest
+```
+
 ## Not verified yet
 
-- The Android Auto screens have been compiled, not driven on a real head unit.
+- The Android Auto screens pass the template tests but have never been shown by a real car host.
+- WhatsApp voice and video calls use the contact's WhatsApp data rows (the dialer's own
+  mechanism) but have not been tried on a phone with WhatsApp installed.
 - Contact photos, permissions and the call hand-off need one run on the actual phone.
