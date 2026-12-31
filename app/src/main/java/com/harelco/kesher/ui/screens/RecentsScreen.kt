@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.harelco.kesher.data.CallEntry
 import com.harelco.kesher.data.Contact
+import com.harelco.kesher.ui.components.CallStatsLine
 import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
@@ -82,6 +83,11 @@ fun RecentsScreen(
             }
         }
     }
+    val weekStats = remember(calls) {
+        com.harelco.kesher.util.statsOf(
+            com.harelco.kesher.util.recentCalls(calls, System.currentTimeMillis()),
+        )
+    }
     val locale = com.harelco.kesher.ui.components.Format.localeFor(
         com.harelco.kesher.util.LocalAppLanguage.current,
     )
@@ -114,6 +120,15 @@ fun RecentsScreen(
             placeholder = stringResource(R.string.search_recents_hint),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
+        // What the last week adds up to. The log is the source, so the summary moves with it.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CaptionText(stringResource(R.string.stats_recent))
+            CaptionText(" · ")
+            CallStatsLine(stats = weekStats)
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

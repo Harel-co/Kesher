@@ -203,4 +203,8 @@
     <string name="a11y_missed_call_badge">Missed call not returned</string>
     <string name="settings_missed_badges">Mark unreturned missed calls</string>
     <string name="settings_missed_badges_body">A dot on a favorite whose missed call you have not returned</string>
+    <string name="stats_calls">%1$s calls</string>
+    <string name="stats_missed">%1$s missed</string>
+    <string name="stats_talk">%1$s min of talk</string>
+    <string name="stats_recent">Last 7 days</string>
 </resources>

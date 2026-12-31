@@ -229,4 +229,8 @@
     <string name="a11y_missed_call_badge">שיחה שלא הוחזרה</string>
     <string name="settings_missed_badges">סימון שיחות שלא הוחזרו</string>
     <string name="settings_missed_badges_body">נקודה על מועדף שפספסת ממנו שיחה ועוד לא חזרת אליו</string>
+    <string name="stats_calls">%1$s שיחות</string>
+    <string name="stats_missed">%1$s שלא נענו</string>
+    <string name="stats_talk">%1$s דקות שיחה</string>
+    <string name="stats_recent">7 הימים האחרונים</string>
 </resources>
