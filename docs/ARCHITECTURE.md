@@ -212,6 +212,14 @@ Without that file the build still runs and produces an unsigned release, so a fr
 
 **Screenshots.** Paparazzi renders every screen without a device. Output lands in `app/build/reports/paparazzi/debug/`, with a run manifest in `runs/*.js` mapping each render name to its PNG. The README images are copied from there, so they always match the current UI and always use fabricated data.
 
+**App icon.** One artwork, five densities, three shapes: `ic_launcher_foreground` for the adaptive
+icon (the artwork scaled so its diagonal fits Android's 72dp safe circle inside the 108dp canvas,
+so no launcher mask clips it), `ic_launcher` and `ic_launcher_round` for launchers without adaptive
+icons (white square and white circle, the artwork at 66% width), and `ic_launcher_monochrome` for
+themed icons. The background is `@color/ic_launcher_background`, white, and the artwork keeps a
+transparent background so the same files work on it. Regenerate all of them from one source image
+rather than editing a density by hand.
+
 **APK delivery.** Release APKs are uploaded to the user's Google Drive area and installed by sideload. The car route needs Android Auto developer mode with unknown sources enabled, or the Desktop Head Unit.
 
 ## Keeping this file true

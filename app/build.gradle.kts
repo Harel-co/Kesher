@@ -15,8 +15,8 @@ android {
         applicationId = "com.harelco.kesher"
         minSdk = 28
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.0.4"
+        versionCode = 17
+        versionName = "1.1.0"
     }
 
     // Signing material never lives in the repository. It is read from keystore.properties,
@@ -52,6 +52,23 @@ android {
             signingConfigs.findByName("personal")?.let { signingConfig = it }
         }
     }
+    // The delivery route caps an uploaded APK at 25 MiB, and this build sits right on that line.
+    // These files are not code: the baseline profile (a startup optimisation Android applies on
+    // first install) and two pieces of build provenance. Dropping them keeps the download under
+    // the cap without touching a line the app runs. The real answer is R8, which stays off until
+    // a device can prove the shrunk build still works.
+    androidResources {
+        ignoreAssetsPatterns += "!dexopt"
+    }
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/version-control-info.textproto",
+                "META-INF/com/android/build/gradle/app-metadata.properties",
+            )
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
