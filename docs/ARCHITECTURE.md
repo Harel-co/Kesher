@@ -280,6 +280,12 @@ mipmaps ship as lossless WebP rather than PNG (about 48 KB smaller, pixel-identi
 re-encoded). Converting them back to PNG puts the APK over the cap again. R8 shrinking is the real
 answer for size and stays off until a device can prove a shrunk build still works.
 
+R8 shrinking is switched off in the release build, and with it on the same code produces a 3.0 MB APK
+instead of 26.2 MB (measured on the 1.2.2 test tree, `chore/r8-experiment`). It stays off until a device
+proves a shrunk build still works: the risk is not size, it is a keep rule that misses something the
+platform instantiates by name. The rules already in `proguard-rules.pro` cover the app class, the
+activity, the car service, the screening service, the reminder receiver and the widget provider.
+
 The combined test build lands a little over the delivery cap as Gradle produces it. It is fitted
 under the cap without touching the design and without R8: `aapt2 optimize` with
 `--collapse-resource-names --shorten-resource-paths --deduplicate-entry-values`, the dexopt baseline

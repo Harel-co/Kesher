@@ -46,8 +46,8 @@ android {
         }
         release {
             // Shrinking matters here: the full Material icon set alone is ~50MB of classes.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("personal")?.let { signingConfig = it }
         }
