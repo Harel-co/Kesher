@@ -185,4 +185,11 @@
         <item quantity="other">%d שיחות</item>
     </plurals>
     <string name="car_letter_grid">דלג לאות</string>
+    <string name="selection_count">%d נבחרו</string>
+    <string name="selection_favorite">הוספה למועדפים</string>
+    <string name="selection_unfavorite">הסרה מהמועדפים</string>
+    <string name="selection_label">תווית</string>
+    <string name="selection_label_remove">הסרת %s</string>
+    <string name="selection_share">שיתוף אנשי קשר</string>
+    <string name="selection_close">סיום בחירה</string>
 </resources>

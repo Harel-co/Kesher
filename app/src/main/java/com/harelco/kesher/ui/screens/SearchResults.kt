@@ -39,6 +39,9 @@ fun SearchResults(
     onOpenContact: (Contact) -> Unit,
     onCallNumber: (String) -> Unit,
     onAddContact: (String) -> Unit,
+    selectedIds: Set<Long> = emptySet(),
+    onToggleSelect: (Long) -> Unit = {},
+    onStartSelect: (Long) -> Unit = {},
 ) {
     val matches = remember(query, contacts) {
         if (query.isBlank()) emptyList()
@@ -104,7 +107,12 @@ fun SearchResults(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onOpenContact(contact) }
+                    .clickable {
+                    if (selectedIds.isEmpty()) onOpenContact(contact) else onToggleSelect(contact.id)
+                }
+                .then(
+                    if (selectedIds.isEmpty()) Modifier else Modifier
+                )
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

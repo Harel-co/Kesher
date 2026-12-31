@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +61,9 @@ fun ContactsScreen(
     contacts: List<Contact>,
     onOpenContact: (Contact) -> Unit,
     onCall: (Contact) -> Unit,
+    selectedIds: Set<Long> = emptySet(),
+    onToggleSelect: (Long) -> Unit = {},
+    onStartSelect: (Long) -> Unit = {},
 ) {
     if (contacts.isEmpty()) {
         EmptyState(
@@ -97,8 +102,12 @@ fun ContactsScreen(
                     is ContactRow.Letter -> LetterHeader(row.letter)
                     is ContactRow.Person -> ContactRowView(
                         contact = row.contact,
-                        onClick = { onOpenContact(row.contact) },
-                        onLongClick = { onCall(row.contact) },
+                        selected = row.contact.id in selectedIds,
+                        selecting = selectedIds.isNotEmpty(),
+                        onClick = {
+                            if (selectedIds.isEmpty()) onOpenContact(row.contact) else onToggleSelect(row.contact.id)
+                        },
+                        onLongClick = { onStartSelect(row.contact.id) },
                     )
                 }
             }
@@ -170,16 +179,31 @@ private fun LetterHeader(letter: String) {
 @Composable
 private fun ContactRowView(
     contact: Contact,
+    selected: Boolean,
+    selecting: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f) else Color.Transparent
+            )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selecting) {
+            Icon(
+                painter = painterResource(
+                    id = if (selected) R.drawable.ic_check_circle else R.drawable.ic_check_empty
+                ),
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(end = 12.dp),
+            )
+        }
         ContactAvatar(
             name = contact.name,
             initials = contact.initials,

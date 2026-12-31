@@ -159,4 +159,11 @@
         <item quantity="other">%d calls</item>
     </plurals>
     <string name="car_letter_grid">Jump to letter</string>
+    <string name="selection_count">%d selected</string>
+    <string name="selection_favorite">Add to favorites</string>
+    <string name="selection_unfavorite">Remove from favorites</string>
+    <string name="selection_label">Label</string>
+    <string name="selection_label_remove">Remove %s</string>
+    <string name="selection_share">Share contacts</string>
+    <string name="selection_close">Done</string>
 </resources>

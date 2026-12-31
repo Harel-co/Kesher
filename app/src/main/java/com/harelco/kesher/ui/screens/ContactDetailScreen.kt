@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,7 +59,7 @@ import androidx.compose.ui.res.stringResource
  * One person: every number they have, the labels he assigned, and the call history
  * with them, laid out the way Google's contact card does it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContactDetailScreen(
     contact: Contact,
@@ -174,14 +176,16 @@ fun ContactDetailScreen(
 
             item {
                 SectionHeader(stringResource(R.string.labels_section), modifier = Modifier.padding(top = 12.dp))
+                // Chips wrap onto as many lines as they need: with many labels a single row ran
+                // off the screen and left a scrollbar taller than the chips themselves.
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         for (label in labelOrder) {
                             FilterChip(

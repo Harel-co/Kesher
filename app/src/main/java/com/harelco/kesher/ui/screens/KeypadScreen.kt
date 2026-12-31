@@ -1,7 +1,9 @@
 package com.harelco.kesher.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +64,7 @@ private val KEYS = listOf(
  * Dial pad that filters the address book as digits are typed, matching both the
  * number itself and the T9 spelling of a name in Hebrew or English.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun KeypadScreen(
     contacts: List<Contact>,
@@ -171,24 +174,36 @@ fun KeypadScreen(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(modifier = Modifier.size(56.dp))
-                Spacer(Modifier.width(24.dp))
-                FloatingActionButton(
-                    onClick = { if (typed.isNotEmpty()) onCall(typed) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                // Same circle as the dial keys, so the call button matches the pad.
+                Box(modifier = Modifier.size(68.dp))
+                Spacer(Modifier.width(20.dp))
+                Box(
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable { if (typed.isNotEmpty()) onCall(typed) },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(painterResource(id = R.drawable.ic_call), contentDescription = stringResource(R.string.tab_keypad))
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_call),
+                        contentDescription = stringResource(R.string.tab_keypad),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(28.dp),
+                    )
                 }
-                Spacer(Modifier.width(24.dp))
-                Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                Spacer(Modifier.width(20.dp))
+                Box(modifier = Modifier.size(68.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_backspace),
                         contentDescription = stringResource(R.string.labels_delete),
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable { typed = typed.dropLast(1) }
-                            .padding(12.dp),
+                            .combinedClickable(
+                                onClick = { typed = typed.dropLast(1) },
+                                onLongClick = { typed = "" },
+                            )
+                            .padding(14.dp),
                     )
                 }
             }

@@ -107,6 +107,22 @@ object ContactActions {
         }
 
     /** Shares a small vCard so the other side gets a contact, not just text. */
+    /** Share several contacts at once as plain text he can paste anywhere. */
+    fun shareContacts(context: Context, contacts: List<com.harelco.kesher.data.Contact>) {
+        if (contacts.isEmpty()) return
+        val body = contacts.joinToString("\n\n") { contact ->
+            buildString {
+                appendLine(contact.name)
+                for (number in contact.numbers) appendLine("${number.label}: ${number.number}")
+            }.trim()
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, body)
+        }
+        context.startActivity(Intent.createChooser(intent, null))
+    }
+
     fun shareContact(context: Context, contact: Contact) {
         val vcard = buildString {
             appendLine("BEGIN:VCARD")

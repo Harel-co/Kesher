@@ -3,9 +3,14 @@ package com.harelco.kesher.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
@@ -83,6 +88,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
     var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showLabelSheet by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    // Multi-select over contacts, working in the list and in search results alike.
+    var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // Backup is a file he owns: export writes it wherever he picks, import reads one back.
@@ -299,6 +306,20 @@ fun KesherRoot(viewModel: KesherViewModel) {
                     focusRequester = searchFocus,
                 )
             }
+            if (selectedIds.isNotEmpty()) {
+                SelectionBar(
+                    count = selectedIds.size,
+                    labels = labelOrder,
+                    allFavorite = selectedIds.all { id -> favorites.any { it.id == id } },
+                    onToggleFavorite = { viewModel.setFavoriteFor(selectedIds, !selectedIds.all { id -> favorites.any { it.id == id } }) },
+                    onToggleLabel = { label, on -> viewModel.setLabelFor(selectedIds, label, on) },
+                    onShare = {
+                        ContactActions.shareContacts(context, contacts.filter { it.id in selectedIds })
+                        selectedIds = emptySet()
+                    },
+                    onClose = { selectedIds = emptySet() },
+                )
+            }
             Box(modifier = Modifier.fillMaxSize()) {
                 if (query.isNotBlank()) {
                     SearchResults(
@@ -310,6 +331,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
                         },
                         onCallNumber = placeCall,
                         onAddContact = { number -> Calls.addContact(context, number) },
+                        selectedIds = selectedIds,
+                        onToggleSelect = { id -> selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
+                        onStartSelect = { id -> selectedIds = selectedIds + id },
                     )
                 } else {
                     when (tab) {
@@ -336,6 +360,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             contacts = contacts,
                             onOpenContact = { contact -> detailId = contact.id },
                             onCall = { contact -> contact.primaryNumber?.let(placeCall) },
+                            selectedIds = selectedIds,
+                            onToggleSelect = { id -> selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
+                            onStartSelect = { id -> selectedIds = selectedIds + id },
                         )
                         else -> KeypadScreen(
                             contacts = contacts,
@@ -360,5 +387,86 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onAdd = viewModel::addLabel,
             onDismiss = { showLabelSheet = false },
         )
+    }
+}
+
+/**
+ * Bulk actions over the contacts he selected: favorite, one label on or off, share, done.
+ * It sits right under the search field, so it is reachable with or without a search.
+ */
+@Composable
+private fun SelectionBar(
+    count: Int,
+    labels: List<String>,
+    allFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onToggleLabel: (String, Boolean) -> Unit,
+    onShare: () -> Unit,
+    onClose: () -> Unit,
+) {
+    var showLabels by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.selection_count, count),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
+        )
+        IconButton(onClick = onToggleFavorite) {
+            Icon(
+                painter = painterResource(id = if (allFavorite) R.drawable.ic_star else R.drawable.ic_star_outline),
+                contentDescription = stringResource(
+                    if (allFavorite) R.string.selection_unfavorite else R.string.selection_favorite
+                ),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+        Box {
+            IconButton(onClick = { showLabels = true }) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_label),
+                    contentDescription = stringResource(R.string.selection_label),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+            DropdownMenu(expanded = showLabels, onDismissRequest = { showLabels = false }) {
+                for (label in labels) {
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            showLabels = false
+                            onToggleLabel(label, true)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.selection_label_remove, label)) },
+                        onClick = {
+                            showLabels = false
+                            onToggleLabel(label, false)
+                        },
+                    )
+                }
+            }
+        }
+        IconButton(onClick = onShare) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_share),
+                contentDescription = stringResource(R.string.selection_share),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+        IconButton(onClick = onClose) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_close),
+                contentDescription = stringResource(R.string.selection_close),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
     }
 }

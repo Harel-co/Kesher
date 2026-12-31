@@ -116,6 +116,21 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
         prefs.setFavorites(current)
     }
 
+    /** Bulk: put every selected contact in the favorites, or take them all out. */
+    fun setFavoriteFor(ids: Set<Long>, favorite: Boolean) {
+        val current = prefs.favoriteIds.value
+        prefs.setFavorites(if (favorite) (current + ids).distinct() else current - ids)
+    }
+
+    /** Bulk: add one label to every selected contact, or remove it from all of them. */
+    fun setLabelFor(ids: Set<Long>, label: String, on: Boolean) {
+        for (id in ids) {
+            val current = labelsFor(id).toMutableSet()
+            if (on) current.add(label) else current.remove(label)
+            prefs.setLabelsFor(id, current)
+        }
+    }
+
     fun labelsFor(contactId: Long): Set<String> = prefs.labels.value[contactId].orEmpty()
 
     fun toggleLabel(contactId: Long, label: String) {

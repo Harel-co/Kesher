@@ -225,6 +225,49 @@ class ScreenshotTest {
     }
 
     @Test
+    fun contactsSelecting() {
+        paparazzi.snapshot(name = "contactsSelecting") {
+            Hebrew {
+                ContactsScreen(
+                    contacts = contacts,
+                    onOpenContact = {},
+                    onCall = {},
+                    selectedIds = setOf(1L, 3L),
+                    onToggleSelect = {},
+                    onStartSelect = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun contactDetailManyLabels() {
+        paparazzi.snapshot(name = "contactDetailManyLabels") {
+            Hebrew {
+                ContactDetailScreen(
+                    contact = contacts[0],
+                    labels = setOf("עבודה", "אישי"),
+                    labelOrder = listOf("עבודה", "אישי", "חברים", "משפחה", "חיילים", "שכנים", "לימודים"),
+                    calls = calls.take(2),
+                    isFavorite = true,
+                    onBack = {},
+                    onCall = {},
+                    onToggleFavorite = {},
+                    onToggleLabel = {},
+                    onEditContact = {},
+                    onManageLabels = {},
+                    onShareContact = {},
+                    onSms = {},
+                    onWhatsAppChat = {},
+                    onWhatsAppCall = { },
+                    onDeleteContact = {},
+                    onDeleteFailed = {},
+                )
+            }
+        }
+    }
+
+    @Test
     fun keypad() {
         paparazzi.snapshot(name = "keypad") {
             Hebrew {
