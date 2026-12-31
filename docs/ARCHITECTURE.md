@@ -194,7 +194,7 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 
 ## Building, signing, testing, screenshots
 
-Toolchain: JDK 17 or 21, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gradlew`). `compileSdk 36`, `minSdk 28`, `targetSdk 36`.
+Toolchain: **JDK 21**, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gradlew`). `compileSdk 36`, `minSdk 28`, `targetSdk 36`. JDK 21 is not a preference: Paparazzi 2.0.0-alpha06 ships Kotlin 2.4 metadata, so the Kotlin plugin is pinned at 2.4.21 and its Gradle plugin needs a JDK 21 runtime. A clone that pins Kotlin 2.2.x fails to compile the test sources with "Module was compiled with an incompatible version of Kotlin" - that is a version mismatch, not a code error.
 
 ```bash
 ./gradlew :app:assembleDebug          # debug APK
