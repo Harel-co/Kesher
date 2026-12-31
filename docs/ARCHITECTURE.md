@@ -52,6 +52,7 @@ app/src/test/           unit, screenshot and manifest tests
 | `data/Backup.kt` | The JSON backup format and its parser. |
 | `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
+| `util/Reminders.kt` | Call-back reminders: schedule, list and cancel them, and the `ReminderReceiver` that posts the notification. An `AlarmManager` alarm per reminder, kept in the app's own storage; tapping the notification opens the dialer on that number. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
 | `util/Locale.kt` | `Context.withLanguage(tag)`, the configuration context that drives the language switch. |
 
@@ -92,7 +93,7 @@ data class CallEntry(
 | `language` | `he` or `en` | Interface language, default `he` |
 | `theme_mode` | `system`, `light`, `dark` | Theme |
 
-Files in the app's private storage: `last-crash.txt` (last uncaught exception) and `car-log.txt` (capped at 64 KB).
+Files in the app's private storage: `last-crash.txt` (last uncaught exception), `car-log.txt` (capped at 64 KB), and the `kesher_reminders` preferences file (scheduled call-back reminders).
 
 **Backup format** (`data/Backup.kt`), the only thing the app exports. Version 2 describes each
 person by what actually identifies them, not only by the device's own id:
@@ -147,7 +148,7 @@ showing results with no field to clear it.
 
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
 
-**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card.
+**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
 
 **Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
