@@ -17,12 +17,22 @@ android {
         versionName = "0.4.7"
     }
 
+    // Signing material never lives in the repository. It is read from keystore.properties,
+    // which is git-ignored and only exists on the machine that builds release APKs. Without
+    // it the build still works - it just produces an unsigned release - so a fresh clone or
+    // anyone reading the source never sees a key or a password.
+    val keystoreProperties = java.util.Properties().apply {
+        val file = rootProject.file("keystore.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
     signingConfigs {
-        create("personal") {
-            storeFile = file("kesher-release.jks")
-            storePassword = "REDACTED"
-            keyAlias = "kesher"
-            keyPassword = "REDACTED"
+        if (keystoreProperties.getProperty("storeFile") != null) {
+            create("personal") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
         }
     }
 
@@ -30,7 +40,7 @@ android {
         // Debug builds carry the same signing key so a stopgap debug APK installs over a
         // release build without an uninstall.
         debug {
-            signingConfig = signingConfigs.getByName("personal")
+            signingConfigs.findByName("personal")?.let { signingConfig = it }
         }
         release {
             // Shrinking matters here: the full Material icon set alone is ~50MB of classes.
