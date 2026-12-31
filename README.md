@@ -30,6 +30,9 @@ All screenshots are rendered from the app's own test harness with fabricated con
 - Long-press to start a multi-select: favorite, add or remove a label, share, done.
 - Per-contact call history on the contact card.
 
+**Favorites**
+- A dot marks a favorite whose missed call you have not returned yet. Settings can turn it off.
+
 **Search**
 - Search on Contacts, matching names and numbers.
 - A separate search over the call log on Recents, by name or by digits.
@@ -117,4 +120,4 @@ app/src/test/  unit, screenshot and manifest tests
 
 ## Status
 
-Version 1.0.x. Built for one phone and one car at a time; expect rough edges on unusual contact stores. The docs in `docs/` are updated in the same commit as the code they describe.
+Version 1.2.x. Built for one phone and one car at a time; expect rough edges on unusual contact stores. The docs in `docs/` are updated in the same commit as the code they describe.
