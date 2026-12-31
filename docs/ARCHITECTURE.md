@@ -42,8 +42,8 @@ app/src/test/           unit, screenshot and manifest tests
 | `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, per-surface default filter, backup/restore, crash report. |
 | `ui/screens/ManageLabelsSheet.kt` | Create, rename, reorder, delete labels and pick their icons. |
 | `ui/components/` | `Common.kt` (avatars, chips row, search field, empty state, selection), `Format.kt` (dates, durations, numbers), `LabelIcons.kt` (the icon set a label can carry). |
-| `car/CarScreens.kt` | Every car template: tabs, favorites grid, contact list, recents, keypad, number picker. |
-| `car/CarMainScreen.kt` | The root car screen, the tab host, and the loading state. |
+| `car/CarScreens.kt` | Car templates: the base screen (back action, error template, call helpers), search, the label filter, the number picker, the dial pad. |
+| `car/CarMainScreen.kt` | The root car screen: the four tabs and their contents (favorites grid, recents, contacts list, keypad). |
 | `car/CarData.kt` | Snapshot of contacts, favorites, recents, labels the car screens draw. |
 | `car/CarLog.kt` | On-disk record of what the car path did, because the car host swallows exceptions. |
 | `data/ContactRepository.kt` | Reads `ContactsContract` into `Contact` objects, grouped by contact id, sorted with a Hebrew collator. |
@@ -103,7 +103,7 @@ Files in the app's private storage: `last-crash.txt` (last uncaught exception) a
   "labels": { "12": ["עבודה"] } }
 ```
 
-`fromJson` returns `null` for anything that is not a Kesher backup, so importing the wrong file cannot wipe the arrangement.
+`fromJson` returns `null` for anything that is not a Kesher backup: a file has to carry the `kesher` marker, at least one real section, and a version this build knows. Importing the wrong file cannot wipe the arrangement, and a file carrying only the marker is rejected rather than restored as empty.
 
 ## How data flows
 
@@ -121,7 +121,7 @@ Files in the app's private storage: `last-crash.txt` (last uncaught exception) a
 
 **Contacts.** Alphabetical list with letter headers, search field focused and keyboard raised on entry. Long-press starts multi-select; the selection bar offers favorite, label add/remove, share and done. A floating button opens Google's own add-contact form.
 
-**Search.** Typing in the field replaces the tab body with results across every contact: name tokens (all tokens must match, Hebrew folded, niqqud stripped), and digit matches against numbers.
+**Search.** The field is on every tab, favorites included. Typing replaces the tab body with results across every contact: name tokens (all tokens must match, Hebrew folded, niqqud stripped), and digit matches against numbers. Switching tabs clears the query, so a search never leaves a tab showing results with no field to clear it.
 
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
 
@@ -131,16 +131,20 @@ Files in the app's private storage: `last-crash.txt` (last uncaught exception) a
 
 **Settings.** Language, theme, direct call, per-surface default filter, manage labels, export/import backup, share the problem report.
 
+**First launch.** While the address book is loading the body shows a spinner, not the empty states: an empty phone and a slow phone look the same otherwise.
+
 ## Car flows
 
 The car app is a templated app (`androidx.car.app`), category `CALLING`. The host binds `KesherCarAppService`, which creates `KesherCarSession`, which returns `CarMainScreen`.
 
-- `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, contacts, recents, keypad.
-- `CarData` loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done.
-- Favorites tab: grid of favorite tiles, filtered by the car default chip.
-- Contacts tab: rows with photo, name and number; a contact with several numbers opens a number picker instead of dialing blindly.
-- Recents tab: same call log, contact rows where possible.
-- Keypad tab: a Hebrew/Latin letter grid for search plus digits, so a name can be found while driving.
+- `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, recents, contacts, keypad.
+- `CarData` loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
+- Favorites tab: a grid of people, and nothing but people. The label filter and "show all" are icon actions on the strip, because the host allows zero actions with a custom title; the active filter shows in the template title.
+- Contacts tab: one alphabetical list with a search row at the top. Tapping a person calls them; a person with several numbers opens the number picker.
+- Recents tab: the call log, newest first, with the missed or blocked icon where that is the point of the row.
+- Keypad tab: the host's keypad template with Hebrew letters as secondary key text. The typed number survives redraws and clears once the call is placed.
+- Search: `CarSearchScreen` uses the library's `SearchTemplate`, so the host draws the field and the keyboard. Matching is `CarData.search` over the pre-folded index: every token of the query must appear in the name, or the digits must appear in a number.
+- Every pushed screen carries an explicit BACK header action, and the error screen offers one only when there is a stack to pop.
 
 **Two things that will bite you in the car path:**
 1. `androidx.car.app.AppInfo` throws `IllegalArgumentException("Min API level not declared in manifest (androidx.car.app.minCarApiLevel)")` during the host handshake if the manifest meta-data is missing. The host then shows "has encountered an unexpected error" before any app code runs. The manifest carries `androidx.car.app.minCarApiLevel = 1`; `CarScreensTest` asserts the merged manifest so it cannot silently disappear.
@@ -156,7 +160,7 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 
 ## Tests
 
-45 tests, all JVM (Robolectric and Paparazzi), no device needed.
+55 tests, all JVM (Robolectric and Paparazzi), no device needed.
 
 | File | Covers |
 |---|---|
@@ -165,7 +169,8 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 | `BackupTest` | Round trip, foreign file rejection |
 | `LocaleTest` | Both resource sets exist and the language switch resolves |
 | `MainActivityLaunchTest` | Launches the real activity with and without permissions (a startup crash fails the build) |
-| `CarScreensTest` | Every car template renders, plus the manifest meta-data assertion |
+| `CarScreensTest` | Every car template renders, no screen sends a custom-titled action, every pushed screen has a back action, search matching, plus the manifest meta-data assertion |
+| `CarPreviewRenderTest` | Draws each car template to a PNG in `build/reports/car-preview` for eyeballing. An approximation of a host, not a capture |
 | `ScreenshotTest` | Paparazzi renders of every screen, light and dark |
 
 ## Building, signing, testing, screenshots
@@ -175,7 +180,7 @@ Toolchain: JDK 17 or 21, Android SDK 36, Gradle 8.13 (a wrapper is included: `./
 ```bash
 ./gradlew :app:assembleDebug          # debug APK
 ./gradlew :app:assembleRelease        # release APK
-./gradlew :app:testDebugUnitTest      # all 45 tests
+./gradlew :app:testDebugUnitTest      # all 55 tests
 ./gradlew :app:recordPaparazziDebug   # re-record the golden screenshots
 ./gradlew :app:verifyPaparazziDebug   # compare against them
 ```
@@ -197,6 +202,13 @@ Without that file the build still runs and produces an unsigned release, so a fr
 
 **APK delivery.** Release APKs are uploaded to the user's Google Drive area and installed by sideload. The car route needs Android Auto developer mode with unknown sources enabled, or the Desktop Head Unit.
 
+## Keeping this file true
+
+Every change that alters a flow, the data model, a storage key, a permission, a screen or the
+build/test procedure updates this file (and the README where it is user-facing) in the same
+commit as the change. A doc that describes last week's app is worse than no doc, because it is
+believed. If a claim here cannot be checked against the code in a minute, it is too detailed.
+
 ## Changing things
 
 - **New string:** add it to `values/strings.xml` (Hebrew) and `values-en/strings.xml` (English). A string that exists in only one file falls back to Hebrew in English mode.
@@ -206,8 +218,8 @@ Without that file the build still runs and produces an unsigned release, so a fr
 
 ## Known limitations
 
-- Favorites, labels and chip order are keyed by contact id. Contact ids are stable on one device and across syncs of the same account, but a restore onto a different phone or a different account can point at the wrong contact. A future version should key by `lookupKey` or normalized number.
+- Favorites, labels and chip order are keyed by contact id. Contact ids are stable on one device and across syncs of the same account, but a restore onto a different phone or a different account can point at the wrong contact. A future version should key by `lookupKey` or normalized number; until then a restore is a same-phone operation.
+- Deleting a contact asks for `WRITE_CONTACTS` at the moment of the delete, not at startup, and goes through the aggregate contact so the provider and each sync adapter do their own part.
 - Call log rows are joined to contacts by normalized number and then by the last seven digits, so two contacts whose numbers share a seven-digit tail can be confused in Recents.
 - Contact type labels (`נייד`, `בית`, `עבודה`) are hardcoded Hebrew in `ContactRepository`, so they stay Hebrew in the English interface. They should move to resources.
-- `TextUtils.collator` is a single shared `Collator`, which is not thread-safe. Sorting happens on IO threads today; if a second sorting path is added it needs its own instance.
 - The car path reloads its snapshot per session, so a filter chosen in the car is not remembered across sessions; only the saved car default is.

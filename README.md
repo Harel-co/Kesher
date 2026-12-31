@@ -31,7 +31,7 @@ All screenshots are rendered from the app's own test harness with fabricated con
 - Per-contact call history on the contact card.
 
 **Search**
-- Search on every screen, matching names, numbers and labels.
+- Search on every screen, favorites included, matching names, numbers and labels.
 - Works in Hebrew and in English at the same time: the interface language does not restrict what you can find.
 
 **Keypad**
@@ -43,9 +43,9 @@ All screenshots are rendered from the app's own test harness with fabricated con
 - Unknown numbers offer to be saved as a contact or looked up with Google.
 
 **Android Auto**
-- Four car tabs: favorites, contacts, recents and keypad.
-- Favorites open first. Contact rows carry the photo, the name and the number, and a contact with several numbers asks which one to dial.
-- Hebrew letter key grid for searching while driving, and nothing deeper than one tap from a call.
+- Four car tabs: favorites, recents, contacts and keypad.
+- Favorites open first, as a grid of people with the label filter on the icon strip. Contact rows carry the photo, the name and the number, and a contact with several numbers asks which one to dial.
+- Search is the host's own search field and keyboard, not an on-screen alphabet, so a name can be found while driving without reading a keyboard. Every deeper screen has a back arrow.
 
 **Everything else**
 - Dark theme follows the system.
@@ -69,7 +69,7 @@ For the car, Android Auto only shows apps it recognises. Two ways in:
 - **Android Auto developer mode:** enable developer mode in the Android Auto app, then "Unknown sources" in its developer settings. Kesher then appears in the launcher.
 - **Desktop Head Unit:** for testing without a car, connect the phone to a computer running the Android Auto Desktop Head Unit and enable developer mode the same way.
 
-The car app needs Android Auto 7.0 or newer.
+The car app declares the lowest car API level the library supports, so any Android Auto host that runs templated calling apps can load it. It has been tested on one aftermarket head unit.
 
 ## Build
 
@@ -115,4 +115,4 @@ app/src/test/  unit, screenshot and manifest tests
 
 ## Status
 
-In development, version 0.4.x. Built for one phone and one car at a time; expect rough edges on unusual contact stores.
+Version 1.0.x. Built for one phone and one car at a time; expect rough edges on unusual contact stores. The docs in `docs/` are updated in the same commit as the code they describe.
