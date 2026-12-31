@@ -117,6 +117,27 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
         .setStartHeaderAction(backAction())
         .build()
 
+    /**
+     * How many items this host will actually show in a grid or a list.
+     *
+     * The old code capped the favorites grid at six because six is what one host showed, which
+     * silently hid every other favorite. The limit belongs to the host and it can be asked for:
+     * ConstraintManager arrived in car API level 7, so below that there is no answer and nothing
+     * is capped.
+     */
+    protected fun contentLimit(type: Int): Int {
+        val api = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
+        if (api < 7) return Int.MAX_VALUE
+        return runCatching {
+            carContext.getCarService(androidx.car.app.constraints.ConstraintManager::class.java)
+                .getContentLimit(type)
+        }.getOrDefault(Int.MAX_VALUE).takeIf { it > 0 } ?: Int.MAX_VALUE
+    }
+
+    protected fun gridLimit(): Int = contentLimit(androidx.car.app.constraints.ConstraintManager.CONTENT_LIMIT_TYPE_GRID)
+
+    protected fun listLimit(): Int = contentLimit(androidx.car.app.constraints.ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
+
     protected fun ensureLoaded() {
         if (!CarData.loaded) CarData.load(carContext) { invalidate() }
     }
@@ -254,7 +275,8 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                 else str(R.string.car_no_favorites_label)
             )
 
-        for (contact in visible.take(6)) {
+        val limit = gridLimit()
+        for (contact in visible.take(limit)) {
             if (contact.numbers.isEmpty()) continue
             val builder = GridItem.Builder()
                 .setTitle(contact.name)
@@ -271,7 +293,7 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .setActionStrip(
                 androidx.car.app.model.ActionStrip.Builder()
                     .apply {
-                        if (visible.size > 6) {
+                        if (visible.size > limit) {
                             addAction(
                                 Action.Builder()
                                     .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_people))

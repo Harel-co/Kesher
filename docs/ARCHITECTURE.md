@@ -164,6 +164,14 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 - Contacts tab: one alphabetical list with a search row at the top. Tapping a person calls them; a person with several numbers opens the number picker.
 - Recents tab: the call log, newest first, with the missed or blocked icon where that is the point of the row.
 - Keypad tab: the host's keypad template with Hebrew letters as secondary key text. The typed number survives redraws and clears once the call is placed.
+- Search: the first row of Contacts opens `CarLetterGridScreen`, the letter keys, not the host's
+  `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
+  unusable exactly when it is needed; letters are buttons and stay usable, and they cover Hebrew as
+  well as Latin. `CarSearchScreen` (the `SearchTemplate`) is still there for parked use.
+- How many items a screen may show is the host's number, not ours: `contentLimit()` asks
+  `ConstraintManager` for the grid and list limits (car API level 7 and up, uncapped below that).
+  The favorites grid and the contacts list use it instead of the fixed six and twenty-five they
+  used to truncate to.
 - Search: `CarSearchScreen` uses the library's `SearchTemplate`, so the host draws the field and the keyboard. Matching is `CarData.search` over the pre-folded index: every token of the query must appear in the name, or the digits must appear in a number.
 - Every pushed screen carries an explicit BACK header action, and the error screen offers one only when there is a stack to pop.
 

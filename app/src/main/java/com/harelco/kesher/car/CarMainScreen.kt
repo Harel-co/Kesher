@@ -144,9 +144,10 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
     }
 
     /**
-     * Contacts is one list, not an alphabet you have to walk. Search sits at the top of it, so
-     * finding a person by name or number is one press, and the list itself scrolls. That is the
-     * shape the native car dialer uses, and it takes a press off every call.
+     * Contacts is one list, and the first row is the way to jump into it. That row opens the
+     * letter grid, not the host's search template: while the car is moving the host allows voice
+     * search only, which makes a typing field useless at exactly the moment it is wanted. Letters
+     * are buttons, so they stay usable, and they cover Hebrew as well as Latin.
      */
     private fun contactsContent(): Template {
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
@@ -155,10 +156,10 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                 .setTitle(str(R.string.car_search))
                 .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_search), Row.IMAGE_TYPE_ICON)
                 .setBrowsable(true)
-                .setOnClickListener { screenManager.push(CarSearchScreen(carContext)) }
+                .setOnClickListener { screenManager.push(CarLetterGridScreen(carContext)) }
                 .build()
         )
-        for (contact in CarData.contacts.take(25)) {
+        for (contact in CarData.contacts.take(listLimit())) {
             if (contact.numbers.isEmpty()) continue
             val row = Row.Builder()
                 .setTitle(contact.name)
