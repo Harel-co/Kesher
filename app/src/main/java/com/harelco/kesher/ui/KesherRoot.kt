@@ -81,6 +81,10 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val callLog by viewModel.callLog.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    // The home-screen widget follows the favorites: redraw it when the list changes.
+    LaunchedEffect(favorites) {
+        com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(context)
+    }
     val labels by viewModel.labels.collectAsStateWithLifecycle()
     val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
