@@ -212,4 +212,7 @@
     <string name="error_no_share_app">לא נמצאה אפליקציה לשיתוף</string>
     <string name="share_contact_title">שיתוף איש קשר</string>
     <string name="backup_save_failed">שמירת הגיבוי נכשלה</string>
+    <string name="car_search">חיפוש</string>
+    <string name="car_search_hint">חיפוש לפי שם או מספר</string>
+    <string name="car_search_empty">לא נמצאו אנשי קשר</string>
 </resources>

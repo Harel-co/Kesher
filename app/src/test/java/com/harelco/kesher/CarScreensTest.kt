@@ -218,6 +218,7 @@ class CarScreensTest {
             CarLetterContactsScreen(carContext, "ד"),
             CarDialPadScreen(carContext),
             com.harelco.kesher.car.CarFilterScreen(carContext),
+            com.harelco.kesher.car.CarSearchScreen(carContext),
         )
         val offenders = mutableListOf<String>()
         for (screen in screens) {
@@ -255,5 +256,39 @@ class CarScreensTest {
             val title = action.title
             if (title != null) into += "$where: '$title'"
         }
+    }
+
+    /**
+     * He reported screens with no way back. The host only draws its own back arrow when the
+     * template carries no header action, so every pushed screen now sets one explicitly.
+     */
+    @Test
+    fun everyPushedScreenOffersAWayBack() {
+        val screens = listOf(
+            CarFavoritesScreen(carContext),
+            CarAllFavoritesScreen(carContext),
+            CarRecentsScreen(carContext),
+            CarLettersScreen(carContext),
+            CarLetterContactsScreen(carContext, "ד"),
+            com.harelco.kesher.car.CarContactNumbersScreen(carContext, 1),
+            com.harelco.kesher.car.CarFilterScreen(carContext),
+            CarDialPadScreen(carContext),
+            com.harelco.kesher.car.CarSearchScreen(carContext),
+        )
+        val missing = mutableListOf<String>()
+        for (screen in screens) {
+            val template = screen.onGetTemplate()
+            val action = when (template) {
+                is ListTemplate -> template.header?.startHeaderAction
+                is GridTemplate -> template.headerAction
+                is androidx.car.app.model.SearchTemplate -> template.headerAction
+                is androidx.car.app.dialer.TelephoneKeypadTemplate -> template.header?.startHeaderAction
+                else -> null
+            }
+            val name = screen::class.java.simpleName
+            if (action == null) missing += name
+            else if (action.type != androidx.car.app.model.Action.TYPE_BACK) missing += "$name (not a back action)"
+        }
+        assertEquals(emptyList<String>(), missing)
     }
 }

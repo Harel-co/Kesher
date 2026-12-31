@@ -186,4 +186,7 @@
     <string name="error_no_share_app">No app to share with</string>
     <string name="share_contact_title">Share contact</string>
     <string name="backup_save_failed">Could not save the backup</string>
+    <string name="car_search">Search</string>
+    <string name="car_search_hint">Search by name or number</string>
+    <string name="car_search_empty">No contacts found</string>
 </resources>

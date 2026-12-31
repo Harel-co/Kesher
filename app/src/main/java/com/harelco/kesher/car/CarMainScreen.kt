@@ -136,6 +136,13 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         val letters = CarData.letters + listOfNotNull("#".takeIf { CarData.otherCount > 0 })
 
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
+        items.addItem(
+            GridItem.Builder()
+                .setTitle(str(R.string.car_search))
+                .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_search), GridItem.IMAGE_TYPE_ICON)
+                .setOnClickListener { screenManager.push(CarSearchScreen(carContext)) }
+                .build()
+        )
         for (letter in letters) {
             val count = if (letter == "#") CarData.otherCount else CarData.countFor(letter)
             items.addItem(

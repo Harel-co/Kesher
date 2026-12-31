@@ -62,6 +62,19 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
     /** Strings follow the app's chosen language, including English, while the contact data stays Hebrew. */
     protected fun str(resId: Int): String = carContext.getString(resId)
 
+    /**
+     * Every screen that was pushed onto the stack gets an explicit back action. The host is
+     * supposed to draw one by itself, but it only does that when the template carries no header
+     * action of its own, and several of these screens are plain templates where the arrow never
+     * appeared. Drawing it ourselves means the way back is never the host's decision.
+     */
+    protected fun backAction(): Action = Action.Builder(Action.BACK).build()
+
+    protected fun headerWithBack(title: String): Header = Header.Builder()
+        .setTitle(title)
+        .setStartHeaderAction(backAction())
+        .build()
+
     protected fun ensureLoaded() {
         if (!CarData.loaded) CarData.load(carContext) { invalidate() }
     }
@@ -182,6 +195,7 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .setTitle(
                 CarData.selectedLabel?.let { str(R.string.car_favorites) + " · " + it } ?: str(R.string.car_favorites)
             )
+            .setStartHeaderAction(backAction())
             .build()
 
         val visible = CarData.visibleFavorites()
@@ -242,7 +256,7 @@ class CarAllFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
-            .setTitle(str(R.string.car_all_favorites))
+            .setHeader(headerWithBack(str(R.string.car_all_favorites)))
             .setSingleList(list.build())
             .build()
     }
@@ -269,7 +283,7 @@ class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
-            .setTitle(str(R.string.car_recents))
+            .setHeader(headerWithBack(str(R.string.car_recents)))
             .setSingleList(list.build())
             .build()
     }
@@ -297,7 +311,7 @@ class CarLettersScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             )
         }
         return ListTemplate.Builder()
-            .setTitle(str(R.string.car_contacts))
+            .setHeader(headerWithBack(str(R.string.car_contacts)))
             .setSingleList(list.build())
             .build()
     }
@@ -332,7 +346,7 @@ class CarLetterGridScreen(carContext: CarContext) : KesherCarScreen(carContext) 
             )
         }
         return GridTemplate.Builder()
-            .setHeader(Header.Builder().setTitle(str(R.string.car_letter_grid)).build())
+            .setHeader(headerWithBack(str(R.string.car_letter_grid)))
             .setSingleList(items.build())
             .setItemSize(GridTemplate.ITEM_SIZE_MEDIUM)
             .build()
@@ -358,7 +372,7 @@ class CarLetterContactsScreen(
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
-            .setTitle(letter)
+            .setHeader(headerWithBack(letter))
             .setSingleList(list.build())
             .build()
     }
@@ -389,7 +403,7 @@ class CarContactNumbersScreen(
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
-            .setTitle(contact.name)
+            .setHeader(headerWithBack(contact.name))
             .setSingleList(list.build())
             .build()
     }
@@ -422,9 +436,64 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             )
         }
         return ListTemplate.Builder()
-            .setTitle(str(R.string.car_filter_title))
+            .setHeader(headerWithBack(str(R.string.car_filter_title)))
             .setSingleList(list.build())
             .build()
+    }
+}
+
+
+/**
+ * Finding a person, the way the native car apps do it: the host draws the search field and its
+ * own keyboard, we answer with a list. That replaces the Hebrew letter grid, which made the
+ * driver read a keyboard and press twice before seeing a name.
+ */
+class CarSearchScreen(carContext: CarContext) : KesherCarScreen(carContext) {
+
+    private var query: String = ""
+
+    private val callback = object : androidx.car.app.model.SearchTemplate.SearchCallback {
+        override fun onSearchTextChanged(text: String) {
+            query = text
+            invalidate()
+        }
+
+        override fun onSearchSubmitted(text: String) {
+            query = text
+            invalidate()
+        }
+    }
+
+    override fun buildTemplate(): Template {
+        ensureLoaded()
+        val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_search_empty))
+        for (contact in matches()) {
+            if (contact.numbers.isEmpty()) continue
+            val row = Row.Builder()
+                .setTitle(contact.name)
+                .addText(contactSubtitle(contact))
+                .setOnClickListener { callOrPick(contact) }
+            iconFor(carContext, contact)?.let { row.setImage(it) }
+            list.addItem(row.build())
+        }
+        return androidx.car.app.model.SearchTemplate.Builder(callback)
+            .setHeaderAction(backAction())
+            .setSearchHint(str(R.string.car_search_hint))
+            .setShowKeyboardByDefault(query.isEmpty())
+            .setInitialSearchText(query)
+            .setItemList(list.build())
+            .build()
+    }
+
+    /** Name match or number match, the same rules the phone uses, capped for the screen. */
+    private fun matches(): List<Contact> {
+        val q = query.trim()
+        if (q.isEmpty()) return CarData.contacts.take(12)
+        val byName = CarData.contacts.filter { TextUtils.nameMatches(it.name, q) }
+        val byNumber = CarData.contacts.filter { contact ->
+            contact.numbers.any { TextUtils.numberMatches(it.number, q) }
+        }
+        return (byName + byNumber).distinctBy { it.id }.take(12)
     }
 }
 
@@ -458,7 +527,7 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         return TelephoneKeypadTemplate.Builder(callAction) { number ->
             typed = number
         }
-            .setHeader(Header.Builder().setTitle(str(R.string.car_dialpad)).build())
+            .setHeader(headerWithBack(str(R.string.car_dialpad)))
             .setPhoneNumber(typed)
             .setKeySecondaryTexts(secondary)
             .build()
