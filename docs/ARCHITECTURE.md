@@ -167,7 +167,9 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 - Search: the first row of Contacts opens `CarLetterGridScreen`, the letter keys, not the host's
   `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
   unusable exactly when it is needed; letters are buttons and stay usable, and they cover Hebrew as
-  well as Latin. `CarSearchScreen` (the `SearchTemplate`) is still there for parked use.
+  well as Latin. The `SearchTemplate` screen that used to serve search is gone: nothing routed to
+  it once the letter grid took over, and dead screens are worse than missing ones because they look
+  like working features. `CarData.search` stays, because the letter screens use its matching.
 - Label chips sit across the top of the favorites grid: "All" first, then his labels in his order,
   the active one ticked. They are tiles, not titled actions, because his host rejects those. They
   only appear when they fit without pushing a favorite off the first screen; the filter screen
@@ -187,7 +189,10 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   `ConstraintManager` for the grid and list limits (car API level 7 and up, uncapped below that).
   The favorites grid and the contacts list use it instead of the fixed six and twenty-five they
   used to truncate to.
-- Search: `CarSearchScreen` uses the library's `SearchTemplate`, so the host draws the field and the keyboard. Matching is `CarData.search` over the pre-folded index: every token of the query must appear in the name, or the digits must appear in a number.
+- Search: the letter grid and the letter screens, matched through `CarData.search` over the
+  pre-folded index - every token of the query must appear in the name, or the digits must appear in
+  a number. The host's own `SearchTemplate` was removed: it allows voice only while the car moves,
+  which is the one moment search is wanted.
 - Every pushed screen carries an explicit BACK header action, and the error screen offers one only when there is a stack to pop.
 
 **Two things that will bite you in the car path:**

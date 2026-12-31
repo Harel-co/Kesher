@@ -66,18 +66,6 @@ class CarScreensTest {
     }
 
     @Test
-    fun theRootMenuSaysHowMuchIsBehindEachRow() {
-        CarData.recents = CarData.recents
-        val template = com.harelco.kesher.car.CarHomeScreen(carContext).onGetTemplate() as ListTemplate
-        val rows = template.singleList!!.items.filterIsInstance<Row>()
-        assertEquals(4, rows.size)
-        val favoritesText = rows[0].texts.joinToString { it.toString() }
-        assertTrue("favorites row should carry a count, was '$favoritesText'", favoritesText.contains("3"))
-        val contactsText = rows[2].texts.joinToString { it.toString() }
-        assertTrue("contacts row should carry a count, was '$contactsText'", contactsText.contains("3"))
-    }
-
-    @Test
     fun aContactWithSeveralNumbersGetsAPickerWithOneRowPerNumber() {
         val multi = Contact(
             id = 99,
@@ -233,7 +221,6 @@ class CarScreensTest {
     fun noCarScreenSendsACustomTitledAction() {
         val screens = listOf(
             com.harelco.kesher.car.CarMainScreen(carContext),
-            com.harelco.kesher.car.CarHomeScreen(carContext),
             CarFavoritesScreen(carContext),
             CarAllFavoritesScreen(carContext),
             CarRecentsScreen(carContext),
@@ -241,7 +228,6 @@ class CarScreensTest {
             CarLetterContactsScreen(carContext, "ד"),
             CarDialPadScreen(carContext),
             com.harelco.kesher.car.CarFilterScreen(carContext),
-            com.harelco.kesher.car.CarSearchScreen(carContext),
         )
         val offenders = mutableListOf<String>()
         for (screen in screens) {
@@ -300,7 +286,6 @@ class CarScreensTest {
             com.harelco.kesher.car.CarContactNumbersScreen(carContext, 1),
             com.harelco.kesher.car.CarFilterScreen(carContext),
             CarDialPadScreen(carContext),
-            com.harelco.kesher.car.CarSearchScreen(carContext),
         )
         val missing = mutableListOf<String>()
         for (screen in screens) {

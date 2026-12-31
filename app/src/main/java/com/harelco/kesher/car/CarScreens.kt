@@ -199,59 +199,6 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
             .build()
 }
 
-/** Root screen: four ways in, one tap each. */
-class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
-
-    override fun buildTemplate(): Template {
-        ensureLoaded()
-        val list = ItemList.Builder()
-            .addItem(
-                Row.Builder()
-                    .setTitle(str(R.string.car_favorites))
-                    .addText(
-                        plurals(R.plurals.car_favorite_count, CarData.favorites.size)
-                    )
-                    .setBrowsable(true)
-                    .setOnClickListener { screenManager.push(CarFavoritesScreen(carContext)) }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(str(R.string.car_recents))
-                    .addText(
-                        plurals(R.plurals.car_recent_count, CarData.recents.size)
-                    )
-                    .setBrowsable(true)
-                    .setOnClickListener { screenManager.push(CarRecentsScreen(carContext)) }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(str(R.string.car_contacts))
-                    .addText(
-                        plurals(R.plurals.car_contact_count, CarData.contacts.size)
-                    )
-                    .setBrowsable(true)
-                    .setOnClickListener { screenManager.push(CarLettersScreen(carContext)) }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(str(R.string.car_dialpad))
-                    .addText(str(R.string.car_dialpad_sub))
-                    .setBrowsable(true)
-                    .setOnClickListener { screenManager.push(CarDialPadScreen(carContext)) }
-                    .build()
-            )
-            .build()
-
-        return ListTemplate.Builder()
-            .setTitle(str(R.string.car_root_title))
-            .setSingleList(list)
-            .build()
-    }
-}
-
 /** Favorites as a photo grid, keeping his order and the active label filter. */
 class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
@@ -583,51 +530,6 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
     }
 }
 
-
-/**
- * Finding a person, the way the native car apps do it: the host draws the search field and its
- * own keyboard, we answer with a list. That replaces the Hebrew letter grid, which made the
- * driver read a keyboard and press twice before seeing a name.
- */
-class CarSearchScreen(carContext: CarContext) : KesherCarScreen(carContext) {
-
-    private var query: String = ""
-
-    private val callback = object : androidx.car.app.model.SearchTemplate.SearchCallback {
-        override fun onSearchTextChanged(text: String) {
-            query = text
-            invalidate()
-        }
-
-        override fun onSearchSubmitted(text: String) {
-            query = text
-            invalidate()
-        }
-    }
-
-    override fun buildTemplate(): Template {
-        ensureLoaded()
-        val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_search_empty))
-        for (contact in matches()) {
-            if (contact.numbers.isEmpty()) continue
-            val row = Row.Builder()
-                .setTitle(contact.name)
-                .addText(contactSubtitle(contact))
-                .setOnClickListener { callOrPick(contact) }
-            iconFor(carContext, contact)?.let { row.setImage(it) }
-            list.addItem(row.build())
-        }
-        return androidx.car.app.model.SearchTemplate.Builder(callback)
-            .setHeaderAction(backAction())
-            .setSearchHint(str(R.string.car_search_hint))
-            .setShowKeyboardByDefault(query.isEmpty())
-            .setInitialSearchText(query)
-            .setItemList(list.build())
-            .build()
-    }
-
-    private fun matches(): List<Contact> = CarData.search(query)
-}
 
 /**
  * The car dial pad. The host draws the keys; the Hebrew letters ride along as the
