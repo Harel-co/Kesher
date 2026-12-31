@@ -94,7 +94,7 @@ android {
             // Emulator ABIs only; phones and cars are arm.
             excludes += setOf("lib/x86/**", "lib/x86_64/**")
         }
-        resources.excludes += setOf("assets/dexopt/baseline.prof")
+        resources.excludes += setOf("assets/dexopt/**", "assets/dexopt/baseline.prof")
         resources.excludes += setOf(
             "/META-INF/{AL2.0,LGPL2.1}",
             "META-INF/*.version",

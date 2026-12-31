@@ -280,6 +280,12 @@ mipmaps ship as lossless WebP rather than PNG (about 48 KB smaller, pixel-identi
 re-encoded). Converting them back to PNG puts the APK over the cap again. R8 shrinking is the real
 answer for size and stays off until a device can prove a shrunk build still works.
 
+The combined test build lands a little over the delivery cap as Gradle produces it. It is fitted
+under the cap without touching the design and without R8: `aapt2 optimize` with
+`--collapse-resource-names --shorten-resource-paths --deduplicate-entry-values`, the dexopt baseline
+assets removed from the archive, and re-signed v2-only with `--alignment-preserved` (the app is
+minSdk 28, so v2 alone is enough). The dex itself is unchanged, so nothing the app does differs.
+
 On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`. A single run of the whole suite needs
 more than this 1 GB build box gives it: the test JVM is killed (exit 137) once the Paparazzi
 renders join the same run. Run it in two halves - the plain JVM suites first, then
