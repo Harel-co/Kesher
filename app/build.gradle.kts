@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -21,7 +23,7 @@ android {
     // which is git-ignored and only exists on the machine that builds release APKs. Without
     // it the build still works - it just produces an unsigned release - so a fresh clone or
     // anyone reading the source never sees a key or a password.
-    val keystoreProperties = java.util.Properties().apply {
+    val keystoreProperties = Properties().apply {
         val file = rootProject.file("keystore.properties")
         if (file.exists()) file.inputStream().use { load(it) }
     }
@@ -47,7 +49,7 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("personal")
+            signingConfigs.findByName("personal")?.let { signingConfig = it }
         }
     }
     compileOptions {
