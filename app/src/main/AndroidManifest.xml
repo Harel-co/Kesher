@@ -63,5 +63,9 @@
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
+        <receiver
+            android:name=".util.ReminderReceiver"
+            android:exported="false" />
+
     </application>
 </manifest>

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">קשר</string>
-
-    <!-- tabs and titles -->
     <string name="tab_favorites">מועדפים</string>
     <string name="tab_recents">שיחות</string>
     <string name="tab_contacts">אנשי קשר</string>
@@ -11,16 +9,12 @@
     <string name="title_favorites">מועדפים</string>
     <string name="action_reorder">סידור</string>
     <string name="action_done">סיום</string>
-
-    <!-- search -->
     <string name="search_hint">חיפוש אנשי קשר או מספר</string>
     <string name="search_clear">ניקוי</string>
     <string name="search_call_number">חיוג המספר</string>
     <string name="search_add_contact">הוספת איש קשר חדש</string>
     <string name="search_no_results">לא נמצאו תוצאות</string>
     <string name="search_no_results_hint">אפשר לחפש בעברית או באנגלית, לפי שם או לפי מספר.</string>
-
-    <!-- labels -->
     <string name="labels_all">הכל</string>
     <string name="labels_edit">עריכה</string>
     <string name="labels_manage">תוויות וסינון</string>
@@ -35,8 +29,6 @@
     <string name="labels_move_down">הזז למטה</string>
     <string name="labels_delete">מחיקה</string>
     <string name="labels_section">תוויות</string>
-
-    <!-- empty states -->
     <string name="empty_favorites_title">אין מועדפים עדיין</string>
     <string name="empty_favorites_body">פתח איש קשר ולחץ על הכוכב כדי להוסיף אותו לכאן.</string>
     <string name="empty_favorites_filter_title">אין מועדפים בתווית הזו</string>
@@ -45,8 +37,6 @@
     <string name="empty_recents_body">שיחות נכנסות ויוצאות יופיעו כאן מהמכשיר.</string>
     <string name="empty_contacts_title">אין אנשי קשר</string>
     <string name="empty_contacts_body">אפשר להוסיף איש קשר חדש עם הכפתור למעלה.</string>
-
-    <!-- call log -->
     <string name="call_incoming">נכנסת</string>
     <string name="call_outgoing">יוצאת</string>
     <string name="call_missed">שהוחמצה</string>
@@ -60,8 +50,6 @@
     <string name="call_history_empty">אין שיחות מוקלטות עם איש הקשר הזה.</string>
     <string name="today">היום</string>
     <string name="yesterday">אתמול</string>
-
-    <!-- contact card -->
     <string name="contact_favorite">מועדף</string>
     <string name="contact_edit">עריכה</string>
     <string name="contact_back">חזרה</string>
@@ -81,32 +69,22 @@
     <string name="no_share_app">לא נמצאה אפליקציה לשיתוף</string>
     <string name="no_phone_app">לא נמצאה אפליקציית טלפון</string>
     <string name="share_chooser">שיתוף איש קשר</string>
-
-    <!-- number types -->
     <string name="number_mobile">נייד</string>
     <string name="number_home">בית</string>
     <string name="number_work">עבודה</string>
     <string name="number_fax">פקס</string>
     <string name="number_main">ראשי</string>
     <string name="number_other">אחר</string>
-
-    <!-- keypad -->
     <string name="keypad_hint">הקלד מספר</string>
     <string name="keypad_delete">מחיקה</string>
-
-    <!-- menu and settings -->
     <string name="menu_more">עוד</string>
     <string name="menu_dialer">חייגן המכשיר</string>
     <string name="settings_direct_call_on">לחיצה מחייגת מיד: פעיל</string>
     <string name="settings_direct_call_off">לחיצה פותחת את החייגן</string>
     <string name="settings_language">English</string>
-
-    <!-- permissions -->
     <string name="permission_title">קשר צריך גישה לאנשי הקשר ולשיחות</string>
     <string name="permission_body">האפליקציה מציגה את אנשי הקשר והשיחות מהמכשיר. שום דבר לא נשלח לשום מקום.</string>
     <string name="permission_grant">אישור הרשאות</string>
-
-    <!-- car -->
     <string name="car_root_title">קשר</string>
     <string name="car_favorites">מועדפים</string>
     <string name="car_favorites_sub">האנשים שסימנת, בסדר שקבעת</string>
@@ -164,7 +142,6 @@
     <string name="label_cat_other">אחר</string>
     <string name="car_error_title">שגיאה בקשר</string>
     <string name="car_error_body">המסך הזה לא נטען. פרטי השגיאה נשמרו באפליקציה וניתן לשלוח אותם מההגדרות.</string>
-
     <string name="settings_backup">גיבוי</string>
     <string name="settings_export">שמירת מועדפים ותוויות לקובץ</string>
     <string name="settings_import">שחזור מקובץ גיבוי</string>
@@ -231,4 +208,15 @@
     <string name="settings_missed_badges_body">נקודה על מועדף שפספסת ממנו שיחה ועוד לא חזרת אליו</string>
     <string name="settings_favorites_columns">מועדפים בשורה</string>
     <string name="settings_favorites_columns_body">שלושה אנשים בשורה, או ארבעה אם אתה מעדיף אריחים קטנים יותר</string>
+    <string name="reminder_channel_name">תזכורות לחזור שיחה</string>
+    <string name="reminder_channel_body">תזכורת לשיחה שלא הוחזרה</string>
+    <string name="reminder_title">לחזור שיחה</string>
+    <string name="reminder_body">להתקשר ל%1$s</string>
+    <string name="reminder_body_number">להתקשר ל%1$s</string>
+    <string name="reminder_in_hour">תזכיר לי בעוד שעה</string>
+    <string name="reminder_tonight">תזכיר לי הערב</string>
+    <string name="reminder_tomorrow">תזכיר לי מחר בבוקר</string>
+    <string name="reminder_cancel">בטל את התזכורת</string>
+    <string name="reminder_set_for">תזכורת ל%1$s</string>
+    <string name="reminder_sheet_title">תזכורת לחזור שיחה</string>
 </resources>
