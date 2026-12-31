@@ -51,6 +51,7 @@ app/src/test/           unit, screenshot and manifest tests
 | `data/PrefsStore.kt` | All app-owned state in `SharedPreferences` (`kesher.prefs`) plus the `StateFlow`s the UI collects. |
 | `data/Backup.kt` | The JSON backup format and its parser. |
 | `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
+| `util/Birthdays.kt` | `nextBirthday`, `daysUntilBirthday` and `turningAge` - date arithmetic for the birthday line, with 29 February marked on 28 February in a plain year. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
 | `util/Locale.kt` | `Context.withLanguage(tag)`, the configuration context that drives the language switch. |
@@ -67,6 +68,8 @@ data class Contact(
     val photoUri: String?,
     val starred: Boolean,
     val numbers: List<PhoneNumber>,   // de-duplicated by normalized number
+    val birthday: Birthday? = null,   // month and day always, year only when the contact has one
+    val note: String? = null,         // the contact's note, shown but never edited here
 )
 
 data class CallEntry(
@@ -149,7 +152,7 @@ showing results with no field to clear it.
 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card.
 
-**Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
+**Contact card.** The contact's birthday and note when the address book has them, read-only: the birthday line says how many days away it is and the age being turned, and the note is shown as written. Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
 **Settings.** Language, theme, direct call, per-surface default filter, manage labels, export/import backup, share the problem report.
 

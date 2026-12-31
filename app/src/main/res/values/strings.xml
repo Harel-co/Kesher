@@ -229,4 +229,10 @@
     <string name="a11y_missed_call_badge">שיחה שלא הוחזרה</string>
     <string name="settings_missed_badges">סימון שיחות שלא הוחזרו</string>
     <string name="settings_missed_badges_body">נקודה על מועדף שפספסת ממנו שיחה ועוד לא חזרת אליו</string>
+    <string name="birthday_label">יום הולדת</string>
+    <string name="birthday_today">היום</string>
+    <string name="birthday_tomorrow">מחר</string>
+    <string name="birthday_in_days">בעוד %1$s ימים</string>
+    <string name="birthday_value_age">בעוד %1$s ימים, בן %2$s</string>
+    <string name="note_label">הערה</string>
 </resources>

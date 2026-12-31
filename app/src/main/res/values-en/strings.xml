@@ -203,4 +203,10 @@
     <string name="a11y_missed_call_badge">Missed call not returned</string>
     <string name="settings_missed_badges">Mark unreturned missed calls</string>
     <string name="settings_missed_badges_body">A dot on a favorite whose missed call you have not returned</string>
+    <string name="birthday_label">Birthday</string>
+    <string name="birthday_today">today</string>
+    <string name="birthday_tomorrow">tomorrow</string>
+    <string name="birthday_in_days">in %1$s days</string>
+    <string name="birthday_value_age">in %1$s days, turning %2$s</string>
+    <string name="note_label">Note</string>
 </resources>
