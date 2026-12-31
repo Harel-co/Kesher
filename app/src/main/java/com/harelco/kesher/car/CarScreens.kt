@@ -501,16 +501,7 @@ class CarSearchScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .build()
     }
 
-    /** Name match or number match, the same rules the phone uses, capped for the screen. */
-    private fun matches(): List<Contact> {
-        val q = query.trim()
-        if (q.isEmpty()) return CarData.contacts.take(12)
-        val byName = CarData.contacts.filter { TextUtils.nameMatches(it.name, q) }
-        val byNumber = CarData.contacts.filter { contact ->
-            contact.numbers.any { TextUtils.numberMatches(it.number, q) }
-        }
-        return (byName + byNumber).distinctBy { it.id }.take(12)
-    }
+    private fun matches(): List<Contact> = CarData.search(query)
 }
 
 /**

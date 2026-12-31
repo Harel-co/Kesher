@@ -38,6 +38,14 @@ object CarData {
     /** Contacts whose name does not start with a letter, reachable under the "#" key. */
     @Volatile var otherCount: Int = 0
 
+    /**
+     * Pre-folded names and normalized numbers, so typing in the car does not fold the whole
+     * address book on the main thread for every keystroke.
+     */
+    @Volatile var searchIndex: List<SearchRow> = emptyList()
+
+    class SearchRow(val contact: Contact, val foldedName: String, val digits: List<String>)
+
     // A template asks for the data on every draw. Without this, each request started its own
     // loader thread, and a host that re-requests while the first load runs would stack them up
     // until the main thread had nothing left - the ANR he saw in the car.
@@ -97,6 +105,33 @@ object CarData {
         val hebrew = TextUtils.hebrewLetters.filter { TextUtils.fold(it).take(1) in counts }
         val latin = TextUtils.latinLetters.filter { TextUtils.fold(it).take(1) in counts }
         letters = hebrew + latin
+        searchIndex = contacts.map { contact ->
+            SearchRow(
+                contact = contact,
+                foldedName = TextUtils.fold(contact.name),
+                digits = contact.numbers.map { it.normalized },
+            )
+        }
+    }
+
+    /**
+     * Name or number match over the pre-folded index: every token of the query must appear in
+     * the name, or the digits must appear in one of the numbers. Same rules as the phone.
+     */
+    fun search(query: String, limit: Int = 12): List<Contact> {
+        val raw = query.trim()
+        if (raw.isEmpty()) return contacts.take(limit)
+        val tokens = TextUtils.fold(raw).split(' ').filter { it.isNotBlank() }
+        val digits = raw.filter { it.isDigit() }
+        return searchIndex.asSequence()
+            .filter { row ->
+                val nameHit = tokens.isNotEmpty() && tokens.all { row.foldedName.contains(it) }
+                val numberHit = digits.isNotEmpty() && row.digits.any { it.contains(digits) }
+                nameHit || numberHit
+            }
+            .map { it.contact }
+            .take(limit)
+            .toList()
     }
 
     /** Favorites in his order, narrowed to the active label chip. */

@@ -291,4 +291,21 @@ class CarScreensTest {
         }
         assertEquals(emptyList<String>(), missing)
     }
+
+    @Test
+    fun searchFindsPeopleByNameInHebrewAndByNumber() {
+        assertEquals(listOf("דנה כהן"), CarData.search("דנה").map { it.name })
+        // final letters fold: "ככ" is not how it is written, but "כה" is inside "כהן"
+        assertEquals(listOf("דנה כהן"), CarData.search("כה").map { it.name })
+        assertEquals(listOf("Maya Ben David"), CarData.search("maya").map { it.name })
+        assertEquals(listOf("אבי מזרחי"), CarData.search("0537778899").map { it.name })
+        assertEquals(listOf("אבי מזרחי"), CarData.search("7778899").map { it.name })
+        assertEquals(emptyList<String>(), CarData.search("זזזז").map { it.name })
+    }
+
+    @Test
+    fun searchTokensAllHaveToMatch() {
+        assertEquals(listOf("דנה כהן"), CarData.search("דנה כהן").map { it.name })
+        assertEquals(emptyList<String>(), CarData.search("דנה מזרחי").map { it.name })
+    }
 }
