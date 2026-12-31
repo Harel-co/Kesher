@@ -159,7 +159,10 @@ private fun FavoriteTile(
     // as an oval. Take the cell width whenever it is the smaller of the two, so the avatar stays
     // square - and therefore round - at three across and at four.
     BoxWithConstraints {
-        val avatarSize = if (maxWidth < 88.dp) maxWidth else 88.dp
+        // The tile pads 4dp on each side, and that padding is inside this box, so the avatar has
+        // to fit the cell minus it. One value for both dimensions, or the circle comes out an oval.
+        val room = maxWidth - 8.dp
+        val avatarSize = if (room < 88.dp) room else 88.dp
         Column(
             modifier = Modifier
                 .clip(MaterialTheme.shapes.large)
