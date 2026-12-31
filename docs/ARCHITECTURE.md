@@ -169,7 +169,7 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 
 ## Tests
 
-55 tests, all JVM (Robolectric and Paparazzi), no device needed.
+58 tests, all JVM (Robolectric and Paparazzi), no device needed.
 
 | File | Covers |
 |---|---|
@@ -189,12 +189,15 @@ Toolchain: JDK 17 or 21, Android SDK 36, Gradle 8.13 (a wrapper is included: `./
 ```bash
 ./gradlew :app:assembleDebug          # debug APK
 ./gradlew :app:assembleRelease        # release APK
-./gradlew :app:testDebugUnitTest      # all 55 tests
+./gradlew :app:testDebugUnitTest      # all 58 tests
 ./gradlew :app:recordPaparazziDebug   # re-record the golden screenshots
 ./gradlew :app:verifyPaparazziDebug   # compare against them
 ```
 
-On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`.
+On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`. A single run of the whole suite needs
+more than this 1 GB build box gives it: the test JVM is killed (exit 137) once the Paparazzi
+renders join the same run. Run it in two halves - the plain JVM suites first, then
+`ScreenshotTest` and `CarPreviewRenderTest` - and every class still runs.
 
 **Signing.** Release builds are signed from `keystore.properties` in the repo root, which is not committed. Debug builds use the standard debug key, so a leaked debuggable build cannot install over a release one:
 
