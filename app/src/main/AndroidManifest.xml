@@ -64,6 +64,7 @@
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
 <<<<<<< HEAD
+<<<<<<< HEAD
         <receiver
             android:name=".util.ReminderReceiver"
             android:exported="false" />
@@ -81,5 +82,16 @@
                 android:resource="@xml/favorites_widget_info" />
         </receiver>
 >>>>>>> origin/feature/favorites-widget
+=======
+        <!-- Kesher's own blocklist. Only bound while Kesher holds the call-screening role. -->
+        <service
+            android:name=".service.BlockScreeningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+>>>>>>> origin/feature/blocklist
     </application>
 </manifest>

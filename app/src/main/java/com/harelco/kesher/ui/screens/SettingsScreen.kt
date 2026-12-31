@@ -53,6 +53,9 @@ fun SettingsScreen(
     directCall: Boolean,
     missedBadges: Boolean = true,
     favoritesColumns: Int = 3,
+
+    blockedCount: Int = 0,
+    onOpenBlocklist: () -> Unit = {},
     onThemeMode: (String) -> Unit,
     onLanguage: (String) -> Unit,
     onDirectCall: (Boolean) -> Unit,
@@ -178,6 +181,25 @@ fun SettingsScreen(
                         ) { Text(count.toString()) }
                     }
                 }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            SectionLabel(stringResource(R.string.settings_calls))
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenBlocklist).padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.blocklist_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (blockedCount > 0) {
+                    Text(
+                        text = com.harelco.kesher.util.ltrIsolated(blockedCount.toString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Icon(painterResource(id = R.drawable.ic_arrow_back), contentDescription = null)
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

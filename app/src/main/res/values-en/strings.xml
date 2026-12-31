@@ -231,4 +231,15 @@
     <string name="note_label">Note</string>
     <string name="widget_title">Favorites</string>
     <string name="widget_row">%1$s  ·  %2$s</string>
+    <string name="settings_calls">Calls</string>
+    <string name="blocklist_title">Blocked numbers</string>
+    <string name="blocklist_role_on">Kesher screens incoming calls on this phone, so numbers on this list will not ring.</string>
+    <string name="blocklist_role_off">Kesher is not the call screener on this phone, so numbers on this list will still ring. You can ask for the role here.</string>
+    <string name="blocklist_role_ask">Make Kesher the call screener</string>
+    <string name="blocklist_add_hint">Number to block</string>
+    <string name="blocklist_add">Block</string>
+    <string name="blocklist_open_system">Open the phone\'s own blocked numbers</string>
+    <string name="blocklist_empty_title">No blocked numbers</string>
+    <string name="blocklist_empty_body">Add a number and calls from it will not ring.</string>
+    <string name="blocklist_remove">Remove from the list</string>
 </resources>

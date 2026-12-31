@@ -39,7 +39,12 @@ app/src/test/           unit, screenshot and manifest tests
 | `ui/screens/KeypadScreen.kt` | Dial pad; filters contacts by digits or T9 letters as you type. |
 | `ui/screens/RecentsScreen.kt` | Call log with quick filters and unknown-number actions. |
 | `ui/screens/SearchResults.kt` | Results for the contacts search, name and number matches. |
+<<<<<<< HEAD
 | `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, favorites per row, per-surface default filter, backup/restore, crash report. |
+=======
+| `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, per-surface default filter, backup/restore, crash report. |
+| `ui/screens/BlocklistScreen.kt` | Kesher's own blocked numbers, the call-screening role state, the request for the role, and a way into the phone's own blocked-numbers screen. |
+>>>>>>> origin/feature/blocklist
 | `ui/screens/ManageLabelsSheet.kt` | Create, rename, reorder, delete labels and pick their icons. |
 | `ui/components/` | `Common.kt` (avatars, chips row, search field, empty state, selection), `Format.kt` (dates, durations, numbers), `LabelIcons.kt` (the icon set a label can carry). |
 | `car/CarScreens.kt` | Car templates: the base screen (back action, error template, call helpers), search, the label filter, the number picker, the dial pad. |
@@ -54,6 +59,7 @@ app/src/test/           unit, screenshot and manifest tests
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 | `util/CallStats.kt` | `statsOf(calls)` - calls, answered, missed and talk time - and `recentCalls(calls, now, days)` for the last-week window. Pure arithmetic over `CallEntry`, no Android calls, so the numbers are unit-tested without a device. |
 =======
 | `util/Birthdays.kt` | `nextBirthday`, `daysUntilBirthday` and `turningAge` - date arithmetic for the birthday line, with 29 February marked on 28 February in a plain year. |
@@ -64,6 +70,10 @@ app/src/test/           unit, screenshot and manifest tests
 =======
 | `widget/FavoritesWidgetProvider.kt` | The home-screen widget: the first four favorites, each row a tap from a call (or the dialer, per `direct_call`). Reads the address book off the main thread and is redrawn when the favorites change, not on a timer. |
 >>>>>>> origin/feature/favorites-widget
+=======
+| `service/BlockScreeningService.kt` | The `CallScreeningService` that refuses incoming calls from the blocklist. Fails open: an unreadable number or any exception lets the call ring. Inert unless Kesher holds the call-screening role. |
+| `util/CallScreening.kt` | `isCallScreener(context)`: whether Kesher holds `ROLE_CALL_SCREENING` right now. |
+>>>>>>> origin/feature/blocklist
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
 | `util/Reminders.kt` | Call-back reminders: schedule, list and cancel them, and the `ReminderReceiver` that posts the notification. An `AlarmManager` alarm per reminder, kept in the app's own storage; tapping the notification opens the dialer on that number. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
@@ -182,10 +192,16 @@ showing results with no field to clear it.
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
 =======
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
 >>>>>>> origin/feature/call-stats
+=======
+**Blocked numbers.** Kesher keeps its own blocklist in `kesher.prefs` (`blocked_numbers`, normalized numbers) and refuses those calls through `BlockScreeningService`. That service only runs while Kesher holds the call-screening role, which the user grants in a system dialog from the blocklist screen; without the role the screen says so plainly instead of pretending to block. With the role and READ_CONTACTS - which Kesher already holds - Android asks the service about every incoming call, contacts included; emergency calls and calls a VoIP app manages itself never reach screening at all. Nothing here writes the phone's own blocklist: that is a system privilege, and the screen links to the system list instead.
+
+**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card.
+>>>>>>> origin/feature/blocklist
 
 <<<<<<< HEAD
 **Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history with the same all-time arithmetic (calls, unanswered, minutes) above it, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).

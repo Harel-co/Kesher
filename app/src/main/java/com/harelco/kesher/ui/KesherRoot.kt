@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,8 @@ import com.harelco.kesher.ui.screens.KeypadScreen
 import com.harelco.kesher.ui.screens.ManageLabelsSheet
 import com.harelco.kesher.ui.screens.RecentsScreen
 import com.harelco.kesher.ui.screens.SearchResults
+import com.harelco.kesher.ui.screens.BlocklistScreen
+import com.harelco.kesher.util.isCallScreener
 import com.harelco.kesher.ui.screens.SettingsScreen
 import com.harelco.kesher.ui.screens.SpeedDialPickerSheet
 import android.content.Intent
@@ -99,6 +102,13 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val favoritesColumns by viewModel.favoritesColumns.collectAsStateWithLifecycle()
 
     val speedDial by viewModel.speedDial.collectAsStateWithLifecycle()
+
+    val blockedNumbers by viewModel.blockedNumbers.collectAsState()
+    // The role dialog needs an activity result owner, which the screen itself does not have.
+    var roleRequested by remember { mutableStateOf(0) }
+    val roleLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { roleRequested++ }
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val labelIcons by viewModel.labelIcons.collectAsStateWithLifecycle()
@@ -123,6 +133,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
 
     // The dial key whose speed dial is being set, if the picker is open.
     var speedDialDigit by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    var showBlocklist by rememberSaveable { mutableStateOf(false) }
 
     // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
     // it up front would be a permission nobody uses. It is requested at the moment of the delete.
@@ -209,6 +221,24 @@ fun KesherRoot(viewModel: KesherViewModel) {
 
     BackHandler(enabled = detail != null) { detailId = null }
     BackHandler(enabled = showSettings) { showSettings = false }
+    BackHandler(enabled = showBlocklist) { showBlocklist = false }
+
+    if (showBlocklist) {
+        BlocklistScreen(
+            blocked = blockedNumbers,
+            isScreener = isCallScreener(context),
+            onBlock = viewModel::blockNumber,
+            onUnblock = viewModel::unblockNumber,
+            onRequestRole = {
+                val manager = context.getSystemService(android.app.role.RoleManager::class.java)
+                if (manager != null && manager.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                    roleLauncher.launch(manager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING))
+                }
+            },
+            onBack = { showBlocklist = false },
+        )
+        return
+    }
 
     if (showSettings) {
         SettingsScreen(
@@ -222,6 +252,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onDirectCall = viewModel::setDirectCall,
             onMissedBadges = viewModel::setMissedBadges,
             onFavoritesColumns = viewModel::setFavoritesColumns,
+
+            blockedCount = blockedNumbers.size,
+            onOpenBlocklist = { showBlocklist = true },
             onManageLabels = { showLabelSheet = true },
             labelOrder = labelOrder,
             defaultFilterPhone = defaultFilterPhone,

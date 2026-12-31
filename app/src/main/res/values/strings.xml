@@ -235,4 +235,15 @@
     <string name="note_label">הערה</string>
     <string name="widget_title">מועדפים</string>
     <string name="widget_row">%1$s  ·  %2$s</string>
+    <string name="settings_calls">שיחות</string>
+    <string name="blocklist_title">חסימת מספרים</string>
+    <string name="blocklist_role_on">קשת מסננת שיחות נכנסות במכשיר הזה, ולכן מספרים ברשימה לא יצלצלו.</string>
+    <string name="blocklist_role_off">קשת אינה מסננת השיחות במכשיר הזה, ולכן מספרים ברשימה עדיין יצלצלו. אפשר לבקש את התפקיד כאן.</string>
+    <string name="blocklist_role_ask">הפוך את קשת למסנן השיחות</string>
+    <string name="blocklist_add_hint">מספר לחסימה</string>
+    <string name="blocklist_add">חסום</string>
+    <string name="blocklist_open_system">פתיחת רשימת החסומים של הטלפון</string>
+    <string name="blocklist_empty_title">אין מספרים חסומים</string>
+    <string name="blocklist_empty_body">הוסף מספר והשיחות ממנו לא יצלצלו.</string>
+    <string name="blocklist_remove">הסר מהרשימה</string>
 </resources>
