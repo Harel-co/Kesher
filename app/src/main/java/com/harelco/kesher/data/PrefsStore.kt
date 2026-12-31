@@ -168,6 +168,7 @@ class PrefsStore(context: Context) {
         val clean = count.coerceIn(3, 4)
         _favoritesColumns.value = clean
         prefs.edit().putInt(KEY_FAVORITES_COLUMNS, clean).apply()
+    }
 
     fun setSpeedDial(digit: Int, contactId: Long?) {
         val updated = _speedDial.value.toMutableMap()

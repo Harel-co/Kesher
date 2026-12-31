@@ -63,13 +63,10 @@
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
-<<<<<<< HEAD
-<<<<<<< HEAD
         <receiver
             android:name=".util.ReminderReceiver"
             android:exported="false" />
 
-=======
         <!-- The favorites widget: four rows, each one tap from a call. -->
         <receiver
             android:name=".widget.FavoritesWidgetProvider"
@@ -81,8 +78,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/favorites_widget_info" />
         </receiver>
->>>>>>> origin/feature/favorites-widget
-=======
         <!-- Kesher's own blocklist. Only bound while Kesher holds the call-screening role. -->
         <service
             android:name=".service.BlockScreeningService"
@@ -92,6 +87,5 @@
                 <action android:name="android.telecom.CallScreeningService" />
             </intent-filter>
         </service>
->>>>>>> origin/feature/blocklist
     </application>
 </manifest>
