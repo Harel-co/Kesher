@@ -203,4 +203,6 @@
     <string name="a11y_missed_call_badge">Missed call not returned</string>
     <string name="settings_missed_badges">Mark unreturned missed calls</string>
     <string name="settings_missed_badges_body">A dot on a favorite whose missed call you have not returned</string>
+    <string name="settings_favorites_columns">Favorites per row</string>
+    <string name="settings_favorites_columns_body">Three people across, or four if you prefer smaller tiles</string>
 </resources>
