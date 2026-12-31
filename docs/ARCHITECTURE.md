@@ -128,6 +128,13 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Favorites.** Grid of three columns by default, four if `favorites_columns` says so (Settings has the choice); photo first. The avatar takes the cell's width whenever the cell is narrower than the standard 88dp, so it stays a circle at both column counts instead of being clipped into an oval. The car's grid is a separate surface and its per-row count is host-decided. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
+**Speed dial.** Dial keys 1-9 can each hold one contact: long-press an empty key to choose who it
+calls (a picker sheet with the same name and number matching as search), long-press an assigned key
+to call it. An assigned key is drawn in the container colour with the person's name under the digit.
+The assignment is `digit -> contact id` under the `speed_dial` key in preferences, so it is per phone
+and survives a restart; it is deliberately not in the backup, because ids do not survive a move to
+another phone and a speed dial that calls the wrong person is worse than an empty slot.
+
 **Missed-call badges.** A favorite whose latest call was missed or rejected and has not been
 answered since carries a dot on its tile, computed by `contactsWithUnreturnedMissedCall` from the
 call log. It is a setting (`missed_call_badges`, on by default): off means the favorites grid is

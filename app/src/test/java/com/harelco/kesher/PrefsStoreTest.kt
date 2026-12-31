@@ -58,6 +58,20 @@ class PrefsStoreTest {
     }
 
     @Test
+    fun speedDialSurvivesARestartAndCanBeCleared() {
+        val prefs = store()
+        prefs.setSpeedDial(2, 41L)
+        prefs.setSpeedDial(5, 42L)
+        assertEquals(mapOf(2 to 41L, 5 to 42L), prefs.speedDial.value)
+
+        // A new instance reads what the last one wrote.
+        assertEquals(mapOf(2 to 41L, 5 to 42L), store().speedDial.value)
+
+        prefs.setSpeedDial(2, null)
+        assertEquals(mapOf(5 to 42L), store().speedDial.value)
+    }
+
+    @Test
     fun bothDefaultsStartEmpty() {
         val prefs = store()
         assertNull(prefs.defaultFilterPhone.value)

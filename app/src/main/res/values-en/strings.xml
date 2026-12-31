@@ -215,4 +215,8 @@
     <string name="reminder_cancel">Cancel the reminder</string>
     <string name="reminder_set_for">Reminder for %1$s</string>
     <string name="reminder_sheet_title">Remind me to call back</string>
+    <string name="speed_dial_title">Speed dial for key %1$d</string>
+    <string name="speed_dial_clear">Remove %1$s from this key</string>
+    <string name="keypad_speed_dial_set">Long press sets a speed dial</string>
+    <string name="keypad_speed_dial_call">Long press calls the speed dial</string>
 </resources>

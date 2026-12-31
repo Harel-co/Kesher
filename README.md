@@ -33,6 +33,9 @@ All screenshots are rendered from the app's own test harness with fabricated con
 **Favorites**
 - A dot marks a favorite whose missed call you have not returned yet. Settings can turn it off.
 
+**Speed dial**
+- Long-press a dial key to give it a contact, long-press again to call them.
+
 **Search**
 - Search on Contacts, matching names and numbers.
 - A separate search over the call log on Recents, by name or by digits.

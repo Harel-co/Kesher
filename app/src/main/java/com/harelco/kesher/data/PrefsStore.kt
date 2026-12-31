@@ -44,6 +44,11 @@ class PrefsStore(context: Context) {
     private val _favoritesColumns = MutableStateFlow(prefs.getInt(KEY_FAVORITES_COLUMNS, 3).coerceIn(3, 4))
     val favoritesColumns: StateFlow<Int> = _favoritesColumns.asStateFlow()
 
+    // Speed dial: one contact per dial key, 1-9. Long-press an empty key to set it, an assigned
+    // key to call it. Stored as digit -> contact id, which is what the grid needs to draw.
+    private val _speedDial = MutableStateFlow(readSpeedDial())
+    val speedDial: StateFlow<Map<Int, Long>> = _speedDial.asStateFlow()
+
     private val _missedBadges = MutableStateFlow(prefs.getBoolean(KEY_MISSED_BADGES, true))
     val missedBadges: StateFlow<Boolean> = _missedBadges.asStateFlow()
 
@@ -154,6 +159,14 @@ class PrefsStore(context: Context) {
         val clean = count.coerceIn(3, 4)
         _favoritesColumns.value = clean
         prefs.edit().putInt(KEY_FAVORITES_COLUMNS, clean).apply()
+
+    fun setSpeedDial(digit: Int, contactId: Long?) {
+        val updated = _speedDial.value.toMutableMap()
+        if (contactId == null) updated.remove(digit) else updated[digit] = contactId
+        _speedDial.value = updated
+        val json = JSONObject()
+        for ((key, id) in updated) json.put(key.toString(), id)
+        prefs.edit().putString(KEY_SPEED_DIAL, json.toString()).apply()
     }
 
     fun setMissedBadges(enabled: Boolean) {
@@ -232,6 +245,16 @@ class PrefsStore(context: Context) {
         prefs.edit().putString(KEY_LABELS, json.toString()).apply()
     }
 
+    private fun readSpeedDial(): Map<Int, Long> = runCatching {
+        val raw = prefs.getString(KEY_SPEED_DIAL, null) ?: return emptyMap()
+        val json = JSONObject(raw)
+        json.keys().asSequence().mapNotNull { key ->
+            val digit = key.toIntOrNull() ?: return@mapNotNull null
+            if (digit !in 1..9) return@mapNotNull null
+            digit to json.getLong(key)
+        }.toMap()
+    }.getOrDefault(emptyMap())
+
     private fun readLongList(key: String): List<Long> = runCatching {
         val raw = prefs.getString(key, null) ?: return emptyList()
         val array = JSONArray(raw)
@@ -275,6 +298,8 @@ class PrefsStore(context: Context) {
         private const val KEY_DIRECT_CALL = "direct_call"
         private const val KEY_MISSED_BADGES = "missed_call_badges"
         private const val KEY_FAVORITES_COLUMNS = "favorites_columns"
+
+        private const val KEY_SPEED_DIAL = "speed_dial"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"
         const val THEME_SYSTEM = "system"

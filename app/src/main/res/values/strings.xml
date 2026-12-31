@@ -219,4 +219,8 @@
     <string name="reminder_cancel">בטל את התזכורת</string>
     <string name="reminder_set_for">תזכורת ל%1$s</string>
     <string name="reminder_sheet_title">תזכורת לחזור שיחה</string>
+    <string name="speed_dial_title">חיוג מהיר למקש %1$d</string>
+    <string name="speed_dial_clear">הסרת %1$s מהמקש</string>
+    <string name="keypad_speed_dial_set">לחיצה ארוכה מגדירה חיוג מהיר</string>
+    <string name="keypad_speed_dial_call">לחיצה ארוכה מחייגת לחיוג המהיר</string>
 </resources>

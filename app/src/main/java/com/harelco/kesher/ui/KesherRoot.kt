@@ -52,6 +52,7 @@ import com.harelco.kesher.ui.screens.ManageLabelsSheet
 import com.harelco.kesher.ui.screens.RecentsScreen
 import com.harelco.kesher.ui.screens.SearchResults
 import com.harelco.kesher.ui.screens.SettingsScreen
+import com.harelco.kesher.ui.screens.SpeedDialPickerSheet
 import android.content.Intent
 import android.widget.Toast
 import com.harelco.kesher.KesherApp
@@ -88,6 +89,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
     val missedBadges by viewModel.missedBadges.collectAsStateWithLifecycle()
     val favoritesColumns by viewModel.favoritesColumns.collectAsStateWithLifecycle()
+
+    val speedDial by viewModel.speedDial.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val labelIcons by viewModel.labelIcons.collectAsStateWithLifecycle()
@@ -109,6 +112,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // The call row whose reminder sheet is open: id, name, number.
     var reminderTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var reminderVersion by remember { mutableIntStateOf(0) }
+
+    // The dial key whose speed dial is being set, if the picker is open.
+    var speedDialDigit by rememberSaveable { mutableStateOf<Int?>(null) }
 
     // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
     // it up front would be a permission nobody uses. It is requested at the moment of the delete.
@@ -236,7 +242,25 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
             onBack = { showSettings = false },
         )
-        if (showLabelSheet) {
+        val pickingDigit = speedDialDigit
+    if (pickingDigit != null) {
+        SpeedDialPickerSheet(
+            digit = pickingDigit,
+            contacts = contacts,
+            currentName = speedDial[pickingDigit]?.let { id -> contacts.firstOrNull { it.id == id }?.name },
+            onPick = { contact ->
+                viewModel.setSpeedDial(pickingDigit, contact.id)
+                speedDialDigit = null
+            },
+            onClear = {
+                viewModel.setSpeedDial(pickingDigit, null)
+                speedDialDigit = null
+            },
+            onDismiss = { speedDialDigit = null },
+        )
+    }
+
+    if (showLabelSheet) {
             ManageLabelsSheet(
                 labelOrder = labelOrder,
                 labelIcons = labelIcons,
@@ -493,6 +517,14 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onCall = placeCall,
                             onOpenContact = { contact -> detailId = contact.id },
                             onAddContact = { Calls.addContact(context) },
+                            speedDial = speedDial,
+                            speedDialNames = speedDial.mapNotNull { (digit, id) ->
+                                contacts.firstOrNull { it.id == id }?.let { digit to it.name }
+                            }.toMap(),
+                            onSpeedDialCall = { id ->
+                                contacts.firstOrNull { it.id == id }?.primaryNumber?.let(placeCall)
+                            },
+                            onSpeedDialAssign = { digit -> speedDialDigit = digit },
                         )
                     }
                 }

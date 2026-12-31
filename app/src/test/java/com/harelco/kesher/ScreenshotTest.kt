@@ -366,6 +366,21 @@ class ScreenshotTest {
         }
     }
 
+    @Test
+    fun keypadWithSpeedDial() {
+        paparazzi.snapshot(name = "keypadSpeedDial") {
+            Hebrew {
+                KeypadScreen(
+                    contacts = contacts,
+                    onCall = {},
+                    onOpenContact = {},
+                    speedDial = mapOf(2 to contacts[0].id, 5 to contacts[1].id),
+                    speedDialNames = mapOf(2 to contacts[0].name, 5 to contacts[1].name),
+                )
+            }
+        }
+    }
+
     @Composable
     private fun EnglishFrame(dark: Boolean = false, content: @Composable () -> Unit) {
         val base = paparazzi.context
