@@ -21,6 +21,7 @@ import com.harelco.kesher.R
 import com.harelco.kesher.data.Contact
 import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.util.Calls
+import com.harelco.kesher.util.withLanguage
 import com.harelco.kesher.util.ContactPhotos
 import com.harelco.kesher.util.TextUtils
 import com.harelco.kesher.util.ltrIsolated
@@ -73,7 +74,28 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     /** Strings follow the app's chosen language, including English, while the contact data stays Hebrew. */
-    protected fun str(resId: Int): String = carContext.getString(resId)
+    /**
+     * The car app's strings follow the language chosen in the app, not the phone's locale.
+     * The host hands us its own context, so the choice has to be applied here.
+     */
+    private val appLanguage: String
+        get() = (carContext.applicationContext as? com.harelco.kesher.KesherApp)
+            ?.prefs?.language?.value
+            ?: com.harelco.kesher.data.PrefsStore.LANGUAGE_HEBREW
+
+    private val stringsContext: Context by lazy {
+        runCatching { carContext.withLanguage(appLanguage) }.getOrDefault(carContext)
+    }
+
+    protected fun str(resId: Int): String = stringsContext.getString(resId)
+
+    /** Plurals come from the same language context, for the same reason. */
+    protected fun plurals(resId: Int, count: Int): String =
+        stringsContext.resources.getQuantityString(resId, count, count)
+
+    /** Dates and times in the app's language, not the phone's default locale. */
+    protected fun appLocale(): java.util.Locale =
+        com.harelco.kesher.ui.components.Format.localeFor(appLanguage)
 
     /**
      * Every screen that was pushed onto the stack gets an explicit back action. The host is
@@ -100,7 +122,20 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     protected fun call(number: String) {
-        if (number.isNotBlank()) Calls.place(carContext, number, direct = true)
+        if (number.isBlank()) return
+        // Without CALL_PHONE the phone app falls back to ACTION_DIAL, which opens a dialer on
+        // the phone's screen - invisible to a driver. Say so on the car instead.
+        if (!Calls.canCallDirectly(carContext)) {
+            screenManager.push(
+                CarNoticeScreen(
+                    carContext,
+                    str(R.string.car_cannot_call_title),
+                    str(R.string.car_cannot_call_body),
+                )
+            )
+            return
+        }
+        Calls.place(carContext, number, direct = true)
     }
 
     protected fun iconFor(context: Context, contact: Contact?): CarIcon? {
@@ -153,9 +188,7 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                 Row.Builder()
                     .setTitle(str(R.string.car_favorites))
                     .addText(
-                        carContext.resources.getQuantityString(
-                            R.plurals.car_favorite_count, CarData.favorites.size, CarData.favorites.size,
-                        )
+                        plurals(R.plurals.car_favorite_count, CarData.favorites.size)
                     )
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarFavoritesScreen(carContext)) }
@@ -165,9 +198,7 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                 Row.Builder()
                     .setTitle(str(R.string.car_recents))
                     .addText(
-                        carContext.resources.getQuantityString(
-                            R.plurals.car_recent_count, CarData.recents.size, CarData.recents.size,
-                        )
+                        plurals(R.plurals.car_recent_count, CarData.recents.size)
                     )
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarRecentsScreen(carContext)) }
@@ -177,9 +208,7 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                 Row.Builder()
                     .setTitle(str(R.string.car_contacts))
                     .addText(
-                        carContext.resources.getQuantityString(
-                            R.plurals.car_contact_count, CarData.contacts.size, CarData.contacts.size,
-                        )
+                        plurals(R.plurals.car_contact_count, CarData.contacts.size)
                     )
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarLettersScreen(carContext)) }
@@ -298,8 +327,8 @@ class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             val row = Row.Builder()
                 .setTitle(name)
                 .addText(
-                    carContext.getString(Format.callTypeLabelRes(entry.type)) + " · " +
-                        Format.time(entry.date, java.util.Locale.getDefault())
+                    str(Format.callTypeLabelRes(entry.type)) + " · " +
+                        Format.time(entry.date, appLocale())
                 )
                 .setOnClickListener { call(entry.number) }
             (callTypeIcon(entry.type) ?: iconFor(carContext, contact))?.let { row.setImage(it) }
@@ -327,7 +356,7 @@ class CarLettersScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             list.addItem(
                 Row.Builder()
                     .setTitle(letter)
-                    .addText(carContext.resources.getQuantityString(R.plurals.car_contact_count, count, count))
+                    .addText(plurals(R.plurals.car_contact_count, count))
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarLetterContactsScreen(carContext, letter)) }
                     .build()
@@ -363,7 +392,7 @@ class CarLetterGridScreen(carContext: CarContext) : KesherCarScreen(carContext) 
                 GridItem.Builder()
                     .setTitle(letter)
                     .setImage(CarIcons.letterTile(letter), GridItem.IMAGE_TYPE_ICON)
-                    .setText(carContext.resources.getQuantityString(R.plurals.car_contact_count, count, count))
+                    .setText(plurals(R.plurals.car_contact_count, count))
                     .setOnClickListener { screenManager.push(CarLetterContactsScreen(carContext, letter)) }
                     .build()
             )
@@ -552,4 +581,21 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .setKeySecondaryTexts(secondary)
             .build()
     }
+}
+
+/** A plain message with a way back: used when something cannot be done from the car. */
+class CarNoticeScreen(
+    carContext: CarContext,
+    private val title: String,
+    private val body: String,
+) : KesherCarScreen(carContext) {
+
+    override fun buildTemplate(): Template = ListTemplate.Builder()
+        .setHeader(headerWithBack(title))
+        .setSingleList(
+            ItemList.Builder()
+                .addItem(Row.Builder().setTitle(CarText.create(body)).build())
+                .build()
+        )
+        .build()
 }

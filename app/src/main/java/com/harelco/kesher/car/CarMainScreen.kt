@@ -133,8 +133,8 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             val row = Row.Builder()
                 .setTitle(CarData.contactNameFor(entry))
                 .addText(
-                    carContext.getString(Format.callTypeLabelRes(entry.type)) + " · " +
-                        Format.time(entry.date, java.util.Locale.getDefault())
+                    str(Format.callTypeLabelRes(entry.type)) + " · " +
+                        Format.time(entry.date, appLocale())
                 )
                 .setOnClickListener { call(entry.number) }
             (callTypeIcon(entry.type) ?: iconFor(carContext, contact))?.let { row.setImage(it) }

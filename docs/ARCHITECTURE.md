@@ -137,6 +137,8 @@ Files in the app's private storage: `last-crash.txt` (last uncaught exception) a
 
 The car app is a templated app (`androidx.car.app`), category `CALLING`. The host binds `KesherCarAppService`, which creates `KesherCarSession`, which returns `CarMainScreen`.
 
+- The car app's strings, plurals and dates follow the language chosen in the app, not the phone's locale: the host hands the app its own context, so the choice is applied in `KesherCarScreen` through `withLanguage`.
+- Placing a call from the car needs `CALL_PHONE`. Without it the app shows a notice on the car screen with a way back, instead of falling back to `ACTION_DIAL`, which would open a dialer on the phone's screen where a driver cannot see it. The phone's "direct call" setting is deliberately not consulted here: in the car, a call is always placed directly.
 - `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, recents, contacts, keypad.
 - `CarData` loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
 - Favorites tab: a grid of people, and nothing but people. The label filter and "show all" are icon actions on the strip, because the host allows zero actions with a custom title; the active filter shows in the template title.

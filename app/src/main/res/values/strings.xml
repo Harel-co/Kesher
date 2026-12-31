@@ -215,4 +215,6 @@
     <string name="car_search_hint">חיפוש לפי שם או מספר</string>
     <string name="car_search_empty">לא נמצאו אנשי קשר</string>
     <string name="contact_delete_confirm_body">%1$s יימחק מהאנשי קשר במכשיר ובחשבון שאליו הוא מסונכרן. אי אפשר לבטל.</string>
+    <string name="car_cannot_call_title">אי אפשר להתקשר מהרכב</string>
+    <string name="car_cannot_call_body">האפליקציה לא קיבלה הרשאת שיחות. אפשר לאשר אותה בטלפון, בהגדרות של קשר.</string>
 </resources>
