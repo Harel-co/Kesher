@@ -62,17 +62,79 @@ class PrefsStore(context: Context) {
     }
 
     /** Everything the app owns, for export. */
-    fun snapshot(): KesherBackup = KesherBackup(
-        favorites = _favoriteIds.value,
-        labels = _labels.value,
-        labelOrder = _labelOrder.value,
-    )
+    fun snapshot(contacts: List<Contact> = emptyList()): KesherBackup {
+        val byId = contacts.associateBy { it.id }
+        val favoriteRefs = _favoriteIds.value.mapNotNull { id ->
+            byId[id]?.let { contact ->
+                KesherBackup.FavoriteRef(
+                    id = id,
+                    lookupKey = contact.lookupKey,
+                    numbers = contact.normalizedNumbers,
+                )
+            }
+        }
+        val labelRefs = _labels.value.mapNotNull { (id, labels) ->
+            byId[id]?.let { contact ->
+                KesherBackup.LabelRef(
+                    lookupKey = contact.lookupKey,
+                    numbers = contact.normalizedNumbers,
+                    labels = labels,
+                )
+            }
+        }
+        return KesherBackup(
+            favorites = _favoriteIds.value,
+            labels = _labels.value,
+            labelOrder = _labelOrder.value,
+            favoriteRefs = favoriteRefs,
+            labelRefs = labelRefs,
+        )
+    }
 
-    /** Replaces favorites, labels and chip order with a restored backup. */
-    fun restore(backup: KesherBackup) {
-        setFavorites(backup.favorites)
-        _labels.value = backup.labels
-        persistLabels(backup.labels)
+    /**
+     * Replaces favorites, labels and chip order with a restored backup.
+     *
+     * A file written by this version describes each person by lookup key and number, so the
+     * arrangement lands on the right people even when the ids on this phone are different. An
+     * older file only has ids: it is used as it is, which is right on the same phone and a
+     * guess on a new one.
+     */
+    fun restore(backup: KesherBackup, contacts: List<Contact> = emptyList()) {
+        val byId = contacts.associateBy { it.id }
+        val byLookup = contacts.associateBy { it.lookupKey }
+        val byNumber = HashMap<String, Long>()
+        for (contact in contacts) {
+            for (number in contact.normalizedNumbers) {
+                if (number.isNotBlank()) byNumber.putIfAbsent(number, contact.id)
+            }
+        }
+
+        fun resolve(lookupKey: String?, numbers: List<String>, fallbackId: Long): Long? {
+            lookupKey?.let { key -> byLookup[key]?.let { return it.id } }
+            for (number in numbers) {
+                byNumber[com.harelco.kesher.util.TextUtils.normalizeNumber(number)]?.let { return it }
+            }
+            return fallbackId.takeIf { it in byId } ?: fallbackId.takeIf { contacts.isEmpty() }
+        }
+
+        val resolvedFavorites = if (backup.favoriteRefs.isNotEmpty()) {
+            backup.favoriteRefs.mapNotNull { ref ->
+                resolve(ref.lookupKey, ref.numbers, ref.id)
+            }.distinct()
+        } else {
+            backup.favorites
+        }
+        setFavorites(resolvedFavorites)
+
+        val resolvedLabels: Map<Long, Set<String>> = if (backup.labelRefs.isNotEmpty()) {
+            backup.labelRefs.mapNotNull { ref ->
+                resolve(ref.lookupKey, ref.numbers, -1L)?.let { it to ref.labels }
+            }.toMap()
+        } else {
+            backup.labels
+        }
+        _labels.value = resolvedLabels
+        persistLabels(resolvedLabels)
         setLabelOrder(backup.labelOrder.ifEmpty { DEFAULT_LABELS })
     }
 

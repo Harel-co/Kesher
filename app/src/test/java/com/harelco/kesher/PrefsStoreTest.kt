@@ -2,7 +2,11 @@ package com.harelco.kesher
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.harelco.kesher.data.Contact
+import com.harelco.kesher.data.KesherBackup
+import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.data.PrefsStore
+import com.harelco.kesher.util.TextUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -58,5 +62,56 @@ class PrefsStoreTest {
         val prefs = store()
         assertNull(prefs.defaultFilterPhone.value)
         assertNull(prefs.defaultFilterCar.value)
+    }
+
+    private fun contact(id: Long, key: String, name: String, number: String) = Contact(
+        id = id, lookupKey = key, name = name, photoUri = null, starred = false,
+        numbers = listOf(PhoneNumber(number, TextUtils.normalizeNumber(number), "נייד")),
+    )
+
+    @Test
+    fun aBackupFindsTheSamePeopleOnAPhoneWithDifferentIds() {
+        val prefs = store()
+        val dana = contact(1, "key-dana", "דנה כהן", "0521234567")
+        prefs.setFavorites(listOf(1))
+        prefs.setLabelsFor(1, setOf("עבודה"))
+        val json = prefs.snapshot(listOf(dana)).toJson()
+
+        // A different phone: same people, different ids, same lookup keys.
+        val otherPhone = listOf(
+            contact(41, "key-other", "מישהו אחר", "0500000000"),
+            contact(77, "key-dana", "דנה כהן", "0521234567"),
+        )
+        val restored = store()
+        restored.restore(KesherBackup.fromJson(json)!!, otherPhone)
+        assertEquals(listOf(77L), restored.favoriteIds.value)
+        assertEquals(setOf("עבודה"), restored.labels.value[77L])
+    }
+
+    @Test
+    fun aBackupWithoutLookupKeysStillFindsThePersonByNumber() {
+        val prefs = store()
+        prefs.setFavorites(listOf(1))
+        val json = prefs.snapshot(emptyList()).toJson()  // ids only, like a version 1 file
+        val otherPhone = listOf(contact(77, "key-dana", "דנה כהן", "0521234567"))
+
+        val byNumber = KesherBackup.fromJson(json)!!.let { backup ->
+            backup.copy(
+                favoriteRefs = listOf(KesherBackup.FavoriteRef(1, null, listOf("0521234567"))),
+            )
+        }
+        val restored = store()
+        restored.restore(byNumber, otherPhone)
+        assertEquals(listOf(77L), restored.favoriteIds.value)
+    }
+
+    @Test
+    fun aVersionOneFileStillRestoresById() {
+        val prefs = store()
+        prefs.setFavorites(listOf(1, 2))
+        val json = prefs.snapshot(emptyList()).toJson()
+        val restored = store()
+        restored.restore(KesherBackup.fromJson(json)!!, emptyList())
+        assertEquals(listOf(1L, 2L), restored.favoriteIds.value)
     }
 }

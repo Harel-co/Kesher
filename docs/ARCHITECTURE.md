@@ -94,14 +94,21 @@ data class CallEntry(
 
 Files in the app's private storage: `last-crash.txt` (last uncaught exception) and `car-log.txt` (capped at 64 KB).
 
-**Backup format** (`data/Backup.kt`), the only thing the app exports:
+**Backup format** (`data/Backup.kt`), the only thing the app exports. Version 2 describes each
+person by what actually identifies them, not only by the device's own id:
 
 ```json
-{ "app": "kesher", "version": 1,
+{ "app": "kesher", "version": 2,
   "favorites": [12, 88],
+  "favoriteRefs": [ { "id": 12, "lookupKey": "abc", "numbers": ["0521234567"] } ],
+  "labelRefs":    [ { "lookupKey": "abc", "numbers": ["0521234567"], "labels": ["עבודה"] } ],
   "labelOrder": ["עבודה", "אישי"],
   "labels": { "12": ["עבודה"] } }
 ```
+
+On restore each entry is resolved by lookup key first, then by normalized number, then by id.
+That is what makes a backup survive a new phone or a re-synced account, where the ids are
+different. A version 1 file (ids only) still restores, which is right on the same phone.
 
 `fromJson` returns `null` for anything that is not a Kesher backup: a file has to carry the `kesher` marker, at least one real section, and a version this build knows. Importing the wrong file cannot wipe the arrangement, and a file carrying only the marker is rejected rather than restored as empty.
 
@@ -220,7 +227,7 @@ believed. If a claim here cannot be checked against the code in a minute, it is 
 
 ## Known limitations
 
-- Favorites, labels and chip order are keyed by contact id. Contact ids are stable on one device and across syncs of the same account, but a restore onto a different phone or a different account can point at the wrong contact. A future version should key by `lookupKey` or normalized number; until then a restore is a same-phone operation.
+- At runtime favorites, labels and chip order are keyed by contact id, which is stable on one device and across syncs of the same account. A backup no longer depends on that: it carries lookup keys and numbers, so a restore onto another phone lands on the right people. A version 1 backup, which only had ids, is still a same-phone operation.
 - Deleting a contact asks for `WRITE_CONTACTS` at the moment of the delete, not at startup, and goes through the aggregate contact so the provider and each sync adapter do their own part.
 - Call log rows are joined to contacts by normalized number and then by the last seven digits, so two contacts whose numbers share a seven-digit tail can be confused in Recents.
 - Contact type labels (`נייד`, `בית`, `עבודה`) are hardcoded Hebrew in `ContactRepository`, so they stay Hebrew in the English interface. They should move to resources.
