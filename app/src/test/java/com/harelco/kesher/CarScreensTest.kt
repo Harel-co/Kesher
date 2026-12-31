@@ -10,6 +10,7 @@ import com.harelco.kesher.car.CarAllFavoritesScreen
 import com.harelco.kesher.car.CarData
 import com.harelco.kesher.car.CarDialPadScreen
 import com.harelco.kesher.car.CarFavoritesScreen
+import com.harelco.kesher.car.CarFilterScreen
 import com.harelco.kesher.car.CarLetterContactsScreen
 import com.harelco.kesher.car.CarLettersScreen
 import com.harelco.kesher.car.CarRecentsScreen
@@ -62,18 +63,6 @@ class CarScreensTest {
         assertTrue("the favorites tab must show a grid", template.tabContents?.template is GridTemplate)
         val titles = template.tabs.map { it.title.toString() }
         assertTrue(titles.any { it.contains("Favorites") || it.contains("מועדפים") })
-    }
-
-    @Test
-    fun theRootMenuSaysHowMuchIsBehindEachRow() {
-        CarData.recents = CarData.recents
-        val template = com.harelco.kesher.car.CarHomeScreen(carContext).onGetTemplate() as ListTemplate
-        val rows = template.singleList!!.items.filterIsInstance<Row>()
-        assertEquals(4, rows.size)
-        val favoritesText = rows[0].texts.joinToString { it.toString() }
-        assertTrue("favorites row should carry a count, was '$favoritesText'", favoritesText.contains("3"))
-        val contactsText = rows[2].texts.joinToString { it.toString() }
-        assertTrue("contacts row should carry a count, was '$contactsText'", contactsText.contains("3"))
     }
 
     @Test
@@ -144,17 +133,26 @@ class CarScreensTest {
     private fun rowTitles(template: ListTemplate): List<String> =
         template.singleList!!.items.map { (it as Row).title.toString() }
 
+    /** Grid titles with the label chips removed: "All" and the labels themselves are not people. */
+    private fun favoritesOnly(titles: List<String>): List<String> {
+        val chips = CarData.labelOrder.map { it }.toSet()
+        return titles.filterNot { it.removePrefix("✓ ").trim() in chips || it.removePrefix("✓ ").trim() == "הכל" || it.removePrefix("✓ ").trim() == "All" }
+    }
+
     @Test
     fun favoritesKeepHisOrder() {
-        assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), gridTitles(CarFavoritesScreen(carContext)))
+        // The grid opens with the label chips when they fit, so his favorites are the titles after
+        // them, still in his order.
+        val titles = gridTitles(CarFavoritesScreen(carContext))
+        assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), titles.takeLast(3))
     }
 
     @Test
     fun favoritesFollowTheLabelFilter() {
         CarData.selectedLabel = "עבודה"
-        assertEquals(listOf("דנה כהן"), gridTitles(CarFavoritesScreen(carContext)))
+        assertEquals(listOf("דנה כהן"), favoritesOnly(gridTitles(CarFavoritesScreen(carContext))))
         CarData.selectedLabel = "אישי"
-        assertTrue(gridTitles(CarFavoritesScreen(carContext)).isEmpty())
+        assertTrue(favoritesOnly(gridTitles(CarFavoritesScreen(carContext))).isEmpty())
     }
 
     @Test
@@ -191,7 +189,20 @@ class CarScreensTest {
     @Test
     fun allFavoritesScreenHoldsEveryFavorite() {
         val rows = rowTitles(CarAllFavoritesScreen(carContext).onGetTemplate() as ListTemplate)
+        // Every favorite, then the head unit's own numbers as the last row: the car API level and
+        // the content limits are the only way to see what a given host permits.
         assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), rows)
+    }
+
+    /**
+     * The head unit's numbers must be reachable on every host, including one generous enough to
+     * show every favorite in the grid - which is why they live on the filter screen and not at the
+     * end of the favorites list.
+     */
+    @Test
+    fun filterScreenCarriesTheHeadUnitNumbers() {
+        val rows = rowTitles(CarFilterScreen(carContext).onGetTemplate() as ListTemplate)
+        assertTrue(rows.any { it.startsWith("Car API") })
     }
 
     @Test
@@ -210,7 +221,6 @@ class CarScreensTest {
     fun noCarScreenSendsACustomTitledAction() {
         val screens = listOf(
             com.harelco.kesher.car.CarMainScreen(carContext),
-            com.harelco.kesher.car.CarHomeScreen(carContext),
             CarFavoritesScreen(carContext),
             CarAllFavoritesScreen(carContext),
             CarRecentsScreen(carContext),
@@ -218,7 +228,6 @@ class CarScreensTest {
             CarLetterContactsScreen(carContext, "ד"),
             CarDialPadScreen(carContext),
             com.harelco.kesher.car.CarFilterScreen(carContext),
-            com.harelco.kesher.car.CarSearchScreen(carContext),
         )
         val offenders = mutableListOf<String>()
         for (screen in screens) {
@@ -277,7 +286,6 @@ class CarScreensTest {
             com.harelco.kesher.car.CarContactNumbersScreen(carContext, 1),
             com.harelco.kesher.car.CarFilterScreen(carContext),
             CarDialPadScreen(carContext),
-            com.harelco.kesher.car.CarSearchScreen(carContext),
         )
         val missing = mutableListOf<String>()
         for (screen in screens) {

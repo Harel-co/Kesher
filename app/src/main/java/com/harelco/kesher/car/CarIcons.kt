@@ -27,6 +27,39 @@ object CarIcons {
         return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
     }
 
+    /**
+     * The same avatar, cropped to a circle.
+     *
+     * A car list row's image slot is square: the host will not round it, so a photo comes out as a
+     * square block next to names that are circular everywhere else in the app. Drawing the circle
+     * into the bitmap ourselves is the only way to get it.
+     */
+    fun circularAvatar(context: Context, name: String, initials: String, photoUri: String?, sizePx: Int = SIZE_PX): CarIcon {
+        val key = "circle|$photoUri|$name|$initials|$sizePx"
+        val cached = cache.get(key)
+        if (cached != null) return CarIcon.Builder(IconCompat.createWithBitmap(cached)).build()
+        val src = photoUri?.let { ContactPhotos.loadBitmap(context, it, sizePx) }
+            ?: initialsBitmap(name, initials)
+        val side = minOf(src.width, src.height)
+        val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
+        val path = android.graphics.Path().apply {
+            addCircle(side / 2f, side / 2f, side / 2f, android.graphics.Path.Direction.CW)
+        }
+        canvas.clipPath(path)
+        val left = (src.width - side) / 2
+        val top = (src.height - side) / 2
+        canvas.drawBitmap(
+            src,
+            android.graphics.Rect(left, top, left + side, top + side),
+            android.graphics.Rect(0, 0, side, side),
+            paint,
+        )
+        cache.put(key, out)
+        return CarIcon.Builder(IconCompat.createWithBitmap(out)).build()
+    }
+
     /** A vector drawable rendered to a bitmap, which every host can display. */
     fun fromDrawable(context: Context, resId: Int, sizePx: Int = 96): CarIcon {
         val key = "drawable|$resId|$sizePx"

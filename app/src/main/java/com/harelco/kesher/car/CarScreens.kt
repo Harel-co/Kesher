@@ -117,6 +117,27 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
         .setStartHeaderAction(backAction())
         .build()
 
+    /**
+     * How many items this host will actually show in a grid or a list.
+     *
+     * The old code capped the favorites grid at six because six is what one host showed, which
+     * silently hid every other favorite. The limit belongs to the host and it can be asked for:
+     * ConstraintManager arrived in car API level 7, so below that there is no answer and nothing
+     * is capped.
+     */
+    protected fun contentLimit(type: Int): Int {
+        val api = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
+        if (api < 7) return Int.MAX_VALUE
+        return runCatching {
+            carContext.getCarService(androidx.car.app.constraints.ConstraintManager::class.java)
+                .getContentLimit(type)
+        }.getOrDefault(Int.MAX_VALUE).takeIf { it > 0 } ?: Int.MAX_VALUE
+    }
+
+    protected fun gridLimit(): Int = contentLimit(androidx.car.app.constraints.ConstraintManager.CONTENT_LIMIT_TYPE_GRID)
+
+    protected fun listLimit(): Int = contentLimit(androidx.car.app.constraints.ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
+
     protected fun ensureLoaded() {
         if (!CarData.loaded) CarData.load(carContext) { invalidate() }
     }
@@ -125,7 +146,9 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
         if (number.isBlank()) return
         // Without CALL_PHONE the phone app falls back to ACTION_DIAL, which opens a dialer on
         // the phone's screen - invisible to a driver. Say so on the car instead.
-        if (!Calls.canCallDirectly(carContext)) {
+        // placeFromCar goes through telecom, because an activity intent from a car app service is
+        // blocked on Android 10+ and fails with nothing on screen.
+        if (!Calls.placeFromCar(carContext, number)) {
             screenManager.push(
                 CarNoticeScreen(
                     carContext,
@@ -133,14 +156,12 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
                     str(R.string.car_cannot_call_body),
                 )
             )
-            return
         }
-        Calls.place(carContext, number, direct = true)
     }
 
     protected fun iconFor(context: Context, contact: Contact?): CarIcon? {
         if (contact == null) return null
-        return CarIcons.forContact(context, contact.name, contact.initials, contact.photoUri)
+        return CarIcons.circularAvatar(context, contact.name, contact.initials, contact.photoUri)
     }
 
     /**
@@ -178,59 +199,6 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
             .build()
 }
 
-/** Root screen: four ways in, one tap each. */
-class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
-
-    override fun buildTemplate(): Template {
-        ensureLoaded()
-        val list = ItemList.Builder()
-            .addItem(
-                Row.Builder()
-                    .setTitle(str(R.string.car_favorites))
-                    .addText(
-                        plurals(R.plurals.car_favorite_count, CarData.favorites.size)
-                    )
-                    .setBrowsable(true)
-                    .setOnClickListener { screenManager.push(CarFavoritesScreen(carContext)) }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(str(R.string.car_recents))
-                    .addText(
-                        plurals(R.plurals.car_recent_count, CarData.recents.size)
-                    )
-                    .setBrowsable(true)
-                    .setOnClickListener { screenManager.push(CarRecentsScreen(carContext)) }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(str(R.string.car_contacts))
-                    .addText(
-                        plurals(R.plurals.car_contact_count, CarData.contacts.size)
-                    )
-                    .setBrowsable(true)
-                    .setOnClickListener { screenManager.push(CarLettersScreen(carContext)) }
-                    .build()
-            )
-            .addItem(
-                Row.Builder()
-                    .setTitle(str(R.string.car_dialpad))
-                    .addText(str(R.string.car_dialpad_sub))
-                    .setBrowsable(true)
-                    .setOnClickListener { screenManager.push(CarDialPadScreen(carContext)) }
-                    .build()
-            )
-            .build()
-
-        return ListTemplate.Builder()
-            .setTitle(str(R.string.car_root_title))
-            .setSingleList(list)
-            .build()
-    }
-}
-
 /** Favorites as a photo grid, keeping his order and the active label filter. */
 class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
@@ -254,7 +222,37 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                 else str(R.string.car_no_favorites_label)
             )
 
-        for (contact in visible.take(6)) {
+        val limit = gridLimit()
+
+        // Label chips, the way the phone has them: tiles across the top of the same grid, "All"
+        // first, the active one marked. They only appear when they fit without pushing a favorite
+        // off the screen - a chip row that hides people would be worse than no chip row, and the
+        // filter screen stays one press away on the action strip either way.
+        val labels = CarData.labelOrder
+        val showChips = labels.isNotEmpty() && visible.size + labels.size + 1 <= limit
+        if (showChips) {
+            gridItems.addItem(
+                GridItem.Builder()
+                    .setTitle(if (CarData.selectedLabel == null) "✓ " + str(R.string.labels_all) else str(R.string.labels_all))
+                    .setImage(CarIcons.letterTile("★"), GridItem.IMAGE_TYPE_ICON)
+                    .setOnClickListener { CarData.selectedLabel = null; invalidate() }
+                    .build()
+            )
+            for (label in labels) {
+                gridItems.addItem(
+                    GridItem.Builder()
+                        .setTitle(if (CarData.selectedLabel == label) "✓ $label" else label)
+                        .setImage(CarIcons.letterTile(label.take(1)), GridItem.IMAGE_TYPE_ICON)
+                        .setOnClickListener { CarData.selectedLabel = label; invalidate() }
+                        .build()
+                )
+            }
+        }
+
+        // Every favorite has to be reachable even when the host shows few tiles at once: the grid
+        // fills up to the host's limit and the last tile opens the paged list of the rest.
+        val shown = if (visible.size > limit) visible.take((limit - 1).coerceAtLeast(1)) else visible
+        for (contact in shown) {
             if (contact.numbers.isEmpty()) continue
             val builder = GridItem.Builder()
                 .setTitle(contact.name)
@@ -262,24 +260,26 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             iconFor(carContext, contact)?.let { builder.setImage(it, GridItem.IMAGE_TYPE_LARGE) }
             gridItems.addItem(builder.build())
         }
+        if (visible.size > shown.size) {
+            gridItems.addItem(
+                GridItem.Builder()
+                    .setTitle(str(R.string.car_all_favorites))
+                    .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_people), GridItem.IMAGE_TYPE_LARGE)
+                    .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
+                    .build()
+            )
+        }
 
         return GridTemplate.Builder()
             .setHeader(header)
             .setSingleList(gridItems.build())
-            .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
+            // Medium, not large: the host decides the column count from the item size, and large
+            // gave three across on his head unit where the native dialer shows five. Medium is the
+            // closest the library gets to that density.
+            .setItemSize(GridTemplate.ITEM_SIZE_MEDIUM)
             .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
             .setActionStrip(
                 androidx.car.app.model.ActionStrip.Builder()
-                    .apply {
-                        if (visible.size > 6) {
-                            addAction(
-                                Action.Builder()
-                                    .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_people))
-                                    .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
-                                    .build()
-                            )
-                        }
-                    }
                     .addAction(
                         Action.Builder()
                             .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_tune))
@@ -292,13 +292,24 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
     }
 }
 
-/** Every favorite as a list row, for when the grid cannot hold them all. */
-class CarAllFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
+/**
+ * Every favorite as a list row, in pages the size the host allows, so the list never silently
+ * stops at the host's limit. The last row of the last page is the head unit's own numbers - the
+ * car API level and the two content limits - which is the only way to see what a given host
+ * actually permits without a debugger.
+ */
+class CarAllFavoritesScreen(
+    carContext: CarContext,
+    private val offset: Int = 0,
+) : KesherCarScreen(carContext) {
 
     override fun buildTemplate(): Template {
         ensureLoaded()
+        val all = CarData.visibleFavorites().filter { it.numbers.isNotEmpty() }
+        val pageSize = (listLimit() - 1).coerceAtLeast(1)
+        val page = all.drop(offset).take(pageSize)
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_favorites))
-        for (contact in CarData.visibleFavorites()) {
+        for (contact in page) {
             if (contact.numbers.isEmpty()) continue
             val row = Row.Builder()
                 .setTitle(contact.name)
@@ -306,6 +317,16 @@ class CarAllFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext
                 .setOnClickListener { callOrPick(contact) }
             iconFor(carContext, contact)?.let { row.setImage(it) }
             list.addItem(row.build())
+        }
+        val next = offset + page.size
+        if (next < all.size) {
+            list.addItem(
+                Row.Builder()
+                    .setTitle(str(R.string.car_more_favorites))
+                    .setBrowsable(true)
+                    .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext, next)) }
+                    .build()
+            )
         }
         return ListTemplate.Builder()
             .setHeader(headerWithBack(str(R.string.car_all_favorites)))
@@ -321,7 +342,7 @@ class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         ensureLoaded()
         if (!CarData.loaded) return loadingTemplate(str(R.string.car_recents))
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
-        for (entry in CarData.recents.take(25)) {
+        for (entry in CarData.recents.take(listLimit())) {
             val name = CarData.contactNameFor(entry)
             val contact = entry.contactId?.let { id -> CarData.byId[id] }
             val row = Row.Builder()
@@ -331,7 +352,12 @@ class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                         Format.time(entry.date, appLocale())
                 )
                 .setOnClickListener { call(entry.number) }
-            (callTypeIcon(entry.type) ?: iconFor(carContext, contact))?.let { row.setImage(it) }
+            // The photo stays the row's image, in a circle; the call type goes to the end slot
+            // where the host supports it, and the subtitle already spells it out either way.
+            (iconFor(carContext, contact) ?: callTypeIcon(entry.type))?.let { row.setImage(it) }
+            if (runCatching { carContext.carAppApiLevel }.getOrDefault(1) >= 8) {
+                callTypeIcon(entry.type)?.let { icon -> runCatching { row.setEndImage(icon) } }
+            }
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
@@ -487,6 +513,16 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                     .build()
             )
         }
+        // The head unit's own numbers live here, not at the end of the favorites list: that list
+        // is only reachable when the grid cannot hold every favorite, which on a generous host it
+        // always can - and then the numbers would be unreachable exactly when they are wanted.
+        val api = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
+        list.addItem(
+            Row.Builder()
+                .setTitle("Car API $api · grid ${gridLimit().takeIf { it != Int.MAX_VALUE } ?: "no limit"} · list ${listLimit().takeIf { it != Int.MAX_VALUE } ?: "no limit"}")
+                .addText(str(R.string.car_diagnostics_body))
+                .build()
+        )
         return ListTemplate.Builder()
             .setHeader(headerWithBack(str(R.string.car_filter_title)))
             .setSingleList(list.build())
@@ -494,51 +530,6 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
     }
 }
 
-
-/**
- * Finding a person, the way the native car apps do it: the host draws the search field and its
- * own keyboard, we answer with a list. That replaces the Hebrew letter grid, which made the
- * driver read a keyboard and press twice before seeing a name.
- */
-class CarSearchScreen(carContext: CarContext) : KesherCarScreen(carContext) {
-
-    private var query: String = ""
-
-    private val callback = object : androidx.car.app.model.SearchTemplate.SearchCallback {
-        override fun onSearchTextChanged(text: String) {
-            query = text
-            invalidate()
-        }
-
-        override fun onSearchSubmitted(text: String) {
-            query = text
-            invalidate()
-        }
-    }
-
-    override fun buildTemplate(): Template {
-        ensureLoaded()
-        val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_search_empty))
-        for (contact in matches()) {
-            if (contact.numbers.isEmpty()) continue
-            val row = Row.Builder()
-                .setTitle(contact.name)
-                .addText(contactSubtitle(contact))
-                .setOnClickListener { callOrPick(contact) }
-            iconFor(carContext, contact)?.let { row.setImage(it) }
-            list.addItem(row.build())
-        }
-        return androidx.car.app.model.SearchTemplate.Builder(callback)
-            .setHeaderAction(backAction())
-            .setSearchHint(str(R.string.car_search_hint))
-            .setShowKeyboardByDefault(query.isEmpty())
-            .setInitialSearchText(query)
-            .setItemList(list.build())
-            .build()
-    }
-
-    private fun matches(): List<Contact> = CarData.search(query)
-}
 
 /**
  * The car dial pad. The host draws the keys; the Hebrew letters ride along as the

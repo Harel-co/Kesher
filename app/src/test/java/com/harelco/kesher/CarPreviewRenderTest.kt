@@ -22,7 +22,6 @@ import com.harelco.kesher.car.CarLetterContactsScreen
 import com.harelco.kesher.car.CarLettersScreen
 import com.harelco.kesher.car.CarMainScreen
 import com.harelco.kesher.car.CarRecentsScreen
-import com.harelco.kesher.car.CarSearchScreen
 import com.harelco.kesher.data.CallEntry
 import com.harelco.kesher.data.Contact
 import com.harelco.kesher.data.PhoneNumber
@@ -109,7 +108,6 @@ class CarPreviewRenderTest {
             "05-letters" to CarLettersScreen(carContext).onGetTemplate(),
             "06-letter-contacts" to CarLetterContactsScreen(carContext, "ד").onGetTemplate(),
             "07-filter" to CarFilterScreen(carContext).onGetTemplate(),
-            "08-search" to CarSearchScreen(carContext).onGetTemplate(),
         )
         for ((name, template) in screens) render(template, name)
         println("car previews written to ${outDir.absolutePath}")

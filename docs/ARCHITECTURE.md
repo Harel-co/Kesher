@@ -159,10 +159,43 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 - `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, recents, contacts, keypad.
 - `CarData` loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
 - Favorites tab: a grid of people, and nothing but people. The label filter and "show all" are icon actions on the strip, because the host allows zero actions with a custom title; the active filter shows in the template title.
+- **Calling from the car** goes through `Calls.placeFromCar`, which uses `TelecomManager.placeCall`
+  and not an activity intent. A car app is a background service, and a background app cannot start
+  an activity on Android 10+, so `ACTION_CALL` from here is blocked without an error - the button
+  just does nothing. Telecom needs `CALL_PHONE`; without it, or if telecom refuses, the car pushes
+  a notice screen instead of pretending the call happened.
 - Contacts tab: one alphabetical list with a search row at the top. Tapping a person calls them; a person with several numbers opens the number picker.
 - Recents tab: the call log, newest first, with the missed or blocked icon where that is the point of the row.
 - Keypad tab: the host's keypad template with Hebrew letters as secondary key text. The typed number survives redraws and clears once the call is placed.
-- Search: `CarSearchScreen` uses the library's `SearchTemplate`, so the host draws the field and the keyboard. Matching is `CarData.search` over the pre-folded index: every token of the query must appear in the name, or the digits must appear in a number.
+- Search: the first row of Contacts opens `CarLetterGridScreen`, the letter keys, not the host's
+  `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
+  unusable exactly when it is needed; letters are buttons and stay usable, and they cover Hebrew as
+  well as Latin. The `SearchTemplate` screen that used to serve search is gone: nothing routed to
+  it once the letter grid took over, and dead screens are worse than missing ones because they look
+  like working features. `CarData.search` stays, because the letter screens use its matching.
+- Label chips sit across the top of the favorites grid: "All" first, then his labels in his order,
+  the active one ticked. They are tiles, not titled actions, because his host rejects those. They
+  only appear when they fit without pushing a favorite off the first screen; the filter screen
+  stays on the action strip as the route that always works.
+- Every favorite stays reachable: the grid fills to the host's limit and its last tile opens the
+  paged list of the rest, and that list pages with a "more favorites" row, so nothing is ever
+  silently dropped. The diagnostics row - the car API level and the grid and list limits - sits on the filter screen,
+  which is one press from favorites on every host; it used to sit at the end of the favorites list,
+  where a host generous enough to show every favorite made it unreachable.
+- Avatars are cropped to a circle in `CarIcons.circularAvatar` before they reach the host, because a
+  list row's image slot is square and will not round itself. Recents puts the call type in the end
+  image where the host supports it (car API 8+); the subtitle spells it out either way.
+- The favorites grid uses `ITEM_SIZE_MEDIUM`, because the host derives the column count from the
+  item size and large gave three across where the native dialer shows five. The preview renderer
+  in this repo does not model item size, so the column count can only be checked on a head unit.
+- How many items a screen may show is the host's number, not ours: `contentLimit()` asks
+  `ConstraintManager` for the grid and list limits (car API level 7 and up, uncapped below that).
+  The favorites grid and the contacts list use it instead of the fixed six and twenty-five they
+  used to truncate to.
+- Search: the letter grid and the letter screens, matched through `CarData.search` over the
+  pre-folded index - every token of the query must appear in the name, or the digits must appear in
+  a number. The host's own `SearchTemplate` was removed: it allows voice only while the car moves,
+  which is the one moment search is wanted.
 - Every pushed screen carries an explicit BACK header action, and the error screen offers one only when there is a stack to pop.
 
 **Two things that will bite you in the car path:**
