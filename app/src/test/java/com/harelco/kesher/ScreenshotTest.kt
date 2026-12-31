@@ -225,6 +225,20 @@ class ScreenshotTest {
     }
 
     @Test
+    fun contactsFastScroll() {
+        paparazzi.snapshot(name = "contactsFastScroll") {
+            Hebrew {
+                ContactsScreen(
+                    contacts = contacts,
+                    onOpenContact = {},
+                    onCall = {},
+                    previewDragLetter = "\u05d3",
+                )
+            }
+        }
+    }
+
+    @Test
     fun contactsSelecting() {
         paparazzi.snapshot(name = "contactsSelecting") {
             Hebrew {

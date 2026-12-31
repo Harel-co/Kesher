@@ -44,6 +44,17 @@ import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.util.TextUtils
 import com.harelco.kesher.util.ltrIsolated
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.harelco.kesher.R
 
@@ -64,6 +75,9 @@ fun ContactsScreen(
     selectedIds: Set<Long> = emptySet(),
     onToggleSelect: (Long) -> Unit = {},
     onStartSelect: (Long) -> Unit = {},
+    // Only the screenshot test passes this: a fast-scroll drag cannot be performed on a
+    // rendered frame, so the test seeds the state the drag would have produced.
+    previewDragLetter: String? = null,
 ) {
     if (contacts.isEmpty()) {
         EmptyState(
@@ -95,47 +109,114 @@ fun ContactsScreen(
         derivedStateOf { letterForRow.getOrNull(listState.firstVisibleItemIndex) }
     }
 
-    Row(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxHeight()) {
-            itemsIndexed(rows) { _, row ->
-                when (row) {
-                    is ContactRow.Letter -> LetterHeader(row.letter)
-                    is ContactRow.Person -> ContactRowView(
-                        contact = row.contact,
-                        selected = row.contact.id in selectedIds,
-                        selecting = selectedIds.isNotEmpty(),
-                        onClick = {
-                            if (selectedIds.isEmpty()) onOpenContact(row.contact) else onToggleSelect(row.contact.id)
-                        },
-                        onLongClick = { onStartSelect(row.contact.id) },
+    // A Material fast scroller: the letter rail is both tappable and draggable, and while a drag
+    // is in progress the letter under the finger shows in a bubble beside it, the way Android's
+    // own contacts list does. Tapping a letter still jumps straight to that section.
+    val letters = letterIndex.keys.toList()
+    var railHeightPx by remember { mutableIntStateOf(0) }
+    var dragLetter by remember { mutableStateOf(previewDragLetter) }
+    var dragFraction by remember { mutableFloatStateOf(if (previewDragLetter != null) 0.45f else 0f) }
+    val density = LocalDensity.current
+
+    fun letterAt(y: Float, height: Int): String? {
+        if (letters.isEmpty() || height <= 0) return null
+        val slot = (y / height * letters.size).toInt().coerceIn(0, letters.size - 1)
+        return letters[slot]
+    }
+    fun jumpTo(letter: String?) {
+        val index = letter?.let { letterIndex[it] } ?: return
+        scope.launch { listState.scrollToItem(index) }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                itemsIndexed(rows) { _, row ->
+                    when (row) {
+                        is ContactRow.Letter -> LetterHeader(row.letter)
+                        is ContactRow.Person -> ContactRowView(
+                            contact = row.contact,
+                            selected = row.contact.id in selectedIds,
+                            selecting = selectedIds.isNotEmpty(),
+                            onClick = {
+                                if (selectedIds.isEmpty()) onOpenContact(row.contact) else onToggleSelect(row.contact.id)
+                            },
+                            onLongClick = { onStartSelect(row.contact.id) },
+                        )
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .width(28.dp)
+                    .fillMaxHeight()
+                    // The add-contact button sits at the bottom of this same edge, so the index
+                    // stops above it instead of running underneath it.
+                    .padding(top = 6.dp, bottom = 84.dp)
+                    .onSizeChanged { railHeightPx = it.height }
+                    .pointerInput(letters) {
+                        detectVerticalDragGestures(
+                            onDragStart = { offset ->
+                                dragFraction = if (railHeightPx > 0) offset.y / railHeightPx else 0f
+                                dragLetter = letterAt(offset.y, railHeightPx) ?: currentLetter
+                                jumpTo(dragLetter)
+                            },
+                            onDragEnd = { dragLetter = null },
+                            onDragCancel = { dragLetter = null },
+                        ) { change, _ ->
+                            change.consume()
+                            dragFraction = if (railHeightPx > 0) change.position.y / railHeightPx else 0f
+                            val letter = letterAt(change.position.y, railHeightPx)
+                            if (letter != dragLetter) {
+                                dragLetter = letter
+                                jumpTo(letter)
+                            }
+                        }
+                    },
+                verticalArrangement = Arrangement.SpaceEvenly,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                for ((letter, index) in letterIndex) {
+                    val active = letter == currentLetter
+                    Text(
+                        text = letter,
+                        fontSize = 10.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
+                            .clickable { scope.launch { listState.scrollToItem(index) } }
+                            .padding(horizontal = 4.dp),
                     )
                 }
             }
         }
-        Column(
-            modifier = Modifier
-                .width(28.dp)
-                .fillMaxHeight()
-                // The add-contact button sits at the bottom of this same edge, so the index
-                // stops above it instead of running underneath it.
-                .padding(top = 6.dp, bottom = 84.dp),
-            verticalArrangement = Arrangement.SpaceEvenly,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            for ((letter, index) in letterIndex) {
-                val active = letter == currentLetter
-                Text(
-                    text = letter,
-                    fontSize = 10.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .clickable { scope.launch { listState.scrollToItem(index) } }
-                        .padding(horizontal = 4.dp),
-                )
+
+        val shown = dragLetter
+        if (shown != null) {
+            val railHeightDp = with(density) { railHeightPx.toDp() }
+            val bubble = 64.dp
+            val maxTop = if (railHeightDp > bubble) railHeightDp - bubble else 0.dp
+            val raw = railHeightDp * dragFraction - bubble / 2
+            val top = if (raw < 0.dp) 0.dp else if (raw > maxTop) maxTop else raw
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shadowElevation = 4.dp,
+                modifier = Modifier
+                    // Start, not End: the rail itself sits on the Start edge, so the bubble
+                    // lands beside it in both Hebrew and English layouts.
+                    .align(Alignment.CenterStart)
+                    .padding(start = 44.dp)
+                    .offset(y = top - railHeightDp / 2 + 36.dp)
+                    .size(bubble),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(shown, fontSize = 26.sp, fontWeight = FontWeight.Medium)
+                }
             }
         }
     }
