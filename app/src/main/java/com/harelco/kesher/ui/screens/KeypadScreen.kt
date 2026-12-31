@@ -100,7 +100,7 @@ fun KeypadScreen(
             // Adding a contact from here too, at the top of the screen, as he asked.
             FloatingActionButton(
                 onClick = onAddContact,
-                modifier = Modifier.align(Alignment.CenterStart).size(44.dp),
+                modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.primary,
             ) {
@@ -134,7 +134,7 @@ fun KeypadScreen(
                         }
                         Icon(
                             painter = painterResource(id = R.drawable.ic_call),
-                            contentDescription = stringResource(R.string.tab_keypad),
+                            contentDescription = stringResource(R.string.keypad_call),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .clip(CircleShape)
@@ -187,23 +187,29 @@ fun KeypadScreen(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_call),
-                        contentDescription = stringResource(R.string.tab_keypad),
+                        contentDescription = stringResource(R.string.keypad_call),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(28.dp),
                     )
                 }
                 Spacer(Modifier.width(20.dp))
-                Box(modifier = Modifier.size(68.dp), contentAlignment = Alignment.Center) {
+                // The whole circle is the target, not just the glyph inside it: a backspace that
+                // needs a precise tap is a backspace people miss.
+                Box(
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .combinedClickable(
+                            onClick = { typed = typed.dropLast(1) },
+                            onLongClick = { typed = "" },
+                            onLongClickLabel = stringResource(R.string.a11y_long_press_clear),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_backspace),
-                        contentDescription = stringResource(R.string.labels_delete),
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .combinedClickable(
-                                onClick = { typed = typed.dropLast(1) },
-                                onLongClick = { typed = "" },
-                            )
-                            .padding(14.dp),
+                        contentDescription = stringResource(R.string.keypad_delete),
+                        modifier = Modifier.size(28.dp),
                     )
                 }
             }

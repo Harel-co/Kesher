@@ -191,4 +191,8 @@
     <string name="contact_delete_confirm_body">%1$s will be deleted from the contacts on this phone and in the account it syncs with. This cannot be undone.</string>
     <string name="car_cannot_call_title">Cannot call from the car</string>
     <string name="car_cannot_call_body">Kesher does not have permission to place calls. Grant it on the phone, in the Kesher settings screen.</string>
+    <string name="keypad_call">Call</string>
+    <string name="a11y_long_press_open">Long press opens the contact card</string>
+    <string name="a11y_long_press_select">Long press selects this contact</string>
+    <string name="a11y_long_press_clear">Long press clears the whole number</string>
 </resources>

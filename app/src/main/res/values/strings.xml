@@ -217,4 +217,8 @@
     <string name="contact_delete_confirm_body">%1$s יימחק מהאנשי קשר במכשיר ובחשבון שאליו הוא מסונכרן. אי אפשר לבטל.</string>
     <string name="car_cannot_call_title">אי אפשר להתקשר מהרכב</string>
     <string name="car_cannot_call_body">האפליקציה לא קיבלה הרשאת שיחות. אפשר לאשר אותה בטלפון, בהגדרות של קשר.</string>
+    <string name="keypad_call">חיוג</string>
+    <string name="a11y_long_press_open">לחיצה ארוכה פותחת את כרטיס איש הקשר</string>
+    <string name="a11y_long_press_select">לחיצה ארוכה בוחרת את איש הקשר</string>
+    <string name="a11y_long_press_clear">לחיצה ארוכה מוחקת את כל המספר</string>
 </resources>

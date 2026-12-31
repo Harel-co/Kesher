@@ -225,6 +225,15 @@ believed. If a claim here cannot be checked against the code in a minute, it is 
 - **New car screen:** push it from the current `Screen` and register the template in `CarScreens.kt`; add a render test in `CarScreensTest`.
 - **New screen on the phone:** add a file under `ui/screens`, wire it in `KesherRoot`, and add a Paparazzi render to `ScreenshotTest`.
 
+## Accessibility
+
+TalkBack is the reason several details look the way they do. Every icon button carries a
+content description that names its action, not its drawing (`keypad_call` says Call, not
+"keypad"); actions that only exist on a long press carry a long-press label, so the gesture is
+announced instead of hidden; and every tap target is at least 48dp even when the glyph inside is
+smaller. What is left is a first slice, not a finished pass: contrast, focus order on the
+favorites grid, and the car screens' announcements are unchecked.
+
 ## Known limitations
 
 - At runtime favorites, labels and chip order are keyed by contact id, which is stable on one device and across syncs of the same account. A backup no longer depends on that: it carries lookup keys and numbers, so a restore onto another phone lands on the right people. A version 1 backup, which only had ids, is still a same-phone operation.
