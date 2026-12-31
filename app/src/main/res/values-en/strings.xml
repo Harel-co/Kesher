@@ -219,4 +219,8 @@
     <string name="speed_dial_clear">Remove %1$s from this key</string>
     <string name="keypad_speed_dial_set">Long press sets a speed dial</string>
     <string name="keypad_speed_dial_call">Long press calls the speed dial</string>
+    <string name="stats_calls">%1$s calls</string>
+    <string name="stats_missed">%1$s missed</string>
+    <string name="stats_talk">%1$s min of talk</string>
+    <string name="stats_recent">Last 7 days</string>
 </resources>

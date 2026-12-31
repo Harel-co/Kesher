@@ -223,4 +223,8 @@
     <string name="speed_dial_clear">הסרת %1$s מהמקש</string>
     <string name="keypad_speed_dial_set">לחיצה ארוכה מגדירה חיוג מהיר</string>
     <string name="keypad_speed_dial_call">לחיצה ארוכה מחייגת לחיוג המהיר</string>
+    <string name="stats_calls">%1$s שיחות</string>
+    <string name="stats_missed">%1$s שלא נענו</string>
+    <string name="stats_talk">%1$s דקות שיחה</string>
+    <string name="stats_recent">7 הימים האחרונים</string>
 </resources>

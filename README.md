@@ -48,6 +48,7 @@ All screenshots are rendered from the app's own test harness with fabricated con
 
 **Recents**
 - Call log with quick filters: all, not answered, contacts only, unknown only.
+- A summary line for the last seven days: calls, unanswered, minutes of talk. Each contact card shows the same numbers for that person, all time.
 - Unknown numbers offer to be saved as a contact or looked up with Google.
 
 **Android Auto**
