@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -176,6 +177,16 @@ fun ContactsScreen(
                 verticalArrangement = Arrangement.SpaceEvenly,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // The Material thumb: a pill on the rail that widens while it is being dragged,
+                // so the rail reads as something to grab rather than a column of small letters.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(if (dragLetter != null) 10.dp else 6.dp)
+                        .height(if (dragLetter != null) 48.dp else 32.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = if (dragLetter != null) 0.9f else 0.45f)),
+                )
                 for ((letter, index) in letterIndex) {
                     val active = letter == currentLetter
                     Text(
@@ -197,7 +208,7 @@ fun ContactsScreen(
         val shown = dragLetter
         if (shown != null) {
             val railHeightDp = with(density) { railHeightPx.toDp() }
-            val bubble = 64.dp
+            val bubble = 56.dp
             val maxTop = if (railHeightDp > bubble) railHeightDp - bubble else 0.dp
             val raw = railHeightDp * dragFraction - bubble / 2
             val top = if (raw < 0.dp) 0.dp else if (raw > maxTop) maxTop else raw
@@ -207,10 +218,11 @@ fun ContactsScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shadowElevation = 4.dp,
                 modifier = Modifier
-                    // Start, not End: the rail itself sits on the Start edge, so the bubble
-                    // lands beside it in both Hebrew and English layouts.
-                    .align(Alignment.CenterStart)
-                    .padding(start = 44.dp)
+                    // The rail is the Row's last child, so it sits on the End edge (left in
+                    // Hebrew, right in English). The bubble follows the same edge, which puts it
+                    // beside the rail in both layouts instead of across the avatars.
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 30.dp)
                     .offset(y = top - railHeightDp / 2 + 36.dp)
                     .size(bubble),
             ) {
