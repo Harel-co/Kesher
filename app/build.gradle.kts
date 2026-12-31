@@ -15,8 +15,8 @@ android {
         applicationId = "com.harelco.kesher"
         minSdk = 28
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.0.2"
+        versionCode = 15
+        versionName = "1.0.3"
     }
 
     // Signing material never lives in the repository. It is read from keystore.properties,
