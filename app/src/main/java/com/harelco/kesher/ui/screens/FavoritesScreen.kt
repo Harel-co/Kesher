@@ -6,6 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -154,47 +155,53 @@ private fun FavoriteTile(
     onLongClick: () -> Unit,
 ) {
     val missedCallLabel = stringResource(R.string.a11y_missed_call_badge)
-    Column(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.large)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-                onLongClickLabel = stringResource(R.string.a11y_long_press_open),
-            )
-            .padding(4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            ContactAvatar(
-                name = contact.name,
-                initials = contact.initials,
-                photoUri = contact.photoUri,
-                size = 88.dp,
-            )
-            if (owedCall) {
-                // A missed call he has not returned: one dot, no numbers to read while walking.
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 2.dp, y = (-2).dp)
-                        .size(16.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.error)
-                        .semantics { contentDescription = missedCallLabel },
+    // At four across the cell is narrower than the avatar, and a circle clipped by its cell reads
+    // as an oval. Take the cell width whenever it is the smaller of the two, so the avatar stays
+    // square - and therefore round - at three across and at four.
+    BoxWithConstraints {
+        val avatarSize = if (maxWidth < 88.dp) maxWidth else 88.dp
+        Column(
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.large)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    onLongClickLabel = stringResource(R.string.a11y_long_press_open),
                 )
+                .padding(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box {
+                ContactAvatar(
+                    name = contact.name,
+                    initials = contact.initials,
+                    photoUri = contact.photoUri,
+                    size = avatarSize,
+                )
+                if (owedCall) {
+                    // A missed call he has not returned: one dot, no numbers to read while walking.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 2.dp, y = (-2).dp)
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.error)
+                            .semantics { contentDescription = missedCallLabel },
+                    )
+                }
             }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = contact.name,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (label != null) {
-            CaptionText(label, modifier = Modifier.padding(top = 1.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = contact.name,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (label != null) {
+                CaptionText(label, modifier = Modifier.padding(top = 1.dp))
+            }
         }
     }
 }

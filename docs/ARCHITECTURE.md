@@ -33,13 +33,13 @@ app/src/test/           unit, screenshot and manifest tests
 | `MainActivity.kt` | Asks for the three runtime permissions, then hosts Compose. Wraps the tree in a configuration context for the chosen language, provides `LocalLayoutDirection`, and pins `LocalActivityResultRegistryOwner` so the permission and file-picker launchers resolve. |
 | `ui/KesherRoot.kt` | The phone shell: four tabs (favorites, recents, contacts, keypad), the contacts search field, the multi-select bar, and the overlays (contact card, unsaved-number card, settings, label sheet). |
 | `ui/KesherViewModel.kt` | Holds contacts and the call log, mirrors the prefs flows, and implements every mutation the screens call. |
-| `ui/screens/FavoritesScreen.kt` | Photo grid, label chips, reorder mode (drag), empty states. |
+| `ui/screens/FavoritesScreen.kt` | Photo grid (three or four per row, the user's choice), label chips, reorder mode (drag), empty states. |
 | `ui/screens/ContactsScreen.kt` | Full list with letter headers, selection, call and open actions. |
 | `ui/screens/ContactDetailScreen.kt` | The contact card: numbers, per-contact history, call/SMS/WhatsApp/edit/share/delete. |
 | `ui/screens/KeypadScreen.kt` | Dial pad; filters contacts by digits or T9 letters as you type. |
 | `ui/screens/RecentsScreen.kt` | Call log with quick filters and unknown-number actions. |
 | `ui/screens/SearchResults.kt` | Results for the contacts search, name and number matches. |
-| `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, per-surface default filter, backup/restore, crash report. |
+| `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, favorites per row, per-surface default filter, backup/restore, crash report. |
 | `ui/screens/ManageLabelsSheet.kt` | Create, rename, reorder, delete labels and pick their icons. |
 | `ui/components/` | `Common.kt` (avatars, chips row, search field, empty state, selection), `Format.kt` (dates, durations, numbers), `LabelIcons.kt` (the icon set a label can carry). |
 | `car/CarScreens.kt` | Car templates: the base screen (back action, error template, call helpers), search, the label filter, the number picker, the dial pad. |
@@ -91,6 +91,7 @@ data class CallEntry(
 | `direct_call` | boolean, default true | Call straight away, or open the dialer first |
 | `language` | `he` or `en` | Interface language, default `he` |
 | `theme_mode` | `system`, `light`, `dark` | Theme |
+| `favorites_columns` | int, default `3` | How many favorites the phone grid puts in a row: 3 or 4, clamped to that range. The car grid ignores it - the car host decides its own column count. |
 
 Files in the app's private storage: `last-crash.txt` (last uncaught exception) and `car-log.txt` (capped at 64 KB).
 
@@ -124,7 +125,7 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Startup.** `MainActivity` checks `READ_CONTACTS`, `READ_CALL_LOG` and `CALL_PHONE`. Missing: a full-screen explanation with a grant button. Granted: `KesherRoot`.
 
-**Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
+**Favorites.** Grid of three columns by default, four if `favorites_columns` says so (Settings has the choice); photo first. The avatar takes the cell's width whenever the cell is narrower than the standard 88dp, so it stays a circle at both column counts instead of being clipped into an oval. The car's grid is a separate surface and its per-row count is host-decided. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
 **Missed-call badges.** A favorite whose latest call was missed or rejected and has not been
 answered since carries a dot on its tile, computed by `contactsWithUnreturnedMissedCall` from the
