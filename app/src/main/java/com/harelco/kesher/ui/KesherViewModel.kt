@@ -91,6 +91,9 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
         }
         runCatching {
             resolver.registerContentObserver(ContactsContract.Contacts.CONTENT_URI, true, contentObserver)
+            // The call log changes after every call; without this the Recents tab kept showing
+            // whatever it had when the app started.
+            resolver.registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, contentObserver)
             observer = contentObserver
         }
     }
@@ -98,6 +101,7 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     private suspend fun refreshContactsOnly() {
         val loaded = withContext(Dispatchers.IO) { contactRepository.load() }
         _contacts.value = loaded
+        _callLog.value = withContext(Dispatchers.IO) { callLogRepository.load(loaded) }
     }
 
     fun contactById(id: Long): Contact? = _contacts.value.firstOrNull { it.id == id }

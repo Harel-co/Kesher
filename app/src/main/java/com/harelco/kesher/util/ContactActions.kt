@@ -162,17 +162,16 @@ object ContactActions {
      * Deletes every raw contact behind this aggregate contact. Requires WRITE_CONTACTS;
      * the caller asks for confirmation first because this is not undoable.
      */
-    fun deleteContact(context: Context, contactId: Long): Boolean {
-        val uri = ContactsContract.RawContacts.CONTENT_URI.buildUpon()
-            .appendQueryParameter(ContactsContract.CALLER_IS_SYNCADAPTER, "true")
+    fun deleteContact(context: Context, lookupKey: String): Boolean {
+        if (lookupKey.isBlank()) return false
+        // Through the aggregate contact, the way the system contacts app deletes: the provider
+        // marks it deleted and lets each sync adapter do its own part. The old path deleted raw
+        // contacts with CALLER_IS_SYNCADAPTER=true, which skips all of that.
+        val uri = ContactsContract.Contacts.CONTENT_LOOKUP_URI.buildUpon()
+            .appendPath(lookupKey)
             .build()
         return try {
-            val deleted = context.contentResolver.delete(
-                uri,
-                "${ContactsContract.RawContacts.CONTACT_ID}=?",
-                arrayOf(contactId.toString()),
-            )
-            deleted > 0
+            context.contentResolver.delete(uri, null, null) > 0
         } catch (e: SecurityException) {
             false
         } catch (e: Exception) {

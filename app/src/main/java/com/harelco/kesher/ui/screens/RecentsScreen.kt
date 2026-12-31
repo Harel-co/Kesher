@@ -71,7 +71,7 @@ fun RecentsScreen(
     val locale = com.harelco.kesher.ui.components.Format.localeFor(
         com.harelco.kesher.util.LocalAppLanguage.current,
     )
-    val rows = remember(visible, locale) {
+    val rows = remember(visible, locale, calls) {
         val out = mutableListOf<RecentsRow>()
         var lastDay = ""
         for (call in visible) {

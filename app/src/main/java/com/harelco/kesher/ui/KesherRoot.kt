@@ -73,6 +73,7 @@ private const val TAB_KEYPAD = 3
 fun KesherRoot(viewModel: KesherViewModel) {
     val context = LocalContext.current
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
+    val loading by viewModel.loading.collectAsStateWithLifecycle()
     val callLog by viewModel.callLog.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val labels by viewModel.labels.collectAsStateWithLifecycle()
@@ -96,6 +97,26 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // A number he never saved, shown in the same card a contact gets.
     var numberCard by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+
+    // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
+    // it up front would be a permission nobody uses. It is requested at the moment of the delete.
+    var pendingDelete by remember { mutableStateOf<Contact?>(null) }
+    val writeContactsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val target = pendingDelete
+        pendingDelete = null
+        if (granted && target != null) {
+            if (ContactActions.deleteContact(context, target.lookupKey)) {
+                detailId = null
+                viewModel.refresh()
+            } else {
+                Toast.makeText(context, context.getString(R.string.contact_delete_failed), Toast.LENGTH_LONG).show()
+            }
+        } else if (!granted) {
+            Toast.makeText(context, context.getString(R.string.contact_delete_failed), Toast.LENGTH_LONG).show()
+        }
+    }
 
     // Backup is a file he owns: export writes it wherever he picks, import reads one back.
     val exportLauncher = rememberLauncherForActivityResult(
@@ -137,6 +158,11 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // the keyboard as soon as that tab is selected.
     val searchFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    // A query belongs to the tab it was typed on; switching tabs starts clean.
+    LaunchedEffect(tab) {
+        query = ""
+        selectedIds = emptySet()
+    }
     LaunchedEffect(tab) {
         if (tab == TAB_CONTACTS) {
             searchFocus.requestFocus()
@@ -255,11 +281,19 @@ fun KesherRoot(viewModel: KesherViewModel) {
                 Toast.makeText(context, context.getString(R.string.contact_delete_failed), Toast.LENGTH_LONG).show()
             },
             onDeleteContact = {
-                if (ContactActions.deleteContact(context, detail.id)) {
-                    detailId = null
-                    viewModel.refresh()
+                val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                    context, android.Manifest.permission.WRITE_CONTACTS,
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    if (ContactActions.deleteContact(context, detail.lookupKey)) {
+                        detailId = null
+                        viewModel.refresh()
+                    } else {
+                        Toast.makeText(context, context.getString(R.string.contact_delete_failed), Toast.LENGTH_LONG).show()
+                    }
                 } else {
-                    Toast.makeText(context, context.getString(R.string.contact_delete_failed), Toast.LENGTH_LONG).show()
+                    pendingDelete = detail
+                    writeContactsLauncher.launch(android.Manifest.permission.WRITE_CONTACTS)
                 }
             },
         )
@@ -347,8 +381,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
-            // The favorites page does not need a search field; the other tabs keep theirs.
-            if (tab != TAB_FAVORITES) {
+            // Search is on every tab, favorites included: without it a query typed on another
+            // tab replaced the favorites grid with results and left no field to clear.
+            if (true) {
                 SearchField(
                     query = query,
                     onQueryChange = { query = it },
@@ -371,7 +406,13 @@ fun KesherRoot(viewModel: KesherViewModel) {
                 )
             }
             Box(modifier = Modifier.fillMaxSize()) {
-                if (query.isNotBlank()) {
+                if (loading && contacts.isEmpty()) {
+                    // First launch used to flash "no favorites" and "no contacts" before the
+                    // address book arrived, which reads as an empty phone.
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.CircularProgressIndicator()
+                    }
+                } else if (query.isNotBlank()) {
                     SearchResults(
                         query = query,
                         contacts = contacts,

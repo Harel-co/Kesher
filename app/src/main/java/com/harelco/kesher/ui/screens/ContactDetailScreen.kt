@@ -272,6 +272,28 @@ fun ContactDetailScreen(
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
+
+    // The button used to set a flag nothing read, so tapping delete did nothing at all.
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.contact_delete_confirm)) },
+            text = { Text(stringResource(R.string.contact_delete_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDelete = false
+                        onDeleteContact()
+                    },
+                ) { Text(stringResource(R.string.contact_delete_yes), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(stringResource(R.string.contact_delete_no))
+                }
+            },
+        )
+    }
 }
 
 /** One of the four quick actions under the number: icon with a caption underneath. */

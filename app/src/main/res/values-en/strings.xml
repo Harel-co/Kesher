@@ -56,7 +56,6 @@
     <string name="contact_share">Share contact</string>
     <string name="contact_delete">Delete contact</string>
     <string name="contact_delete_confirm">Delete this contact?</string>
-    <string name="contact_delete_confirm_body">This removes the contact from the phone and the synced account and cannot be undone.</string>
     <string name="contact_delete_yes">Delete</string>
     <string name="contact_delete_no">Cancel</string>
     <string name="contact_delete_failed">Delete failed - contacts edit permission is needed</string>
@@ -189,4 +188,5 @@
     <string name="car_search">Search</string>
     <string name="car_search_hint">Search by name or number</string>
     <string name="car_search_empty">No contacts found</string>
+    <string name="contact_delete_confirm_body">%1$s will be deleted from the contacts on this phone and in the account it syncs with. This cannot be undone.</string>
 </resources>

@@ -68,7 +68,6 @@
     <string name="contact_share">שיתוף איש קשר</string>
     <string name="contact_delete">מחיקת איש קשר</string>
     <string name="contact_delete_confirm">למחוק את איש הקשר?</string>
-    <string name="contact_delete_confirm_body">הפעולה מוחקת את איש הקשר מהמכשיר ומהחשבון המסונכרן, ואי אפשר לבטל אותה.</string>
     <string name="contact_delete_yes">מחיקה</string>
     <string name="contact_delete_no">ביטול</string>
     <string name="contact_delete_failed">מחיקה נכשלה - צריך הרשאת עריכת אנשי קשר</string>
@@ -215,4 +214,5 @@
     <string name="car_search">חיפוש</string>
     <string name="car_search_hint">חיפוש לפי שם או מספר</string>
     <string name="car_search_empty">לא נמצאו אנשי קשר</string>
+    <string name="contact_delete_confirm_body">%1$s יימחק מהאנשי קשר במכשיר ובחשבון שאליו הוא מסונכרן. אי אפשר לבטל.</string>
 </resources>
