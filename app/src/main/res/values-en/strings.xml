@@ -223,4 +223,10 @@
     <string name="stats_missed">%1$s missed</string>
     <string name="stats_talk">%1$s min of talk</string>
     <string name="stats_recent">Last 7 days</string>
+    <string name="birthday_label">Birthday</string>
+    <string name="birthday_today">today</string>
+    <string name="birthday_tomorrow">tomorrow</string>
+    <string name="birthday_in_days">in %1$s days</string>
+    <string name="birthday_value_age">in %1$s days, turning %2$s</string>
+    <string name="note_label">Note</string>
 </resources>
