@@ -1,6 +1,8 @@
 package com.harelco.kesher.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +48,7 @@ import android.widget.Toast
 import com.harelco.kesher.KesherApp
 import com.harelco.kesher.car.CarLog
 import com.harelco.kesher.R
+import com.harelco.kesher.data.KesherBackup
 import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactActions
@@ -81,6 +84,36 @@ fun KesherRoot(viewModel: KesherViewModel) {
     var showLabelSheet by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+
+    // Backup is a file he owns: export writes it wherever he picks, import reads one back.
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(viewModel.backupJson().toByteArray())
+                }
+            }
+            Toast.makeText(context, context.getString(R.string.backup_saved), Toast.LENGTH_SHORT).show()
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            val backup = text?.let { KesherBackup.fromJson(it) }
+            if (backup == null) {
+                Toast.makeText(context, context.getString(R.string.backup_failed), Toast.LENGTH_LONG).show()
+            } else {
+                viewModel.restoreBackup(backup)
+                Toast.makeText(context, context.getString(R.string.backup_restored), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     // He wants the contacts tab to open ready to type: focus the search field and raise
     // the keyboard as soon as that tab is selected.
@@ -125,6 +158,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
                     context.startActivity(Intent.createChooser(intent, context.getString(R.string.settings_share_crash)))
                 }
             },
+            onExport = { exportLauncher.launch("kesher-backup.json") },
+            onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
             onBack = { showSettings = false },
         )
         if (showLabelSheet) {

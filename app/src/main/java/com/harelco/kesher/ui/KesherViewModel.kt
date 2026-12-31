@@ -154,6 +154,10 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setThemeMode(mode: String) = prefs.setThemeMode(mode)
 
+    fun backupJson(): String = prefs.snapshot().toJson()
+
+    fun restoreBackup(backup: com.harelco.kesher.data.KesherBackup) = prefs.restore(backup)
+
     override fun onCleared() {
         observer?.let { runCatching { getApplication<Application>().contentResolver.unregisterContentObserver(it) } }
         observer = null

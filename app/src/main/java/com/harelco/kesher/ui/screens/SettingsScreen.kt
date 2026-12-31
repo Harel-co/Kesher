@@ -59,6 +59,8 @@ fun SettingsScreen(
     onDefaultFilterCar: (String?) -> Unit,
     crashReportAvailable: Boolean = false,
     onShareCrashReport: () -> Unit = {},
+    onExport: () -> Unit,
+    onImport: () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -155,6 +157,22 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            SectionLabel(stringResource(R.string.settings_backup))
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onExport).padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.settings_export), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onImport).padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.settings_import), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(24.dp))

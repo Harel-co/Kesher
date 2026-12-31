@@ -315,6 +315,8 @@ class ScreenshotTest {
                     defaultFilterCar = "עבודה",
                     onDefaultFilterPhone = {},
                     onDefaultFilterCar = {},
+                    onExport = {},
+                    onImport = {},
                     onBack = {},
                 )
             }
@@ -338,6 +340,8 @@ class ScreenshotTest {
                     defaultFilterCar = "עבודה",
                     onDefaultFilterPhone = {},
                     onDefaultFilterCar = {},
+                    onExport = {},
+                    onImport = {},
                     onBack = {},
                 )
             }

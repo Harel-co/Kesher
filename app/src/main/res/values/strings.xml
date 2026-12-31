@@ -165,4 +165,11 @@
     <string name="label_cat_other">אחר</string>
     <string name="car_error_title">שגיאה בקשר</string>
     <string name="car_error_body">המסך הזה לא נטען. פרטי השגיאה נשמרו באפליקציה וניתן לשלוח אותם מההגדרות.</string>
+
+    <string name="settings_backup">גיבוי</string>
+    <string name="settings_export">שמירת מועדפים ותוויות לקובץ</string>
+    <string name="settings_import">שחזור מקובץ גיבוי</string>
+    <string name="backup_saved">הגיבוי נשמר</string>
+    <string name="backup_restored">הגיבוי שוחזר</string>
+    <string name="backup_failed">השחזור נכשל - הקובץ אינו גיבוי של קשר</string>
 </resources>
