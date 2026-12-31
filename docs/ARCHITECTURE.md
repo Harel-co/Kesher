@@ -51,6 +51,7 @@ app/src/test/           unit, screenshot and manifest tests
 | `data/PrefsStore.kt` | All app-owned state in `SharedPreferences` (`kesher.prefs`) plus the `StateFlow`s the UI collects. |
 | `data/Backup.kt` | The JSON backup format and its parser. |
 | `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
+| `util/FavoriteShortcuts.kt` | Publishes the first four favorites as launcher shortcuts, rebuilt whenever the list changes. Each shortcut places a call to that person's primary number. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
 | `util/Locale.kt` | `Context.withLanguage(tag)`, the configuration context that drives the language switch. |
@@ -123,6 +124,8 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 ## Phone flows
 
 **Startup.** `MainActivity` checks `READ_CONTACTS`, `READ_CALL_LOG` and `CALL_PHONE`. Missing: a full-screen explanation with a grant button. Granted: `KesherRoot`.
+
+**Launcher shortcuts.** The first four favorites are published as dynamic shortcuts, so a long-press on the Kesher icon calls them directly. They are rebuilt when the favorites list changes; the cap is deliberate, because a launcher only shows a handful.
 
 **Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
