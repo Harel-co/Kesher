@@ -204,6 +204,12 @@ Toolchain: **JDK 21**, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gr
 ./gradlew :app:verifyPaparazziDebug   # compare against them
 ```
 
+Before anything release-shaped, run `scripts/check-clean-clone.sh` (optionally with a branch name):
+it clones that branch into a temp directory and compiles the test sources from scratch. That check
+exists because a version string was once edited without git noticing it - same file size, so the
+stat cache reported a clean tree - and the pushed build file pinned a Kotlin version that could not
+compile the tests. Every local build passed; a clean clone could not build at all.
+
 On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`. A single run of the whole suite needs
 more than this 1 GB build box gives it: the test JVM is killed (exit 137) once the Paparazzi
 renders join the same run. Run it in two halves - the plain JVM suites first, then
