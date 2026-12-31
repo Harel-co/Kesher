@@ -10,6 +10,7 @@ import com.harelco.kesher.car.CarAllFavoritesScreen
 import com.harelco.kesher.car.CarData
 import com.harelco.kesher.car.CarDialPadScreen
 import com.harelco.kesher.car.CarFavoritesScreen
+import com.harelco.kesher.car.CarFilterScreen
 import com.harelco.kesher.car.CarLetterContactsScreen
 import com.harelco.kesher.car.CarLettersScreen
 import com.harelco.kesher.car.CarRecentsScreen
@@ -193,8 +194,18 @@ class CarScreensTest {
         val rows = rowTitles(CarAllFavoritesScreen(carContext).onGetTemplate() as ListTemplate)
         // Every favorite, then the head unit's own numbers as the last row: the car API level and
         // the content limits are the only way to see what a given host permits.
-        assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), rows.dropLast(1))
-        assertTrue(rows.last().startsWith("Car API"))
+        assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), rows)
+    }
+
+    /**
+     * The head unit's numbers must be reachable on every host, including one generous enough to
+     * show every favorite in the grid - which is why they live on the filter screen and not at the
+     * end of the favorites list.
+     */
+    @Test
+    fun filterScreenCarriesTheHeadUnitNumbers() {
+        val rows = rowTitles(CarFilterScreen(carContext).onGetTemplate() as ListTemplate)
+        assertTrue(rows.any { it.startsWith("Car API") })
     }
 
     @Test

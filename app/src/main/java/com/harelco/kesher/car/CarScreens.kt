@@ -354,14 +354,6 @@ class CarAllFavoritesScreen(
                     .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext, next)) }
                     .build()
             )
-        } else {
-            val api = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
-            list.addItem(
-                Row.Builder()
-                    .setTitle("Car API $api · grid ${gridLimit().takeIf { it != Int.MAX_VALUE } ?: "no limit"} · list ${listLimit().takeIf { it != Int.MAX_VALUE } ?: "no limit"}")
-                    .addText(str(R.string.car_diagnostics_body))
-                    .build()
-            )
         }
         return ListTemplate.Builder()
             .setHeader(headerWithBack(str(R.string.car_all_favorites)))
@@ -548,6 +540,16 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                     .build()
             )
         }
+        // The head unit's own numbers live here, not at the end of the favorites list: that list
+        // is only reachable when the grid cannot hold every favorite, which on a generous host it
+        // always can - and then the numbers would be unreachable exactly when they are wanted.
+        val api = runCatching { carContext.carAppApiLevel }.getOrDefault(1)
+        list.addItem(
+            Row.Builder()
+                .setTitle("Car API $api · grid ${gridLimit().takeIf { it != Int.MAX_VALUE } ?: "no limit"} · list ${listLimit().takeIf { it != Int.MAX_VALUE } ?: "no limit"}")
+                .addText(str(R.string.car_diagnostics_body))
+                .build()
+        )
         return ListTemplate.Builder()
             .setHeader(headerWithBack(str(R.string.car_filter_title)))
             .setSingleList(list.build())

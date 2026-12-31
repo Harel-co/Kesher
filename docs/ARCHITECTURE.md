@@ -170,8 +170,9 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   well as Latin. `CarSearchScreen` (the `SearchTemplate`) is still there for parked use.
 - Every favorite stays reachable: the grid fills to the host's limit and its last tile opens the
   paged list of the rest, and that list pages with a "more favorites" row, so nothing is ever
-  silently dropped. Its final page ends with a diagnostics row - the car API level and the grid and
-  list limits - which is the only way to see what a given head unit permits without a debugger.
+  silently dropped. The diagnostics row - the car API level and the grid and list limits - sits on the filter screen,
+  which is one press from favorites on every host; it used to sit at the end of the favorites list,
+  where a host generous enough to show every favorite made it unreachable.
 - Avatars are cropped to a circle in `CarIcons.circularAvatar` before they reach the host, because a
   list row's image slot is square and will not round itself. Recents puts the call type in the end
   image where the host supports it (car API 8+); the subtitle spells it out either way.
