@@ -31,6 +31,10 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     private var activeTab: String = TAB_FAVORITES
 
+    // One dial pad instance for the life of the screen. Building a fresh one per redraw reset
+    // the typed number every time the host asked for the template again.
+    private val dialPad: CarDialPadScreen by lazy { CarDialPadScreen(carContext) }
+
     private val tabCallback = object : TabTemplate.TabCallback {
         override fun onTabSelected(tabContentId: String) {
             if (tabContentId != activeTab) {
@@ -66,7 +70,7 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
     private fun contentFor(id: String): Template = when (id) {
         TAB_RECENTS -> recentsContent()
         TAB_CONTACTS -> contactsContent()
-        TAB_KEYPAD -> CarDialPadScreen(carContext).buildTemplate()
+        TAB_KEYPAD -> dialPad.buildTemplate()
         else -> favoritesContent()
     }
 
@@ -130,7 +134,7 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                         Format.time(entry.date, java.util.Locale.getDefault())
                 )
                 .setOnClickListener { call(entry.number) }
-            iconFor(carContext, contact)?.let { row.setImage(it) }
+            (callTypeIcon(entry.type) ?: iconFor(carContext, contact))?.let { row.setImage(it) }
             items.addItem(row.build())
         }
         return ListTemplate.Builder().setSingleList(items.build()).build()

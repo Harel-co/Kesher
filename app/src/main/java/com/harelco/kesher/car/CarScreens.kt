@@ -42,21 +42,34 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
         errorTemplate(error)
     }
 
+    /**
+     * What a driver sees when a screen cannot be built. Not the exception: that goes to the
+     * car log for the settings screen. A raw stack message on a head unit reads like a crash,
+     * and there is nothing a driver can do with it.
+     */
     private fun errorTemplate(error: Throwable): Template {
-        val detail = (error.message ?: error.javaClass.simpleName).take(180)
+        val row = Row.Builder()
+            .setTitle(CarText.create(str(R.string.car_error_body)))
+        if (com.harelco.kesher.BuildConfig.DEBUG) {
+            row.addText((error.message ?: error.javaClass.simpleName).take(120))
+        }
         return ListTemplate.Builder()
-            .setTitle(str(R.string.car_error_title))
-            .setSingleList(
-                ItemList.Builder()
-                    .addItem(
-                        Row.Builder()
-                            .setTitle(CarText.create(str(R.string.car_error_body)))
-                            .addText(detail)
-                            .build()
-                    )
+            .setHeader(
+                Header.Builder()
+                    .setTitle(str(R.string.car_error_title))
+                    .setStartHeaderAction(backAction())
                     .build()
             )
+            .setSingleList(ItemList.Builder().addItem(row.build()).build())
             .build()
+    }
+
+    /** The icon a call log row deserves: missed and blocked calls are the ones worth seeing. */
+    protected fun callTypeIcon(type: Int): CarIcon? = when (type) {
+        android.provider.CallLog.Calls.MISSED_TYPE -> CarIcons.fromDrawable(carContext, R.drawable.ic_call_missed)
+        android.provider.CallLog.Calls.REJECTED_TYPE,
+        android.provider.CallLog.Calls.BLOCKED_TYPE -> CarIcons.fromDrawable(carContext, R.drawable.ic_call_blocked)
+        else -> null
     }
 
     /** Strings follow the app's chosen language, including English, while the contact data stays Hebrew. */
@@ -282,7 +295,7 @@ class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                         Format.time(entry.date, java.util.Locale.getDefault())
                 )
                 .setOnClickListener { call(entry.number) }
-            iconFor(carContext, contact)?.let { row.setImage(it) }
+            (callTypeIcon(entry.type) ?: iconFor(carContext, contact))?.let { row.setImage(it) }
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
