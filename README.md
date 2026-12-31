@@ -31,7 +31,9 @@ All screenshots are rendered from the app's own test harness with fabricated con
 - Per-contact call history on the contact card.
 
 **Search**
-- Search on every screen, favorites included, matching names, numbers and labels.
+- Search on Contacts, matching names and numbers.
+- A separate search over the call log on Recents, by name or by digits.
+- Favorites filters with label chips, and the keypad filters as you type, so neither needs a field.
 - Works in Hebrew and in English at the same time: the interface language does not restrict what you can find.
 
 **Keypad**

@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -157,6 +161,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // He wants the contacts tab to open ready to type: focus the search field and raise
     // the keyboard as soon as that tab is selected.
     val searchFocus = remember { FocusRequester() }
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val imeVisible by remember { derivedStateOf { imeInsets.getBottom(density) > 0 } }
     val keyboard = LocalSoftwareKeyboardController.current
     // A query belongs to the tab it was typed on; switching tabs starts clean.
     LaunchedEffect(tab) {
@@ -340,7 +347,10 @@ fun KesherRoot(viewModel: KesherViewModel) {
             )
         },
         bottomBar = {
-            NavigationBar {
+            // While the keyboard is up the navigation bar sits behind it, and Scaffold would keep
+            // reserving its height: that empty band between the list and the keyboard. Hidden
+            // while typing, back the moment the keyboard closes.
+            if (!imeVisible) NavigationBar {
                 NavigationBarItem(
                     selected = tab == TAB_FAVORITES,
                     onClick = { tab = TAB_FAVORITES },
@@ -381,9 +391,10 @@ fun KesherRoot(viewModel: KesherViewModel) {
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
-            // Search is on every tab, favorites included: without it a query typed on another
-            // tab replaced the favorites grid with results and left no field to clear.
-            if (true) {
+            // Search lives on Contacts only. Favorites has its label chips, Recents has its own
+            // search over the call log, and the keypad filters as he types - a search field on
+            // every tab was one control doing four jobs badly.
+            if (tab == TAB_CONTACTS) {
                 SearchField(
                     query = query,
                     onQueryChange = { query = it },
@@ -412,7 +423,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         androidx.compose.material3.CircularProgressIndicator()
                     }
-                } else if (query.isNotBlank()) {
+                } else if (tab == TAB_CONTACTS && query.isNotBlank()) {
                     SearchResults(
                         query = query,
                         contacts = contacts,

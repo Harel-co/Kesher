@@ -195,4 +195,7 @@
     <string name="a11y_long_press_open">Long press opens the contact card</string>
     <string name="a11y_long_press_select">Long press selects this contact</string>
     <string name="a11y_long_press_clear">Long press clears the whole number</string>
+    <string name="search_recents_hint">Search calls</string>
+    <string name="recents_search_empty_title">No matching calls</string>
+    <string name="recents_search_empty_body">Try another name, or digits from the number</string>
 </resources>

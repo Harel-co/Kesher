@@ -31,14 +31,14 @@ app/src/test/           unit, screenshot and manifest tests
 |---|---|
 | `KesherApp.kt` | Lazy singletons for `ContactRepository`, `CallLogRepository`, `PrefsStore`. Installs the crash recorder that writes `last-crash.txt`. Builds the problem report the Settings screen can share. |
 | `MainActivity.kt` | Asks for the three runtime permissions, then hosts Compose. Wraps the tree in a configuration context for the chosen language, provides `LocalLayoutDirection`, and pins `LocalActivityResultRegistryOwner` so the permission and file-picker launchers resolve. |
-| `ui/KesherRoot.kt` | The phone shell: four tabs (favorites, recents, contacts, keypad), the search field, the multi-select bar, and the overlays (contact card, unsaved-number card, settings, label sheet). |
+| `ui/KesherRoot.kt` | The phone shell: four tabs (favorites, recents, contacts, keypad), the contacts search field, the multi-select bar, and the overlays (contact card, unsaved-number card, settings, label sheet). |
 | `ui/KesherViewModel.kt` | Holds contacts and the call log, mirrors the prefs flows, and implements every mutation the screens call. |
 | `ui/screens/FavoritesScreen.kt` | Photo grid, label chips, reorder mode (drag), empty states. |
 | `ui/screens/ContactsScreen.kt` | Full list with letter headers, selection, call and open actions. |
 | `ui/screens/ContactDetailScreen.kt` | The contact card: numbers, per-contact history, call/SMS/WhatsApp/edit/share/delete. |
 | `ui/screens/KeypadScreen.kt` | Dial pad; filters contacts by digits or T9 letters as you type. |
 | `ui/screens/RecentsScreen.kt` | Call log with quick filters and unknown-number actions. |
-| `ui/screens/SearchResults.kt` | Cross-screen search results, name and number matches. |
+| `ui/screens/SearchResults.kt` | Results for the contacts search, name and number matches. |
 | `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, per-surface default filter, backup/restore, crash report. |
 | `ui/screens/ManageLabelsSheet.kt` | Create, rename, reorder, delete labels and pick their icons. |
 | `ui/components/` | `Common.kt` (avatars, chips row, search field, empty state, selection), `Format.kt` (dates, durations, numbers), `LabelIcons.kt` (the icon set a label can carry). |
@@ -126,9 +126,16 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
-**Contacts.** Alphabetical list with letter headers, search field focused and keyboard raised on entry. Long-press starts multi-select; the selection bar offers favorite, label add/remove, share and done. A floating button opens Google's own add-contact form.
+**Contacts.** Alphabetical list with letter headers, search field focused and keyboard raised on entry. While the keyboard is up the bottom navigation bar is not drawn: it would sit behind the keyboard anyway, and Scaffold would keep reserving its height as an empty band above the keyboard. Long-press starts multi-select; the selection bar offers favorite, label add/remove, share and done. A floating button opens Google's own add-contact form.
 
-**Search.** The field is on every tab, favorites included. Typing replaces the tab body with results across every contact: name tokens (all tokens must match, Hebrew folded, niqqud stripped), and digit matches against numbers. Switching tabs clears the query, so a search never leaves a tab showing results with no field to clear it.
+**Search.** Each tab that needs a search has its own. Contacts carries the field: typing replaces the
+tab body with results across every contact - name tokens (all tokens must match, Hebrew folded,
+niqqud stripped) and digit matches against numbers. Recents carries a second field that searches
+the call log itself: a name from the log or the contact it resolved to, any digits of the number,
+and it says so plainly when nothing matches rather than showing an empty log. Favorites has no
+field on purpose, because the label chips are the filter there, and the keypad needs none because
+it filters as digits are typed. Switching tabs clears the query, so a search never leaves a tab
+showing results with no field to clear it.
 
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
 

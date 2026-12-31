@@ -221,4 +221,7 @@
     <string name="a11y_long_press_open">לחיצה ארוכה פותחת את כרטיס איש הקשר</string>
     <string name="a11y_long_press_select">לחיצה ארוכה בוחרת את איש הקשר</string>
     <string name="a11y_long_press_clear">לחיצה ארוכה מוחקת את כל המספר</string>
+    <string name="search_recents_hint">חיפוש בשיחות</string>
+    <string name="recents_search_empty_title">אין שיחות מתאימות</string>
+    <string name="recents_search_empty_body">נסה שם אחר או ספרות מהמספר</string>
 </resources>

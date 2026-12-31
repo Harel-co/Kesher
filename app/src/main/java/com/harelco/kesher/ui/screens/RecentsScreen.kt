@@ -31,6 +31,7 @@ import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.ui.components.Format
+import com.harelco.kesher.ui.components.SearchField
 import com.harelco.kesher.ui.components.SectionHeader
 import com.harelco.kesher.util.ltrIsolated
 import androidx.compose.ui.res.painterResource
@@ -57,8 +58,19 @@ fun RecentsScreen(
     onLookupNumber: (String) -> Unit = {},
 ) {
     var filter by rememberSaveable { mutableStateOf(RecentsFilter.ALL) }
-    val visible = remember(calls, filter) {
+    // Search over the call history itself: a name, or any run of digits in the number. The app
+    // search above the tabs searches contacts, which is a different question.
+    var query by rememberSaveable { mutableStateOf("") }
+    val digits = remember(query) { query.filter { it.isDigit() } }
+    val visible = remember(calls, filter, query) {
         calls.filter { call ->
+            val matchesQuery = query.isBlank() || run {
+                val name = call.displayName ?: contactById(call.contactId)?.name
+                (name?.contains(query, ignoreCase = true) == true) ||
+                    call.number.contains(query, ignoreCase = true) ||
+                    (digits.isNotEmpty() && call.normalized.contains(digits))
+            }
+            if (!matchesQuery) return@filter false
             when (filter) {
                 RecentsFilter.ALL -> true
                 RecentsFilter.MISSED -> call.type == android.provider.CallLog.Calls.MISSED_TYPE ||
@@ -94,6 +106,12 @@ fun RecentsScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        SearchField(
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = stringResource(R.string.search_recents_hint),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -104,10 +122,18 @@ fun RecentsScreen(
             RecentsFilterChip(stringResource(R.string.recents_filter_unknown), filter == RecentsFilter.UNKNOWN) { filter = RecentsFilter.UNKNOWN }
         }
         if (visible.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.recents_filter_empty_title),
-                subtitle = stringResource(R.string.recents_filter_empty_body),
-            )
+            // A search that finds nothing says so; it must not read as an empty call log.
+            if (query.isNotBlank()) {
+                EmptyState(
+                    title = stringResource(R.string.recents_search_empty_title),
+                    subtitle = stringResource(R.string.recents_search_empty_body),
+                )
+            } else {
+                EmptyState(
+                    title = stringResource(R.string.recents_filter_empty_title),
+                    subtitle = stringResource(R.string.recents_filter_empty_body),
+                )
+            }
             return@Column
         }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
