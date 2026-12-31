@@ -6,5 +6,10 @@ import androidx.car.app.validation.HostValidator
 
 class KesherCarAppService : CarAppService() {
     override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
-    override fun onCreateSession(): Session = KesherCarSession()
+    override fun onCreateSession(): Session = try {
+        KesherCarSession()
+    } catch (error: Throwable) {
+        CarLog.error(this, "onCreateSession", error)
+        KesherCarSession()
+    }
 }

@@ -29,7 +29,7 @@ object CarData {
         val appContext = context.applicationContext
         Thread {
             val app = appContext as? KesherApp
-            if (app != null) {
+            if (app != null) runCatching {
                 val loadedContacts = runBlocking { app.contacts.load() }
                 val loadedRecents = runBlocking { app.callLog.load(loadedContacts) }
                 contacts = loadedContacts
@@ -39,7 +39,7 @@ object CarData {
                 selectedLabel = app.prefs.defaultFilterCar.value?.takeIf { it in app.prefs.labelOrder.value }
                 val byId = loadedContacts.associateBy { it.id }
                 favorites = app.prefs.favoriteIds.value.mapNotNull { byId[it] }
-            }
+            }.onFailure { CarLog.error(appContext, "CarData.load", it) }
             loaded = true
             Handler(Looper.getMainLooper()).post { onLoaded() }
         }.start()

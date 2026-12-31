@@ -27,6 +27,37 @@ import com.harelco.kesher.util.TextUtils
 /** Base for every car screen: shared data loading, calling and image helpers. */
 abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
 
+    /**
+     * What this screen wants to show. The host never sees an exception from it: a throw here
+     * becomes the host's generic error screen with the stack trace dropped, so [onGetTemplate]
+     * catches it, records it for the settings screen, and shows the failure on the car instead.
+     */
+    abstract fun buildTemplate(): Template
+
+    final override fun onGetTemplate(): Template = try {
+        buildTemplate()
+    } catch (error: Throwable) {
+        CarLog.error(carContext, this::class.java.simpleName, error)
+        errorTemplate(error)
+    }
+
+    private fun errorTemplate(error: Throwable): Template {
+        val detail = (error.message ?: error.javaClass.simpleName).take(180)
+        return ListTemplate.Builder()
+            .setTitle(str(R.string.car_error_title))
+            .setSingleList(
+                ItemList.Builder()
+                    .addItem(
+                        Row.Builder()
+                            .setTitle(CarText.create(str(R.string.car_error_body)))
+                            .addText(detail)
+                            .build()
+                    )
+                    .build()
+            )
+            .build()
+    }
+
     /** Strings follow the app's chosen language, including English, while the contact data stays Hebrew. */
     protected fun str(resId: Int): String = carContext.getString(resId)
 
@@ -54,7 +85,7 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
 /** Root screen: four ways in, one tap each. */
 class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
-    override fun onGetTemplate(): Template {
+    override fun buildTemplate(): Template {
         ensureLoaded()
         val list = ItemList.Builder()
             .addItem(
@@ -101,7 +132,7 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 /** Favorites as a photo grid, keeping his order and the active label filter. */
 class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
-    override fun onGetTemplate(): Template {
+    override fun buildTemplate(): Template {
         ensureLoaded()
         if (!CarData.loaded) return loadingTemplate(str(R.string.car_favorites))
 
@@ -154,7 +185,7 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 /** Every favorite as a list row, for when the grid cannot hold them all. */
 class CarAllFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
-    override fun onGetTemplate(): Template {
+    override fun buildTemplate(): Template {
         ensureLoaded()
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_favorites))
         for (contact in CarData.visibleFavorites()) {
@@ -176,7 +207,7 @@ class CarAllFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext
 /** Recent calls, newest first, one tap to call back. */
 class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
-    override fun onGetTemplate(): Template {
+    override fun buildTemplate(): Template {
         ensureLoaded()
         if (!CarData.loaded) return loadingTemplate(str(R.string.car_recents))
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
@@ -203,7 +234,7 @@ class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 /** Letter index, built only from letters that actually have contacts, Hebrew included. */
 class CarLettersScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
-    override fun onGetTemplate(): Template {
+    override fun buildTemplate(): Template {
         ensureLoaded()
         if (!CarData.loaded) return loadingTemplate(str(R.string.car_contacts))
 
@@ -236,7 +267,7 @@ class CarLetterContactsScreen(
     private val letter: String,
 ) : KesherCarScreen(carContext) {
 
-    override fun onGetTemplate(): Template {
+    override fun buildTemplate(): Template {
         ensureLoaded()
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_letter_contacts))
         for (contact in CarData.contacts.filter { TextUtils.startsWithLetter(it.name, letter) }) {
@@ -258,7 +289,7 @@ class CarLetterContactsScreen(
 /** Label filter for the car, mirroring the phone's chips. */
 class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
-    override fun onGetTemplate(): Template {
+    override fun buildTemplate(): Template {
         ensureLoaded()
         val list = ItemList.Builder()
             .addItem(
@@ -297,7 +328,7 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     private var typed: String = ""
 
-    override fun onGetTemplate(): Template {
+    override fun buildTemplate(): Template {
         // A car keypad's primary action is an icon action; custom-titled actions are rejected.
         val callAction = Action.Builder()
             .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_call)).build())

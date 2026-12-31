@@ -6,5 +6,15 @@ import androidx.car.app.Session
 
 /** One car session: the host asks for the root screen, everything else is pushed. */
 class KesherCarSession : Session() {
-    override fun onCreateScreen(intent: Intent): Screen = CarHomeScreen(carContext)
+    override fun onCreateScreen(intent: Intent): Screen {
+        runCatching {
+            CarLog.sessionStart(
+                carContext,
+                carContext.carAppApiLevel,
+                carContext.hostInfo?.packageName,
+                null,
+            )
+        }
+        return CarHomeScreen(carContext)
+    }
 }

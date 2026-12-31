@@ -50,6 +50,24 @@ class CarScreensTest {
     private val avi = contact(2, "אבי מזרחי", "0537778899")
     private val maya = contact(3, "Maya Ben David", "0584443322")
 
+    /**
+     * The car library reads androidx.car.app.minCarApiLevel during the host handshake and
+     * throws IllegalArgumentException when it is absent - the host then shows "has
+     * encountered an unexpected error" before any screen is built. The template tests never
+     * touch the handshake, so this checks the merged manifest directly.
+     */
+    @Test
+    fun theCarHostFindsTheMinApiLevelItRequires() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val info = context.packageManager.getApplicationInfo(
+            context.packageName,
+            android.content.pm.PackageManager.GET_META_DATA,
+        )
+        val level = info.metaData?.getInt("androidx.car.app.minCarApiLevel", 0) ?: 0
+        assertTrue("minCarApiLevel must be declared and at least 1, was $level", level >= 1)
+        assertTrue("the car app descriptor must be present", info.metaData?.containsKey("com.google.android.gms.car.application") == true)
+    }
+
     @Before
     fun seed() {
         CarData.contacts = listOf(dana, avi, maya)

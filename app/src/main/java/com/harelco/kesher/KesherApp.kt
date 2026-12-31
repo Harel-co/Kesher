@@ -45,5 +45,30 @@ class KesherApp : Application() {
         fun crashFile(context: Context): File = File(context.filesDir, "last-crash.txt")
         fun lastCrash(context: Context): String? =
             crashFile(context).takeIf { it.exists() }?.readText()?.takeIf { it.isNotBlank() }
+
+        /**
+         * Everything worth knowing about a failure, whether or not anything crashed: the car
+         * host swallows its own exceptions, so the car log is often the only trace there is.
+         */
+        fun problemReport(context: Context): String {
+            val permissions = listOf(
+                "contacts" to android.Manifest.permission.READ_CONTACTS,
+                "callLog" to android.Manifest.permission.READ_CALL_LOG,
+                "phone" to android.Manifest.permission.CALL_PHONE,
+            ).joinToString(", ") { (name, permission) ->
+                val granted = context.checkSelfPermission(permission) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                "$name=$granted"
+            }
+            val header = buildString {
+                appendLine("== app ==")
+                appendLine("version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                appendLine("android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+                appendLine("permissions: $permissions")
+            }
+            val car = com.harelco.kesher.car.CarLog.read(context) ?: "nothing recorded - the car app has not run on this build"
+            val crash = lastCrash(context) ?: "no crash recorded"
+            return header + "\n== car ==\n" + car + "\n\n== last crash ==\n" + crash
+        }
     }
 }

@@ -44,6 +44,7 @@ import com.harelco.kesher.ui.screens.SettingsScreen
 import android.content.Intent
 import android.widget.Toast
 import com.harelco.kesher.KesherApp
+import com.harelco.kesher.car.CarLog
 import com.harelco.kesher.R
 import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.util.Calls
@@ -112,10 +113,10 @@ fun KesherRoot(viewModel: KesherViewModel) {
             defaultFilterCar = defaultFilterCar,
             onDefaultFilterPhone = viewModel::setDefaultFilterPhone,
             onDefaultFilterCar = viewModel::setDefaultFilterCar,
-            crashReportAvailable = KesherApp.lastCrash(context) != null,
+            crashReportAvailable = true,
             onShareCrashReport = {
-                val report = KesherApp.lastCrash(context)
-                if (report != null) {
+                val report = KesherApp.problemReport(context)
+                if (report.isNotBlank()) {
                     val intent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_SUBJECT, "Kesher crash report")

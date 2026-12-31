@@ -54,5 +54,14 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
+
+        <!--
+          The car library reads this in AppInfo during the host handshake and throws
+          IllegalArgumentException when it is missing, which the host reports as
+          "has encountered an unexpected error" before any of our code runs.
+        -->
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
     </application>
 </manifest>

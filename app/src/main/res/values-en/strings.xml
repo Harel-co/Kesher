@@ -129,7 +129,7 @@
     <string name="label_icon_none">No icon</string>
     <string name="labels_hint_reorder">Long-press a filter chip to open label management, which is also where the order is changed.</string>
     <string name="settings_support">Support</string>
-    <string name="settings_share_crash">Send the last crash report</string>
+    <string name="settings_share_crash">Send problem report</string>
     <string name="number_copied">Number copied</string>
     <string name="whatsapp_no_row">No WhatsApp entry for this contact - opening the chat</string>
     <string name="whatsapp_no_handler">WhatsApp did not answer the call intent - opening the chat</string>
@@ -141,4 +141,6 @@
     <string name="label_cat_transport">Transport</string>
     <string name="label_cat_food">Food</string>
     <string name="label_cat_other">Other</string>
+    <string name="car_error_title">Kesher error</string>
+    <string name="car_error_body">This screen failed to load. The details are saved in the app and can be sent from Settings.</string>
 </resources>
