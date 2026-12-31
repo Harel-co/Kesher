@@ -41,6 +41,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.harelco.kesher.data.Contact
@@ -70,6 +75,8 @@ fun FavoritesScreen(
     onCall: (Contact) -> Unit,
     onOpenContact: (Contact) -> Unit,
     onMove: (Int, Int) -> Unit,
+    // Contacts whose last call was missed and not yet returned: they carry a dot on the tile.
+    owedCallIds: Set<Long> = emptySet(),
 ) {
     var reorderMode by remember { mutableStateOf(false) }
     val filtered = remember(favorites, labels, selectedLabel) {
@@ -124,6 +131,7 @@ fun FavoritesScreen(
                 items(filtered, key = { it.id }) { contact ->
                     FavoriteTile(
                         contact = contact,
+                        owedCall = contact.id in owedCallIds,
                         label = labels[contact.id]?.firstOrNull(),
                         onClick = { onCall(contact) },
                         onLongClick = { onOpenContact(contact) },
@@ -138,10 +146,12 @@ fun FavoritesScreen(
 @Composable
 private fun FavoriteTile(
     contact: Contact,
+    owedCall: Boolean,
     label: String?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val missedCallLabel = stringResource(R.string.a11y_missed_call_badge)
     Column(
         modifier = Modifier
             .clip(MaterialTheme.shapes.large)
@@ -153,12 +163,26 @@ private fun FavoriteTile(
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ContactAvatar(
-            name = contact.name,
-            initials = contact.initials,
-            photoUri = contact.photoUri,
-            size = 88.dp,
-        )
+        Box {
+            ContactAvatar(
+                name = contact.name,
+                initials = contact.initials,
+                photoUri = contact.photoUri,
+                size = 88.dp,
+            )
+            if (owedCall) {
+                // A missed call he has not returned: one dot, no numbers to read while walking.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.error)
+                        .semantics { contentDescription = missedCallLabel },
+                )
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             text = contact.name,

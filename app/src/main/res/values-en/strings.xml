@@ -200,4 +200,7 @@
     <string name="recents_search_empty_body">Try another name, or digits from the number</string>
     <string name="car_more_favorites">More favorites</string>
     <string name="car_diagnostics_body">What this head unit allows on one screen</string>
+    <string name="a11y_missed_call_badge">Missed call not returned</string>
+    <string name="settings_missed_badges">Mark unreturned missed calls</string>
+    <string name="settings_missed_badges_body">A dot on a favorite whose missed call you have not returned</string>
 </resources>

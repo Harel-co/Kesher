@@ -141,6 +141,27 @@ class ScreenshotTest {
     }
 
     @Test
+    fun favoritesWithMissedCall() {
+        paparazzi.snapshot(name = "favoritesWithMissedCall") {
+            Hebrew {
+                FavoritesScreen(
+                    favorites = contacts.take(4),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    labelIcons = emptyMap(),
+                    labels = mapOf(contacts[0].id to setOf("חברים")),
+                    selectedLabel = null,
+                    onSelectLabel = {},
+                    onManageLabels = {},
+                    onCall = {},
+                    onOpenContact = {},
+                    onMove = { _, _ -> },
+                    owedCallIds = setOf(contacts[0].id, contacts[2].id),
+                )
+            }
+        }
+    }
+
+    @Test
     fun recents() {
         paparazzi.snapshot(name = "recents") {
             Hebrew {

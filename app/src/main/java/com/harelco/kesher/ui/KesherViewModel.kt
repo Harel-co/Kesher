@@ -46,6 +46,7 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     val defaultFilterPhone: StateFlow<String?> = prefs.defaultFilterPhone
     val defaultFilterCar: StateFlow<String?> = prefs.defaultFilterCar
     val directCall: StateFlow<Boolean> = prefs.directCall
+    val missedBadges: StateFlow<Boolean> = prefs.missedBadges
     val language: StateFlow<String> = prefs.language
     val themeMode: StateFlow<String> = prefs.themeMode
 
@@ -172,6 +173,8 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
         order.add(to, moved)
         prefs.setLabelOrder(order)
     }
+
+    fun setMissedBadges(enabled: Boolean) = prefs.setMissedBadges(enabled)
 
     fun setDirectCall(enabled: Boolean) = prefs.setDirectCall(enabled)
 

@@ -61,6 +61,7 @@ import com.harelco.kesher.data.KesherBackup
 import com.harelco.kesher.data.Contact
 import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.data.PrefsStore
+import com.harelco.kesher.data.contactsWithUnreturnedMissedCall
 import com.harelco.kesher.util.TextUtils
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactActions
@@ -83,6 +84,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val labels by viewModel.labels.collectAsStateWithLifecycle()
     val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
+    val missedBadges by viewModel.missedBadges.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val labelIcons by viewModel.labelIcons.collectAsStateWithLifecycle()
@@ -177,6 +179,11 @@ fun KesherRoot(viewModel: KesherViewModel) {
         }
     }
 
+    // A favorite whose last call was missed and never returned gets a dot on its tile.
+    // The dots are a setting, on by default: off means the favorites grid is exactly as it was.
+    val owedCallIds = remember(callLog, missedBadges) {
+        if (missedBadges) contactsWithUnreturnedMissedCall(callLog) else emptySet()
+    }
     val placeCall: (String) -> Unit = { number -> Calls.place(context, number, directCall) }
     val detail = detailId?.let { id -> contacts.firstOrNull { it.id == id } }
 
@@ -188,9 +195,11 @@ fun KesherRoot(viewModel: KesherViewModel) {
             themeMode = themeMode,
             language = language,
             directCall = directCall,
+            missedBadges = missedBadges,
             onThemeMode = viewModel::setThemeMode,
             onLanguage = viewModel::setLanguage,
             onDirectCall = viewModel::setDirectCall,
+            onMissedBadges = viewModel::setMissedBadges,
             onManageLabels = { showLabelSheet = true },
             labelOrder = labelOrder,
             defaultFilterPhone = defaultFilterPhone,
@@ -450,6 +459,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onCall = { contact -> contact.primaryNumber?.let(placeCall) },
                             onOpenContact = { contact -> detailId = contact.id },
                             onMove = viewModel::moveFavorite,
+                            owedCallIds = owedCallIds,
                         )
                         TAB_RECENTS -> RecentsScreen(
                             calls = callLog,

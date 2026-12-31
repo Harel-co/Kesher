@@ -40,6 +40,9 @@ class PrefsStore(context: Context) {
     private val _labelOrder = MutableStateFlow(readLabelOrder())
     val labelOrder: StateFlow<List<String>> = _labelOrder.asStateFlow()
 
+    private val _missedBadges = MutableStateFlow(prefs.getBoolean(KEY_MISSED_BADGES, true))
+    val missedBadges: StateFlow<Boolean> = _missedBadges.asStateFlow()
+
     private val _directCall = MutableStateFlow(prefs.getBoolean(KEY_DIRECT_CALL, true))
     val directCall: StateFlow<Boolean> = _directCall.asStateFlow()
 
@@ -141,6 +144,11 @@ class PrefsStore(context: Context) {
     fun setFavorites(ids: List<Long>) {
         _favoriteIds.value = ids
         prefs.edit().putString(KEY_FAVORITES, JSONArray(ids).toString()).apply()
+    }
+
+    fun setMissedBadges(enabled: Boolean) {
+        _missedBadges.value = enabled
+        prefs.edit().putBoolean(KEY_MISSED_BADGES, enabled).apply()
     }
 
     fun setDirectCall(enabled: Boolean) {
@@ -255,6 +263,7 @@ class PrefsStore(context: Context) {
         private const val KEY_DEFAULT_FILTER_PHONE = "default_filter_phone"
         private const val KEY_DEFAULT_FILTER_CAR = "default_filter_car"
         private const val KEY_DIRECT_CALL = "direct_call"
+        private const val KEY_MISSED_BADGES = "missed_call_badges"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"
         const val THEME_SYSTEM = "system"

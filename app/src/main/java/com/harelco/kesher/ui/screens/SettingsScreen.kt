@@ -48,9 +48,11 @@ fun SettingsScreen(
     themeMode: String,
     language: String,
     directCall: Boolean,
+    missedBadges: Boolean = true,
     onThemeMode: (String) -> Unit,
     onLanguage: (String) -> Unit,
     onDirectCall: (Boolean) -> Unit,
+    onMissedBadges: (Boolean) -> Unit = {},
     onManageLabels: () -> Unit,
     labelOrder: List<String>,
     defaultFilterPhone: String?,
@@ -131,6 +133,22 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.width(12.dp))
                 Switch(checked = directCall, onCheckedChange = onDirectCall)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_missed_badges), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = stringResource(R.string.settings_missed_badges_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(checked = missedBadges, onCheckedChange = onMissedBadges)
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
