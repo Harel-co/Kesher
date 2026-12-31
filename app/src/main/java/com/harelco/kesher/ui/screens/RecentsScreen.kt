@@ -17,6 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +42,9 @@ private sealed interface RecentsRow {
     data class Call(val entry: CallEntry, val contact: Contact?) : RecentsRow
 }
 
+/** The quick views above the log: everything, the ones he owes a call, known and unknown. */
+private enum class RecentsFilter { ALL, MISSED, CONTACTS, UNKNOWN }
+
 /** Call log grouped by day, with the contact card one tap away. */
 @Composable
 fun RecentsScreen(
@@ -46,14 +53,28 @@ fun RecentsScreen(
     onOpenContact: (Contact) -> Unit,
     onCallNumber: (String) -> Unit,
     onOpenNumber: (String) -> Unit,
+    onSaveNumber: (String) -> Unit = {},
+    onLookupNumber: (String) -> Unit = {},
 ) {
+    var filter by rememberSaveable { mutableStateOf(RecentsFilter.ALL) }
+    val visible = remember(calls, filter) {
+        calls.filter { call ->
+            when (filter) {
+                RecentsFilter.ALL -> true
+                RecentsFilter.MISSED -> call.type == android.provider.CallLog.Calls.MISSED_TYPE ||
+                    call.type == android.provider.CallLog.Calls.REJECTED_TYPE
+                RecentsFilter.CONTACTS -> call.contactId != null
+                RecentsFilter.UNKNOWN -> call.contactId == null
+            }
+        }
+    }
     val locale = com.harelco.kesher.ui.components.Format.localeFor(
         com.harelco.kesher.util.LocalAppLanguage.current,
     )
-    val rows = remember(calls, locale) {
+    val rows = remember(visible, locale) {
         val out = mutableListOf<RecentsRow>()
         var lastDay = ""
-        for (call in calls) {
+        for (call in visible) {
             val day = Format.dayLabel(call.date, locale)
             if (day != lastDay) {
                 out.add(RecentsRow.Day(day))
@@ -72,7 +93,24 @@ fun RecentsScreen(
         return
     }
 
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            RecentsFilterChip(stringResource(R.string.recents_filter_all), filter == RecentsFilter.ALL) { filter = RecentsFilter.ALL }
+            RecentsFilterChip(stringResource(R.string.recents_filter_missed), filter == RecentsFilter.MISSED) { filter = RecentsFilter.MISSED }
+            RecentsFilterChip(stringResource(R.string.recents_filter_contacts), filter == RecentsFilter.CONTACTS) { filter = RecentsFilter.CONTACTS }
+            RecentsFilterChip(stringResource(R.string.recents_filter_unknown), filter == RecentsFilter.UNKNOWN) { filter = RecentsFilter.UNKNOWN }
+        }
+        if (visible.isEmpty()) {
+            EmptyState(
+                title = stringResource(R.string.recents_filter_empty_title),
+                subtitle = stringResource(R.string.recents_filter_empty_body),
+            )
+            return@Column
+        }
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(rows) { row ->
             when (row) {
                 is RecentsRow.Day -> SectionHeader(row.label)
@@ -83,10 +121,22 @@ fun RecentsScreen(
                         if (row.contact != null) onOpenContact(row.contact) else onOpenNumber(row.entry.number)
                     },
                     onCall = { onCallNumber(row.entry.number) },
+                    onSave = { onSaveNumber(row.entry.number) },
+                    onLookup = { onLookupNumber(row.entry.number) },
                 )
             }
         }
+        }
     }
+}
+
+@Composable
+private fun RecentsFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -96,6 +146,8 @@ private fun CallRow(
     contact: Contact?,
     onOpen: () -> Unit,
     onCall: () -> Unit,
+    onSave: () -> Unit,
+    onLookup: () -> Unit,
 ) {
     val name = contact?.name ?: entry.displayName ?: ltrIsolated(entry.number)
     Row(
@@ -134,6 +186,24 @@ private fun CallRow(
                         val duration = Format.duration(entry.durationSec)
                         if (duration.isNotEmpty()) append(" · ").append(duration)
                     },
+                )
+            }
+        }
+        // A number that is not a contact gets a save button next to the dial button, so saving
+        // it is one press and never a surprise jump away from the log.
+        if (contact == null) {
+            IconButton(onClick = onLookup) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_search),
+                    contentDescription = stringResource(R.string.recents_lookup),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onSave) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_person_add),
+                    contentDescription = stringResource(R.string.recents_save_contact),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

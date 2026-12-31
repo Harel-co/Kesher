@@ -166,4 +166,12 @@
     <string name="selection_label_remove">Remove %s</string>
     <string name="selection_share">Share contacts</string>
     <string name="selection_close">Done</string>
+    <string name="recents_filter_all">All</string>
+    <string name="recents_filter_missed">Missed</string>
+    <string name="recents_filter_contacts">Contacts</string>
+    <string name="recents_filter_unknown">Unknown</string>
+    <string name="recents_filter_empty_title">Nothing in this filter</string>
+    <string name="recents_filter_empty_body">Try another filter above.</string>
+    <string name="recents_save_contact">Save as contact</string>
+    <string name="recents_lookup">Look up on Google</string>
 </resources>

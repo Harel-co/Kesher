@@ -107,6 +107,16 @@ object ContactActions {
         }
 
     /** Shares a small vCard so the other side gets a contact, not just text. */
+    /**
+     * "Lookup": hand the number to Google the way the Google dialer does, so he can see who
+     * called before saving anything.
+     */
+    fun lookup(context: Context, number: String) {
+        val query = Uri.encode(number)
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query"))
+        runCatching { context.startActivity(intent) }
+    }
+
     /** Share several contacts at once as plain text he can paste anywhere. */
     fun shareContacts(context: Context, contacts: List<com.harelco.kesher.data.Contact>) {
         if (contacts.isEmpty()) return

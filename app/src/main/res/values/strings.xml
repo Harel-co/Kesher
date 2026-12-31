@@ -192,4 +192,12 @@
     <string name="selection_label_remove">הסרת %s</string>
     <string name="selection_share">שיתוף אנשי קשר</string>
     <string name="selection_close">סיום בחירה</string>
+    <string name="recents_filter_all">הכל</string>
+    <string name="recents_filter_missed">שלא נענו</string>
+    <string name="recents_filter_contacts">אנשי קשר</string>
+    <string name="recents_filter_unknown">לא מוכרים</string>
+    <string name="recents_filter_empty_title">אין שיחות בסינון הזה</string>
+    <string name="recents_filter_empty_body">אפשר לעבור לסינון אחר למעלה.</string>
+    <string name="recents_save_contact">שמירה כאיש קשר</string>
+    <string name="recents_lookup">חיפוש בגוגל</string>
 </resources>

@@ -54,7 +54,10 @@ import com.harelco.kesher.KesherApp
 import com.harelco.kesher.car.CarLog
 import com.harelco.kesher.R
 import com.harelco.kesher.data.KesherBackup
+import com.harelco.kesher.data.Contact
+import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.data.PrefsStore
+import com.harelco.kesher.util.TextUtils
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactActions
 import androidx.compose.ui.res.painterResource
@@ -90,6 +93,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
     var showMenu by remember { mutableStateOf(false) }
     // Multi-select over contacts, working in the list and in search results alike.
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
+    // A number he never saved, shown in the same card a contact gets.
+    var numberCard by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // Backup is a file he owns: export writes it wherever he picks, import reads one back.
@@ -181,6 +186,39 @@ fun KesherRoot(viewModel: KesherViewModel) {
                 onDismiss = { showLabelSheet = false },
             )
         }
+        return
+    }
+
+    val unsaved = numberCard
+    if (unsaved != null) {
+        val card = Contact(
+            id = -1L,
+            lookupKey = "",
+            name = unsaved,
+            photoUri = null,
+            starred = false,
+            numbers = listOf(PhoneNumber(unsaved, TextUtils.normalizeNumber(unsaved), "")),
+        )
+        ContactDetailScreen(
+            contact = card,
+            labels = emptySet(),
+            labelOrder = labelOrder,
+            calls = callLog.filter { it.number == unsaved || it.normalized == card.numbers.first().normalized },
+            isFavorite = false,
+            isSavedContact = false,
+            onBack = { numberCard = null },
+            onCall = placeCall,
+            onToggleFavorite = {},
+            onToggleLabel = {},
+            onEditContact = { Calls.addContact(context, unsaved) },
+            onManageLabels = {},
+            onShareContact = { ContactActions.shareContact(context, card) },
+            onSms = { number -> ContactActions.sms(context, number) },
+            onWhatsAppChat = { number -> ContactActions.whatsAppChat(context, number) },
+            onWhatsAppCall = { video -> ContactActions.whatsAppCall(context, -1L, unsaved, video) },
+            onDeleteContact = {},
+            onDeleteFailed = {},
+        )
         return
     }
 
@@ -354,7 +392,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             contactById = { id -> id?.let { cid -> contacts.firstOrNull { it.id == cid } } },
                             onOpenContact = { contact -> detailId = contact.id },
                             onCallNumber = placeCall,
-                            onOpenNumber = { number -> Calls.addContact(context, number) },
+                            onOpenNumber = { number -> numberCard = number },
+                            onSaveNumber = { number -> Calls.addContact(context, number) },
+                            onLookupNumber = { number -> ContactActions.lookup(context, number) },
                         )
                         TAB_CONTACTS -> ContactsScreen(
                             contacts = contacts,

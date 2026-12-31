@@ -79,6 +79,8 @@ fun ContactDetailScreen(
     onWhatsAppCall: (Boolean) -> Unit,
     onDeleteContact: () -> Unit,
     onDeleteFailed: () -> Unit,
+    /** False for a number he never saved: the same card, without the contact-only actions. */
+    isSavedContact: Boolean = true,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     Scaffold(
@@ -94,15 +96,22 @@ fun ContactDetailScreen(
                     IconButton(onClick = onShareContact) {
                         Icon(painterResource(id = R.drawable.ic_share), contentDescription = stringResource(R.string.contact_share))
                     }
-                    IconButton(onClick = onToggleFavorite) {
-                        Icon(
-                            painter = painterResource(id = if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline),
-                            contentDescription = stringResource(R.string.contact_favorite),
-                            tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (isSavedContact) {
+                        IconButton(onClick = onToggleFavorite) {
+                            Icon(
+                                painter = painterResource(id = if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline),
+                                contentDescription = stringResource(R.string.contact_favorite),
+                                tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     IconButton(onClick = onEditContact) {
-                        Icon(painterResource(id = R.drawable.ic_edit), contentDescription = stringResource(R.string.labels_edit))
+                        Icon(
+                            painter = painterResource(id = if (isSavedContact) R.drawable.ic_edit else R.drawable.ic_person_add),
+                            contentDescription = stringResource(
+                                if (isSavedContact) R.string.labels_edit else R.string.recents_save_contact
+                            ),
+                        )
                     }
                 },
             )
@@ -174,7 +183,7 @@ fun ContactDetailScreen(
                 }
             }
 
-            item {
+            if (isSavedContact) item {
                 SectionHeader(stringResource(R.string.labels_section), modifier = Modifier.padding(top = 12.dp))
                 // Chips wrap onto as many lines as they need: with many labels a single row ran
                 // off the screen and left a scrollbar taller than the chips themselves.
