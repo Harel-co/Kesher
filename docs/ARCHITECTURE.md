@@ -40,6 +40,7 @@ app/src/test/           unit, screenshot and manifest tests
 | `ui/screens/RecentsScreen.kt` | Call log with quick filters and unknown-number actions. |
 | `ui/screens/SearchResults.kt` | Results for the contacts search, name and number matches. |
 | `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, per-surface default filter, backup/restore, crash report. |
+| `ui/screens/BlocklistScreen.kt` | Kesher's own blocked numbers, the call-screening role state, the request for the role, and a way into the phone's own blocked-numbers screen. |
 | `ui/screens/ManageLabelsSheet.kt` | Create, rename, reorder, delete labels and pick their icons. |
 | `ui/components/` | `Common.kt` (avatars, chips row, search field, empty state, selection), `Format.kt` (dates, durations, numbers), `LabelIcons.kt` (the icon set a label can carry). |
 | `car/CarScreens.kt` | Car templates: the base screen (back action, error template, call helpers), search, the label filter, the number picker, the dial pad. |
@@ -51,6 +52,8 @@ app/src/test/           unit, screenshot and manifest tests
 | `data/PrefsStore.kt` | All app-owned state in `SharedPreferences` (`kesher.prefs`) plus the `StateFlow`s the UI collects. |
 | `data/Backup.kt` | The JSON backup format and its parser. |
 | `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
+| `service/BlockScreeningService.kt` | The `CallScreeningService` that refuses incoming calls from the blocklist. Fails open: an unreadable number or any exception lets the call ring. Inert unless Kesher holds the call-screening role. |
+| `util/CallScreening.kt` | `isCallScreener(context)`: whether Kesher holds `ROLE_CALL_SCREENING` right now. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
 | `util/Locale.kt` | `Context.withLanguage(tag)`, the configuration context that drives the language switch. |
@@ -146,6 +149,8 @@ it filters as digits are typed. Switching tabs clears the query, so a search nev
 showing results with no field to clear it.
 
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
+
+**Blocked numbers.** Kesher keeps its own blocklist in `kesher.prefs` (`blocked_numbers`, normalized numbers) and refuses those calls through `BlockScreeningService`. That service only runs while Kesher holds the call-screening role, which the user grants in a system dialog from the blocklist screen; without the role the screen says so plainly instead of pretending to block. With the role and READ_CONTACTS - which Kesher already holds - Android asks the service about every incoming call, contacts included; emergency calls and calls a VoIP app manages itself never reach screening at all. Nothing here writes the phone's own blocklist: that is a system privilege, and the screen links to the system list instead.
 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card.
 

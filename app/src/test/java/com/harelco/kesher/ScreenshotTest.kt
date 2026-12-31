@@ -38,6 +38,7 @@ import com.harelco.kesher.ui.screens.ContactsScreen
 import com.harelco.kesher.ui.screens.FavoritesScreen
 import com.harelco.kesher.ui.screens.KeypadScreen
 import com.harelco.kesher.ui.screens.RecentsScreen
+import com.harelco.kesher.ui.screens.BlocklistScreen
 import com.harelco.kesher.ui.screens.SettingsScreen
 import com.harelco.kesher.ui.theme.KesherTheme
 import com.harelco.kesher.util.withLanguage
@@ -371,6 +372,38 @@ class ScreenshotTest {
                     onWhatsAppCall = { },
                     onDeleteContact = {},
                     onDeleteFailed = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun blocklist() {
+        paparazzi.snapshot(name = "blocklist") {
+            Hebrew {
+                BlocklistScreen(
+                    blocked = setOf("0501234567", "039876543", "0526667778"),
+                    isScreener = true,
+                    onBlock = {},
+                    onUnblock = {},
+                    onRequestRole = {},
+                    onBack = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun blocklistWithoutRole() {
+        paparazzi.snapshot(name = "blocklistWithoutRole") {
+            Hebrew {
+                BlocklistScreen(
+                    blocked = setOf("0501234567"),
+                    isScreener = false,
+                    onBlock = {},
+                    onUnblock = {},
+                    onRequestRole = {},
+                    onBack = {},
                 )
             }
         }

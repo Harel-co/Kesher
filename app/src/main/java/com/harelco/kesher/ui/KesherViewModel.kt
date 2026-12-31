@@ -47,6 +47,7 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     val defaultFilterCar: StateFlow<String?> = prefs.defaultFilterCar
     val directCall: StateFlow<Boolean> = prefs.directCall
     val missedBadges: StateFlow<Boolean> = prefs.missedBadges
+    val blockedNumbers: StateFlow<Set<String>> = prefs.blockedNumbers
     val language: StateFlow<String> = prefs.language
     val themeMode: StateFlow<String> = prefs.themeMode
 
@@ -175,6 +176,10 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setMissedBadges(enabled: Boolean) = prefs.setMissedBadges(enabled)
+
+    fun blockNumber(number: String) = prefs.blockNumber(number)
+
+    fun unblockNumber(number: String) = prefs.unblockNumber(number)
 
     fun setDirectCall(enabled: Boolean) = prefs.setDirectCall(enabled)
 

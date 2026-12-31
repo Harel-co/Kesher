@@ -203,4 +203,15 @@
     <string name="a11y_missed_call_badge">Missed call not returned</string>
     <string name="settings_missed_badges">Mark unreturned missed calls</string>
     <string name="settings_missed_badges_body">A dot on a favorite whose missed call you have not returned</string>
+    <string name="settings_calls">Calls</string>
+    <string name="blocklist_title">Blocked numbers</string>
+    <string name="blocklist_role_on">Kesher screens incoming calls on this phone, so numbers on this list will not ring.</string>
+    <string name="blocklist_role_off">Kesher is not the call screener on this phone, so numbers on this list will still ring. You can ask for the role here.</string>
+    <string name="blocklist_role_ask">Make Kesher the call screener</string>
+    <string name="blocklist_add_hint">Number to block</string>
+    <string name="blocklist_add">Block</string>
+    <string name="blocklist_open_system">Open the phone\'s own blocked numbers</string>
+    <string name="blocklist_empty_title">No blocked numbers</string>
+    <string name="blocklist_empty_body">Add a number and calls from it will not ring.</string>
+    <string name="blocklist_remove">Remove from the list</string>
 </resources>
