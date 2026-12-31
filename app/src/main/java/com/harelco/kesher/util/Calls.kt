@@ -2,6 +2,8 @@ package com.harelco.kesher.util
 
 import android.Manifest
 import android.content.Context
+import android.os.Bundle
+import android.telecom.TelecomManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -30,6 +32,30 @@ object Calls {
         val intent = Intent(if (direct && canCallDirectly(context)) Intent.ACTION_CALL else Intent.ACTION_DIAL, uri)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         launch(context, intent)
+    }
+
+    /**
+     * Places a call from the car, where an activity intent cannot work.
+     *
+     * A car app runs as a background service, and on Android 10+ a background app cannot start
+     * an activity: ACTION_CALL from here is blocked, silently, which reads on the head unit as a
+     * button that does nothing. TelecomManager.placeCall hands the number to telecom without an
+     * activity start, which is the route a car app is meant to use.
+     *
+     * Returns false when the call could not be placed, so the caller can say so on the screen
+     * instead of leaving the driver tapping a dead button.
+     */
+    fun placeFromCar(context: Context, number: String): Boolean {
+        if (number.isBlank() || !canCallDirectly(context)) return false
+        val telecom = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return false
+        return try {
+            telecom.placeCall(Uri.fromParts("tel", number, null), Bundle())
+            true
+        } catch (e: SecurityException) {
+            false
+        } catch (e: Exception) {
+            false
+        }
     }
 
     /** Opens the native dialer on an empty keypad. */

@@ -156,6 +156,11 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 - `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, recents, contacts, keypad.
 - `CarData` loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
 - Favorites tab: a grid of people, and nothing but people. The label filter and "show all" are icon actions on the strip, because the host allows zero actions with a custom title; the active filter shows in the template title.
+- **Calling from the car** goes through `Calls.placeFromCar`, which uses `TelecomManager.placeCall`
+  and not an activity intent. A car app is a background service, and a background app cannot start
+  an activity on Android 10+, so `ACTION_CALL` from here is blocked without an error - the button
+  just does nothing. Telecom needs `CALL_PHONE`; without it, or if telecom refuses, the car pushes
+  a notice screen instead of pretending the call happened.
 - Contacts tab: one alphabetical list with a search row at the top. Tapping a person calls them; a person with several numbers opens the number picker.
 - Recents tab: the call log, newest first, with the missed or blocked icon where that is the point of the row.
 - Keypad tab: the host's keypad template with Hebrew letters as secondary key text. The typed number survives redraws and clears once the call is placed.

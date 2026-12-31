@@ -125,7 +125,9 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
         if (number.isBlank()) return
         // Without CALL_PHONE the phone app falls back to ACTION_DIAL, which opens a dialer on
         // the phone's screen - invisible to a driver. Say so on the car instead.
-        if (!Calls.canCallDirectly(carContext)) {
+        // placeFromCar goes through telecom, because an activity intent from a car app service is
+        // blocked on Android 10+ and fails with nothing on screen.
+        if (!Calls.placeFromCar(carContext, number)) {
             screenManager.push(
                 CarNoticeScreen(
                     carContext,
@@ -133,9 +135,7 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
                     str(R.string.car_cannot_call_body),
                 )
             )
-            return
         }
-        Calls.place(carContext, number, direct = true)
     }
 
     protected fun iconFor(context: Context, contact: Contact?): CarIcon? {
