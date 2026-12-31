@@ -168,6 +168,9 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
   unusable exactly when it is needed; letters are buttons and stay usable, and they cover Hebrew as
   well as Latin. `CarSearchScreen` (the `SearchTemplate`) is still there for parked use.
+- The favorites grid uses `ITEM_SIZE_MEDIUM`, because the host derives the column count from the
+  item size and large gave three across where the native dialer shows five. The preview renderer
+  in this repo does not model item size, so the column count can only be checked on a head unit.
 - How many items a screen may show is the host's number, not ours: `contentLimit()` asks
   `ConstraintManager` for the grid and list limits (car API level 7 and up, uncapped below that).
   The favorites grid and the contacts list use it instead of the fixed six and twenty-five they

@@ -288,7 +288,10 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         return GridTemplate.Builder()
             .setHeader(header)
             .setSingleList(gridItems.build())
-            .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
+            // Medium, not large: the host decides the column count from the item size, and large
+            // gave three across on his head unit where the native dialer shows five. Medium is the
+            // closest the library gets to that density.
+            .setItemSize(GridTemplate.ITEM_SIZE_MEDIUM)
             .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
             .setActionStrip(
                 androidx.car.app.model.ActionStrip.Builder()
