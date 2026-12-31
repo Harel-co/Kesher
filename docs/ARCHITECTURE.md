@@ -196,7 +196,7 @@ Toolchain: JDK 17 or 21, Android SDK 36, Gradle 8.13 (a wrapper is included: `./
 
 On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`.
 
-**Signing.** Release builds are signed from `keystore.properties` in the repo root, which is not committed:
+**Signing.** Release builds are signed from `keystore.properties` in the repo root, which is not committed. Debug builds use the standard debug key, so a leaked debuggable build cannot install over a release one:
 
 ```
 storeFile=app/kesher-release.jks
@@ -205,7 +205,7 @@ keyAlias=...
 keyPassword=...
 ```
 
-Without that file the build still runs and produces an unsigned release, so a fresh clone never needs a key. Debug builds use the same key when it is present, which lets a stopgap debug APK install over a release build. Never commit a keystore or a password; both are in `.gitignore` and were scrubbed from the history.
+Without that file the build still runs and produces an unsigned release, so a fresh clone never needs a key. `.gitignore` covers `*.jks`, `*.keystore` and `keystore.properties`, and the keystore and its password were scrubbed from the history. `android:dataExtractionRules` excludes everything Kesher owns from cloud backup and device transfer, on top of `allowBackup="false"`.
 
 **Screenshots.** Paparazzi renders every screen without a device. Output lands in `app/build/reports/paparazzi/debug/`, with a run manifest in `runs/*.js` mapping each render name to its PNG. The README images are copied from there, so they always match the current UI and always use fabricated data.
 
