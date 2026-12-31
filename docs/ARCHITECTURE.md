@@ -1,0 +1,213 @@
+# Kesher architecture
+
+How the app is put together, so someone who has never seen it (or an agent picking it up cold) can change it without breaking the Hebrew, the car, or the signing.
+
+Kesher is a single-module Android app. It reads the phone's own address book and call log through `ContentResolver`, shows them in Jetpack Compose, and places calls by handing a `tel:` intent to whatever dialer the phone has. It owns exactly one kind of data itself: the user's arrangement (which contacts are favorites, in what order, and which labels they carry). It has no `INTERNET` permission and makes no network calls.
+
+```
+app/src/main/java/com/harelco/kesher/
+  KesherApp.kt          Application: repositories, prefs, crash recorder
+  MainActivity.kt       permissions gate, language and theme, Compose host
+  ui/
+    KesherRoot.kt       phone shell: tabs, search, selection bar, overlays
+    KesherViewModel.kt  one view model for the whole app
+    theme/Theme.kt      colors and typography
+    components/         shared pieces (avatars, chips, search field, formatting)
+    screens/            one file per screen
+  car/                  Android Auto app (templates)
+  data/                 repositories, prefs, backup format, models
+  util/                 text matching, calling, contact actions, locale
+app/src/main/res/
+  values/               Hebrew, the default
+  values-en/            English
+  drawable/ mipmap-*/   icons and launcher
+  xml/automotive_app_desc.xml
+app/src/test/           unit, screenshot and manifest tests
+```
+
+## The pieces
+
+| File | What it owns |
+|---|---|
+| `KesherApp.kt` | Lazy singletons for `ContactRepository`, `CallLogRepository`, `PrefsStore`. Installs the crash recorder that writes `last-crash.txt`. Builds the problem report the Settings screen can share. |
+| `MainActivity.kt` | Asks for the three runtime permissions, then hosts Compose. Wraps the tree in a configuration context for the chosen language, provides `LocalLayoutDirection`, and pins `LocalActivityResultRegistryOwner` so the permission and file-picker launchers resolve. |
+| `ui/KesherRoot.kt` | The phone shell: four tabs (favorites, recents, contacts, keypad), the search field, the multi-select bar, and the overlays (contact card, unsaved-number card, settings, label sheet). |
+| `ui/KesherViewModel.kt` | Holds contacts and the call log, mirrors the prefs flows, and implements every mutation the screens call. |
+| `ui/screens/FavoritesScreen.kt` | Photo grid, label chips, reorder mode (drag), empty states. |
+| `ui/screens/ContactsScreen.kt` | Full list with letter headers, selection, call and open actions. |
+| `ui/screens/ContactDetailScreen.kt` | The contact card: numbers, per-contact history, call/SMS/WhatsApp/edit/share/delete. |
+| `ui/screens/KeypadScreen.kt` | Dial pad; filters contacts by digits or T9 letters as you type. |
+| `ui/screens/RecentsScreen.kt` | Call log with quick filters and unknown-number actions. |
+| `ui/screens/SearchResults.kt` | Cross-screen search results, name and number matches. |
+| `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, per-surface default filter, backup/restore, crash report. |
+| `ui/screens/ManageLabelsSheet.kt` | Create, rename, reorder, delete labels and pick their icons. |
+| `ui/components/` | `Common.kt` (avatars, chips row, search field, empty state, selection), `Format.kt` (dates, durations, numbers), `LabelIcons.kt` (the icon set a label can carry). |
+| `car/CarScreens.kt` | Every car template: tabs, favorites grid, contact list, recents, keypad, number picker. |
+| `car/CarMainScreen.kt` | The root car screen, the tab host, and the loading state. |
+| `car/CarData.kt` | Snapshot of contacts, favorites, recents, labels the car screens draw. |
+| `car/CarLog.kt` | On-disk record of what the car path did, because the car host swallows exceptions. |
+| `data/ContactRepository.kt` | Reads `ContactsContract` into `Contact` objects, grouped by contact id, sorted with a Hebrew collator. |
+| `data/CallLogRepository.kt` | Reads `CallLog`, joins each row to a contact by number. |
+| `data/PrefsStore.kt` | All app-owned state in `SharedPreferences` (`kesher.prefs`) plus the `StateFlow`s the UI collects. |
+| `data/Backup.kt` | The JSON backup format and its parser. |
+| `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
+| `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
+| `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
+| `util/Locale.kt` | `Context.withLanguage(tag)`, the configuration context that drives the language switch. |
+
+## Data model
+
+```kotlin
+data class PhoneNumber(val number: String, val normalized: String, val label: String)
+
+data class Contact(
+    val id: Long,              // ContactsContract contact id
+    val lookupKey: String,     // stable across syncs, used to open the system card
+    val name: String,          // sanitized; falls back to the number when there is no name
+    val photoUri: String?,
+    val starred: Boolean,
+    val numbers: List<PhoneNumber>,   // de-duplicated by normalized number
+)
+
+data class CallEntry(
+    val id: Long, val number: String, val normalized: String,
+    val cachedName: String?, val type: Int, val date: Long,
+    val durationSec: Long, val contactId: Long?,   // null when no contact matched
+)
+```
+
+`normalized` is digits only, with `972` and `00972` rewritten to a leading `0`. `tailKey` is the last seven digits, used as a forgiving join key when a number is stored with a different prefix.
+
+**App-owned state** lives in `SharedPreferences` under `kesher.prefs`:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `favorites` | JSON array of contact ids | Favorites, in the order the user arranged them |
+| `labels` | JSON object `{contactId: [label, ...]}` | Labels per contact |
+| `label_order` | JSON array of strings | Chip order; defaults to `עבודה`, `אישי`, `חברים` |
+| `label_icons` | JSON object `{label: iconKey}` | Optional icon per label |
+| `default_filter_phone` | string or absent | Which chip the phone opens on |
+| `default_filter_car` | string or absent | Which chip the car opens on |
+| `direct_call` | boolean, default true | Call straight away, or open the dialer first |
+| `language` | `he` or `en` | Interface language, default `he` |
+| `theme_mode` | `system`, `light`, `dark` | Theme |
+
+Files in the app's private storage: `last-crash.txt` (last uncaught exception) and `car-log.txt` (capped at 64 KB).
+
+**Backup format** (`data/Backup.kt`), the only thing the app exports:
+
+```json
+{ "app": "kesher", "version": 1,
+  "favorites": [12, 88],
+  "labelOrder": ["עבודה", "אישי"],
+  "labels": { "12": ["עבודה"] } }
+```
+
+`fromJson` returns `null` for anything that is not a Kesher backup, so importing the wrong file cannot wipe the arrangement.
+
+## How data flows
+
+1. `KesherApp` creates the repositories and `PrefsStore` lazily.
+2. `KesherViewModel.init` calls `refresh()`: contacts load on `Dispatchers.IO`, then the call log loads against that contact list, then `loading` goes false.
+3. Screens collect `StateFlow`s with `collectAsStateWithLifecycle`. Prefs flows are exposed directly, so a change in `PrefsStore` reaches the UI without a round trip.
+4. A `ContentObserver` on `ContactsContract.Contacts` reloads contacts when the address book changes (a new contact from Google Contacts, a sync, a delete elsewhere).
+5. Call log rows are matched to contacts by normalized number, then by the last seven digits. Unmatched rows keep `contactId = null` and render as unknown numbers.
+
+## Phone flows
+
+**Startup.** `MainActivity` checks `READ_CONTACTS`, `READ_CALL_LOG` and `CALL_PHONE`. Missing: a full-screen explanation with a grant button. Granted: `KesherRoot`.
+
+**Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
+
+**Contacts.** Alphabetical list with letter headers, search field focused and keyboard raised on entry. Long-press starts multi-select; the selection bar offers favorite, label add/remove, share and done. A floating button opens Google's own add-contact form.
+
+**Search.** Typing in the field replaces the tab body with results across every contact: name tokens (all tokens must match, Hebrew folded, niqqud stripped), and digit matches against numbers.
+
+**Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
+
+**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card.
+
+**Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
+
+**Settings.** Language, theme, direct call, per-surface default filter, manage labels, export/import backup, share the problem report.
+
+## Car flows
+
+The car app is a templated app (`androidx.car.app`), category `CALLING`. The host binds `KesherCarAppService`, which creates `KesherCarSession`, which returns `CarMainScreen`.
+
+- `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, contacts, recents, keypad.
+- `CarData` loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done.
+- Favorites tab: grid of favorite tiles, filtered by the car default chip.
+- Contacts tab: rows with photo, name and number; a contact with several numbers opens a number picker instead of dialing blindly.
+- Recents tab: same call log, contact rows where possible.
+- Keypad tab: a Hebrew/Latin letter grid for search plus digits, so a name can be found while driving.
+
+**Two things that will bite you in the car path:**
+1. `androidx.car.app.AppInfo` throws `IllegalArgumentException("Min API level not declared in manifest (androidx.car.app.minCarApiLevel)")` during the host handshake if the manifest meta-data is missing. The host then shows "has encountered an unexpected error" before any app code runs. The manifest carries `androidx.car.app.minCarApiLevel = 1`; `CarScreensTest` asserts the merged manifest so it cannot silently disappear.
+2. The host catches its own exceptions, so a crash never reaches the app's uncaught handler. Anything that goes wrong in the car path has to be written to `CarLog` to be visible at all.
+
+## Language, RTL and numbers
+
+- `values/` is Hebrew and is the default; `values-en/` is English. Strings are never hardcoded in composables.
+- The language is a display choice, not a data filter: Hebrew contacts are found and shown in English mode, in the phone and in the car.
+- `MainActivity` wraps the tree in `Context.withLanguage(tag)` and provides `LocalContext`, `LocalResources`, `LocalConfiguration` and `LocalLayoutDirection`, so a switch takes effect without restarting.
+- Phone numbers are rendered with `ltrIsolated` (U+2066 … U+2069) so a number inside a Hebrew sentence keeps its digits in order.
+- Names are sanitized (`TextUtils.sanitizeName`) of direction marks and zero-width characters before display, because a name made only of marks used to render an empty row.
+
+## Tests
+
+45 tests, all JVM (Robolectric and Paparazzi), no device needed.
+
+| File | Covers |
+|---|---|
+| `TextUtilsTest` | Folding, normalization, T9, initials, name matching |
+| `PrefsStoreTest` | Favorites, labels, chip order, defaults, rename and delete |
+| `BackupTest` | Round trip, foreign file rejection |
+| `LocaleTest` | Both resource sets exist and the language switch resolves |
+| `MainActivityLaunchTest` | Launches the real activity with and without permissions (a startup crash fails the build) |
+| `CarScreensTest` | Every car template renders, plus the manifest meta-data assertion |
+| `ScreenshotTest` | Paparazzi renders of every screen, light and dark |
+
+## Building, signing, testing, screenshots
+
+Toolchain: JDK 17 or 21, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gradlew`). `compileSdk 36`, `minSdk 28`, `targetSdk 36`.
+
+```bash
+./gradlew :app:assembleDebug          # debug APK
+./gradlew :app:assembleRelease        # release APK
+./gradlew :app:testDebugUnitTest      # all 45 tests
+./gradlew :app:recordPaparazziDebug   # re-record the golden screenshots
+./gradlew :app:verifyPaparazziDebug   # compare against them
+```
+
+On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`.
+
+**Signing.** Release builds are signed from `keystore.properties` in the repo root, which is not committed:
+
+```
+storeFile=app/kesher-release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Without that file the build still runs and produces an unsigned release, so a fresh clone never needs a key. Debug builds use the same key when it is present, which lets a stopgap debug APK install over a release build. Never commit a keystore or a password; both are in `.gitignore` and were scrubbed from the history.
+
+**Screenshots.** Paparazzi renders every screen without a device. Output lands in `app/build/reports/paparazzi/debug/`, with a run manifest in `runs/*.js` mapping each render name to its PNG. The README images are copied from there, so they always match the current UI and always use fabricated data.
+
+**APK delivery.** Release APKs are uploaded to the user's Google Drive area and installed by sideload. The car route needs Android Auto developer mode with unknown sources enabled, or the Desktop Head Unit.
+
+## Changing things
+
+- **New string:** add it to `values/strings.xml` (Hebrew) and `values-en/strings.xml` (English). A string that exists in only one file falls back to Hebrew in English mode.
+- **New label icon:** add the drawable, then add the key to `ui/components/LabelIcons.kt` so it appears in the picker.
+- **New car screen:** push it from the current `Screen` and register the template in `CarScreens.kt`; add a render test in `CarScreensTest`.
+- **New screen on the phone:** add a file under `ui/screens`, wire it in `KesherRoot`, and add a Paparazzi render to `ScreenshotTest`.
+
+## Known limitations
+
+- Favorites, labels and chip order are keyed by contact id. Contact ids are stable on one device and across syncs of the same account, but a restore onto a different phone or a different account can point at the wrong contact. A future version should key by `lookupKey` or normalized number.
+- Call log rows are joined to contacts by normalized number and then by the last seven digits, so two contacts whose numbers share a seven-digit tail can be confused in Recents.
+- Contact type labels (`נייד`, `בית`, `עבודה`) are hardcoded Hebrew in `ContactRepository`, so they stay Hebrew in the English interface. They should move to resources.
+- `TextUtils.collator` is a single shared `Collator`, which is not thread-safe. Sorting happens on IO threads today; if a second sorting path is added it needs its own instance.
+- The car path reloads its snapshot per session, so a filter chosen in the car is not remembered across sessions; only the saved car default is.
