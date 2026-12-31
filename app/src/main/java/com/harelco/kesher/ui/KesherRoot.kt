@@ -453,7 +453,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                         )
                         TAB_RECENTS -> RecentsScreen(
                             calls = callLog,
-                            contactById = { id -> id?.let { cid -> contacts.firstOrNull { it.id == cid } } },
+                            contacts = contacts,
                             onOpenContact = { contact -> detailId = contact.id },
                             onCallNumber = placeCall,
                             onOpenNumber = { number -> numberCard = number },

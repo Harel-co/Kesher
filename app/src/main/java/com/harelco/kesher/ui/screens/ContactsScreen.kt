@@ -55,6 +55,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.harelco.kesher.R
@@ -115,6 +120,8 @@ fun ContactsScreen(
     // own contacts list does. Tapping a letter still jumps straight to that section.
     val letters = letterIndex.keys.toList()
     var railHeightPx by remember { mutableIntStateOf(0) }
+    var railTopPx by remember { mutableIntStateOf(0) }
+    val haptics = LocalHapticFeedback.current
     var dragLetter by remember { mutableStateOf(previewDragLetter) }
     var dragFraction by remember { mutableFloatStateOf(if (previewDragLetter != null) 0.45f else 0f) }
     val density = LocalDensity.current
@@ -155,6 +162,7 @@ fun ContactsScreen(
                     // stops above it instead of running underneath it.
                     .padding(top = 6.dp, bottom = 84.dp)
                     .onSizeChanged { railHeightPx = it.height }
+                    .onGloballyPositioned { railTopPx = it.positionInParent().y.roundToInt() }
                     .pointerInput(letters) {
                         detectVerticalDragGestures(
                             onDragStart = { offset ->
@@ -170,6 +178,7 @@ fun ContactsScreen(
                             val letter = letterAt(change.position.y, railHeightPx)
                             if (letter != dragLetter) {
                                 dragLetter = letter
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 jumpTo(letter)
                             }
                         }
@@ -207,11 +216,13 @@ fun ContactsScreen(
 
         val shown = dragLetter
         if (shown != null) {
-            val railHeightDp = with(density) { railHeightPx.toDp() }
-            val bubble = 56.dp
-            val maxTop = if (railHeightDp > bubble) railHeightDp - bubble else 0.dp
-            val raw = railHeightDp * dragFraction - bubble / 2
-            val top = if (raw < 0.dp) 0.dp else if (raw > maxTop) maxTop else raw
+            // Position from the rail's own measured top and height, in the same coordinate space
+            // the finger reports, so the bubble sits under the finger instead of near it.
+            val bubblePx = with(density) { 56.dp.toPx() }
+            val centre = railTopPx + railHeightPx * dragFraction
+            val minY = railTopPx.toFloat()
+            val maxY = (railTopPx + railHeightPx - bubblePx).coerceAtLeast(minY)
+            val top = with(density) { (centre - bubblePx / 2).coerceIn(minY, maxY).toDp() }
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
@@ -219,12 +230,11 @@ fun ContactsScreen(
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     // The rail is the Row's last child, so it sits on the End edge (left in
-                    // Hebrew, right in English). The bubble follows the same edge, which puts it
-                    // beside the rail in both layouts instead of across the avatars.
-                    .align(Alignment.CenterEnd)
+                    // Hebrew, right in English); the bubble follows the same edge.
+                    .align(Alignment.TopEnd)
                     .padding(end = 30.dp)
-                    .offset(y = top - railHeightDp / 2 + 36.dp)
-                    .size(bubble),
+                    .offset(y = top)
+                    .size(56.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(shown, fontSize = 26.sp, fontWeight = FontWeight.Medium)

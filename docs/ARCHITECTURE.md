@@ -126,13 +126,16 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
-**Contacts.** Alphabetical list with letter headers, search field focused and keyboard raised on entry. The letter rail is a Material fast scroller: a letter can be tapped to jump to that section, and dragging the rail scrolls through the sections with the current letter shown in a bubble beside it. The screenshot test cannot drag a rendered frame, so `ContactsScreen` takes a `previewDragLetter` parameter that seeds the drag state for the `contactsFastScroll` render and is null everywhere in the app. While the keyboard is up the bottom navigation bar is not drawn: it would sit behind the keyboard anyway, and Scaffold would keep reserving its height as an empty band above the keyboard. Long-press starts multi-select; the selection bar offers favorite, label add/remove, share and done. A floating button opens Google's own add-contact form.
+**Contacts.** Alphabetical list with letter headers, search field focused and keyboard raised on entry. The letter rail is a Material fast scroller: a letter can be tapped to jump to that section, and dragging the rail scrolls through the sections with the current letter shown in a bubble beside it. The bubble is positioned from the rail's own measured top and height, so it follows the finger rather than an assumed origin, and each letter change ticks the haptic motor. The screenshot test cannot drag a rendered frame, so `ContactsScreen` takes a `previewDragLetter` parameter that seeds the drag state for the `contactsFastScroll` render and is null everywhere in the app. While the keyboard is up the bottom navigation bar is not drawn: it would sit behind the keyboard anyway, and Scaffold would keep reserving its height as an empty band above the keyboard. Long-press starts multi-select; the selection bar offers favorite, label add/remove, share and done. A floating button opens Google's own add-contact form.
 
 **Search.** Each tab that needs a search has its own. Contacts carries the field: typing replaces the
 tab body with results across every contact - name tokens (all tokens must match, Hebrew folded,
 niqqud stripped) and digit matches against numbers. Recents carries a second field that searches
-the call log itself: a name from the log or the contact it resolved to, any digits of the number,
-and it says so plainly when nothing matches rather than showing an empty log. Favorites has no
+the call log itself, and it matches by the same rules as contacts - `TextUtils.nameMatches` (Hebrew
+folded, niqqud stripped, every token must match) and `TextUtils.numberMatches` (the 972 rewrite),
+so a name found on one screen is found on the other. It says so plainly when nothing matches rather
+than showing an empty log, and its rows are rebuilt when the contact list changes, so a rename
+reaches the log. Favorites has no
 field on purpose, because the label chips are the filter there, and the keypad needs none because
 it filters as digits are typed. Switching tabs clears the query, so a search never leaves a tab
 showing results with no field to clear it.

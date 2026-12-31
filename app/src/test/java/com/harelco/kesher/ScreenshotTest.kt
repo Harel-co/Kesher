@@ -146,7 +146,7 @@ class ScreenshotTest {
             Hebrew {
                 RecentsScreen(
                     calls = calls,
-                    contactById = { id -> contacts.firstOrNull { it.id == id } },
+                    contacts = contacts,
                     onOpenContact = {},
                     onCallNumber = {},
                     onOpenNumber = {},

@@ -33,6 +33,7 @@ import com.harelco.kesher.ui.components.EmptyState
 import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.ui.components.SearchField
 import com.harelco.kesher.ui.components.SectionHeader
+import com.harelco.kesher.util.TextUtils
 import com.harelco.kesher.util.ltrIsolated
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
@@ -50,7 +51,7 @@ private enum class RecentsFilter { ALL, MISSED, CONTACTS, UNKNOWN }
 @Composable
 fun RecentsScreen(
     calls: List<CallEntry>,
-    contactById: (Long?) -> Contact?,
+    contacts: List<Contact>,
     onOpenContact: (Contact) -> Unit,
     onCallNumber: (String) -> Unit,
     onOpenNumber: (String) -> Unit,
@@ -61,14 +62,15 @@ fun RecentsScreen(
     // Search over the call history itself: a name, or any run of digits in the number. The app
     // search above the tabs searches contacts, which is a different question.
     var query by rememberSaveable { mutableStateOf("") }
-    val digits = remember(query) { query.filter { it.isDigit() } }
-    val visible = remember(calls, filter, query) {
+    // Keyed on the contact list as well: a rename or a deleted contact has to reach the rows,
+    // and the resolved names are part of what this list is built from.
+    val byId = remember(contacts) { contacts.associateBy { it.id } }
+    val visible = remember(calls, filter, query, byId) {
         calls.filter { call ->
             val matchesQuery = query.isBlank() || run {
-                val name = call.displayName ?: contactById(call.contactId)?.name
-                (name?.contains(query, ignoreCase = true) == true) ||
-                    call.number.contains(query, ignoreCase = true) ||
-                    (digits.isNotEmpty() && call.normalized.contains(digits))
+                val name = call.displayName ?: call.contactId?.let { byId[it]?.name }
+                (name != null && TextUtils.nameMatches(name, query)) ||
+                    TextUtils.numberMatches(call.number, query)
             }
             if (!matchesQuery) return@filter false
             when (filter) {
@@ -83,7 +85,7 @@ fun RecentsScreen(
     val locale = com.harelco.kesher.ui.components.Format.localeFor(
         com.harelco.kesher.util.LocalAppLanguage.current,
     )
-    val rows = remember(visible, locale, calls) {
+    val rows = remember(visible, locale, calls, byId) {
         val out = mutableListOf<RecentsRow>()
         var lastDay = ""
         for (call in visible) {
@@ -92,7 +94,7 @@ fun RecentsScreen(
                 out.add(RecentsRow.Day(day))
                 lastDay = day
             }
-            out.add(RecentsRow.Call(call, contactById(call.contactId)))
+            out.add(RecentsRow.Call(call, call.contactId?.let { byId[it] }))
         }
         out
     }
