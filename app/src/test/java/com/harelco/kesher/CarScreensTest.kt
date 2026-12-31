@@ -145,17 +145,26 @@ class CarScreensTest {
     private fun rowTitles(template: ListTemplate): List<String> =
         template.singleList!!.items.map { (it as Row).title.toString() }
 
+    /** Grid titles with the label chips removed: "All" and the labels themselves are not people. */
+    private fun favoritesOnly(titles: List<String>): List<String> {
+        val chips = CarData.labelOrder.map { it }.toSet()
+        return titles.filterNot { it.removePrefix("✓ ").trim() in chips || it.removePrefix("✓ ").trim() == "הכל" || it.removePrefix("✓ ").trim() == "All" }
+    }
+
     @Test
     fun favoritesKeepHisOrder() {
-        assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), gridTitles(CarFavoritesScreen(carContext)))
+        // The grid opens with the label chips when they fit, so his favorites are the titles after
+        // them, still in his order.
+        val titles = gridTitles(CarFavoritesScreen(carContext))
+        assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), titles.takeLast(3))
     }
 
     @Test
     fun favoritesFollowTheLabelFilter() {
         CarData.selectedLabel = "עבודה"
-        assertEquals(listOf("דנה כהן"), gridTitles(CarFavoritesScreen(carContext)))
+        assertEquals(listOf("דנה כהן"), favoritesOnly(gridTitles(CarFavoritesScreen(carContext))))
         CarData.selectedLabel = "אישי"
-        assertTrue(gridTitles(CarFavoritesScreen(carContext)).isEmpty())
+        assertTrue(favoritesOnly(gridTitles(CarFavoritesScreen(carContext))).isEmpty())
     }
 
     @Test

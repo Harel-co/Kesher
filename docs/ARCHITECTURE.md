@@ -168,6 +168,10 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
   unusable exactly when it is needed; letters are buttons and stay usable, and they cover Hebrew as
   well as Latin. `CarSearchScreen` (the `SearchTemplate`) is still there for parked use.
+- Label chips sit across the top of the favorites grid: "All" first, then his labels in his order,
+  the active one ticked. They are tiles, not titled actions, because his host rejects those. They
+  only appear when they fit without pushing a favorite off the first screen; the filter screen
+  stays on the action strip as the route that always works.
 - Every favorite stays reachable: the grid fills to the host's limit and its last tile opens the
   paged list of the rest, and that list pages with a "more favorites" row, so nothing is ever
   silently dropped. The diagnostics row - the car API level and the grid and list limits - sits on the filter screen,

@@ -276,6 +276,32 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             )
 
         val limit = gridLimit()
+
+        // Label chips, the way the phone has them: tiles across the top of the same grid, "All"
+        // first, the active one marked. They only appear when they fit without pushing a favorite
+        // off the screen - a chip row that hides people would be worse than no chip row, and the
+        // filter screen stays one press away on the action strip either way.
+        val labels = CarData.labelOrder
+        val showChips = labels.isNotEmpty() && visible.size + labels.size + 1 <= limit
+        if (showChips) {
+            gridItems.addItem(
+                GridItem.Builder()
+                    .setTitle(if (CarData.selectedLabel == null) "✓ " + str(R.string.labels_all) else str(R.string.labels_all))
+                    .setImage(CarIcons.letterTile("★"), GridItem.IMAGE_TYPE_ICON)
+                    .setOnClickListener { CarData.selectedLabel = null; invalidate() }
+                    .build()
+            )
+            for (label in labels) {
+                gridItems.addItem(
+                    GridItem.Builder()
+                        .setTitle(if (CarData.selectedLabel == label) "✓ $label" else label)
+                        .setImage(CarIcons.letterTile(label.take(1)), GridItem.IMAGE_TYPE_ICON)
+                        .setOnClickListener { CarData.selectedLabel = label; invalidate() }
+                        .build()
+                )
+            }
+        }
+
         // Every favorite has to be reachable even when the host shows few tiles at once: the grid
         // fills up to the host's limit and the last tile opens the paged list of the rest.
         val shown = if (visible.size > limit) visible.take((limit - 1).coerceAtLeast(1)) else visible
