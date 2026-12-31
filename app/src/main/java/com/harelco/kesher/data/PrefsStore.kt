@@ -1,6 +1,7 @@
 package com.harelco.kesher.data
 
 import android.content.Context
+import com.harelco.kesher.util.TextUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +43,14 @@ class PrefsStore(context: Context) {
 
     private val _missedBadges = MutableStateFlow(prefs.getBoolean(KEY_MISSED_BADGES, true))
     val missedBadges: StateFlow<Boolean> = _missedBadges.asStateFlow()
+
+    /**
+     * Numbers Kesher itself refuses, normalized the same way the log is, so a number matches
+     * however it was typed. App state, not address-book state: nothing here changes the phone's
+     * own blocklist.
+     */
+    private val _blockedNumbers = MutableStateFlow(readStringList(KEY_BLOCKED_NUMBERS).toSet())
+    val blockedNumbers: StateFlow<Set<String>> = _blockedNumbers.asStateFlow()
 
     private val _directCall = MutableStateFlow(prefs.getBoolean(KEY_DIRECT_CALL, true))
     val directCall: StateFlow<Boolean> = _directCall.asStateFlow()
@@ -149,6 +158,27 @@ class PrefsStore(context: Context) {
     fun setMissedBadges(enabled: Boolean) {
         _missedBadges.value = enabled
         prefs.edit().putBoolean(KEY_MISSED_BADGES, enabled).apply()
+    }
+
+    fun blockNumber(number: String): Boolean {
+        val normalized = TextUtils.normalizeNumber(number)
+        if (normalized.isBlank()) return false
+        val updated = _blockedNumbers.value + normalized
+        _blockedNumbers.value = updated
+        prefs.edit().putString(KEY_BLOCKED_NUMBERS, JSONArray(updated.toList()).toString()).apply()
+        return true
+    }
+
+    fun unblockNumber(number: String) {
+        val normalized = TextUtils.normalizeNumber(number)
+        val updated = _blockedNumbers.value - normalized
+        _blockedNumbers.value = updated
+        prefs.edit().putString(KEY_BLOCKED_NUMBERS, JSONArray(updated.toList()).toString()).apply()
+    }
+
+    fun isBlocked(number: String?): Boolean {
+        if (number.isNullOrBlank()) return false
+        return TextUtils.normalizeNumber(number) in _blockedNumbers.value
     }
 
     fun setDirectCall(enabled: Boolean) {
@@ -263,6 +293,7 @@ class PrefsStore(context: Context) {
         private const val KEY_DEFAULT_FILTER_PHONE = "default_filter_phone"
         private const val KEY_DEFAULT_FILTER_CAR = "default_filter_car"
         private const val KEY_DIRECT_CALL = "direct_call"
+    private const val KEY_BLOCKED_NUMBERS = "blocked_numbers"
         private const val KEY_MISSED_BADGES = "missed_call_badges"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"
