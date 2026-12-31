@@ -247,6 +247,10 @@ class CarScreensTest {
                 template.headerAction?.let { actions += it }
                 template.actionStrip?.let { actions += it.actions }
             }
+            is androidx.car.app.model.SearchTemplate -> {
+                template.headerAction?.let { actions += it }
+                template.actionStrip?.let { actions += it.actions }
+            }
             is androidx.car.app.model.TabTemplate -> {
                 template.headerAction?.let { actions += it }
                 template.tabContents?.template?.let { collectTitledActions(it, where, into) }

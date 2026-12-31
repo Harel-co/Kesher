@@ -45,4 +45,14 @@ class TextUtilsTest {
         assertEquals("0521234567", TextUtils.normalizeNumber("+972 52-123-4567"))
         assertEquals("0521234567", TextUtils.normalizeNumber("00972 52 123 4567"))
     }
+
+    @Test
+    fun whatsappGetsAnInternationalNumber() {
+        assertEquals("972501234567", TextUtils.toInternationalDigits("050-123-4567"))
+        assertEquals("972501234567", TextUtils.toInternationalDigits("+972 50 123 4567"))
+        assertEquals("972501234567", TextUtils.toInternationalDigits("00972501234567"))
+        assertEquals("972501234567", TextUtils.toInternationalDigits("972501234567"))
+        // a foreign number is left exactly as it is
+        assertEquals("14155552671", TextUtils.toInternationalDigits("+1 415 555 2671"))
+    }
 }

@@ -67,6 +67,12 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
             _loading.value = true
             val loaded = contactRepository.load()
             _contacts.value = loaded
+            // Ids that no longer exist in the address book are dropped here. They used to sit in
+            // the stored order invisibly, and every reorder index was off by however many of them
+            // were in front of the contact being moved.
+            val known = loaded.mapTo(HashSet()) { it.id }
+            val stored = prefs.favoriteIds.value
+            if (stored.any { it !in known }) prefs.setFavorites(stored.filter { it in known })
             _callLog.value = callLogRepository.load(loaded)
             _loading.value = false
         }

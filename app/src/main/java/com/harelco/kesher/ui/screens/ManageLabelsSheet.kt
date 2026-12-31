@@ -122,7 +122,7 @@ fun ManageLabelsSheet(
                                 renameText = label
                             },
                         ) {
-                            Icon(painterResource(id = R.drawable.ic_add), contentDescription = stringResource(R.string.labels_rename), modifier = Modifier.width(0.dp))
+                            Icon(painterResource(id = R.drawable.ic_edit), contentDescription = stringResource(R.string.labels_rename))
                         }
                         IconButton(onClick = { if (index > 0) onMove(index, index - 1) }) {
                             Icon(painterResource(id = R.drawable.ic_arrow_up), contentDescription = stringResource(R.string.labels_move_up))

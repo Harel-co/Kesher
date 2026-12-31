@@ -25,9 +25,22 @@ class BackupTest {
     }
 
     @Test
-    fun missingSectionsComeBackEmpty() {
-        val restored = KesherBackup.fromJson("""{"app":"kesher"}""")
-        assertEquals(emptyList<Long>(), restored!!.favorites)
+    fun aBackupWithOnlyFavoritesRestoresThatAndNothingElse() {
+        // A section that is genuinely absent (here: labels) still comes back empty, but the
+        // file has to carry at least one real section to be a backup at all.
+        val restored = KesherBackup.fromJson("""{"app":"kesher","favorites":[7,9]}""")
+        assertEquals(listOf(7L, 9L), restored!!.favorites)
         assertEquals(emptyMap<Long, Set<String>>(), restored.labels)
+    }
+
+    @Test
+    fun aFileWithOnlyTheMarkerIsRejected() {
+        // It used to parse, restore as empty, and take every favorite and label with it.
+        assertNull(KesherBackup.fromJson("""{"app":"kesher"}"""))
+    }
+
+    @Test
+    fun aFutureVersionIsRejectedRatherThanGuessedAt() {
+        assertNull(KesherBackup.fromJson("""{"app":"kesher","version":99,"favorites":[1]}"""))
     }
 }

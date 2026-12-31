@@ -51,10 +51,15 @@ object CarData {
     // until the main thread had nothing left - the ANR he saw in the car.
     @Volatile private var loading: Boolean = false
 
+    /** Callers waiting on a load in flight; dropping them left screens on the spinner. */
+    private val pending = java.util.Collections.synchronizedList(mutableListOf<() -> Unit>())
+
     fun countFor(letter: String): Int = letterCounts[TextUtils.fold(letter).take(1)] ?: 0
 
     fun load(context: Context, onLoaded: () -> Unit) {
-        if (loaded || loading) return
+        if (loaded) { onLoaded(); return }
+        pending.add(onLoaded)
+        if (loading) return
         loading = true
         val appContext = context.applicationContext
         Thread {
@@ -71,6 +76,7 @@ object CarData {
                 byId = map
                 favorites = app.prefs.favoriteIds.value.mapNotNull { map[it] }
                 buildLetters(loadedContacts)
+                loaded = true
                 // Decode the photos the first screens need here, on this thread: doing it inside
                 // a template put image decoding on the main thread and cost the host seconds.
                 runCatching {
@@ -81,9 +87,13 @@ object CarData {
                     }
                 }
             }.onFailure { CarLog.error(appContext, "CarData.load", it) }
-            loaded = true
+            // Only a successful load counts: a failure has to be retryable, not a blank car
+            // for the rest of the process.
             loading = false
-            Handler(Looper.getMainLooper()).post { onLoaded() }
+            Handler(Looper.getMainLooper()).post {
+                val waiting = synchronized(pending) { pending.toList().also { pending.clear() } }
+                waiting.forEach { it() }
+            }
         }.start()
     }
 

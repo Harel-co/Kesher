@@ -57,7 +57,7 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
             .setHeader(
                 Header.Builder()
                     .setTitle(str(R.string.car_error_title))
-                    .setStartHeaderAction(backAction())
+                    .apply { backActionIfPushed()?.let { setStartHeaderAction(it) } }
                     .build()
             )
             .setSingleList(ItemList.Builder().addItem(row.build()).build())
@@ -82,6 +82,13 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
      * appeared. Drawing it ourselves means the way back is never the host's decision.
      */
     protected fun backAction(): Action = Action.Builder(Action.BACK).build()
+
+    /**
+     * BACK only when there is something to go back to. The root screen has an empty stack, and
+     * a BACK action there is at best ignored and at worst rejected by the host.
+     */
+    protected fun backActionIfPushed(): Action? =
+        if (runCatching { screenManager.stackSize }.getOrDefault(0) > 1) backAction() else null
 
     protected fun headerWithBack(title: String): Header = Header.Builder()
         .setTitle(title)
@@ -211,7 +218,7 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .setStartHeaderAction(backAction())
             .build()
 
-        val visible = CarData.visibleFavorites()
+        val visible = CarData.visibleFavorites().filter { it.numbers.isNotEmpty() }
         val gridItems = ItemList.Builder()
             .setNoItemsMessage(
                 if (CarData.favorites.isEmpty()) str(R.string.car_no_favorites)
@@ -518,7 +525,13 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         val callAction = Action.Builder()
             .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_call)).build())
             .setBackgroundColor(androidx.car.app.model.CarColor.GREEN)
-            .setOnClickListener { call(typed) }
+            .setOnClickListener {
+                // The number is cleared once the call is placed: a dial pad that opens with the
+                // last number still in it invites a redial from a stray press.
+                call(typed)
+                typed = ""
+                invalidate()
+            }
             .build()
 
         val secondary = mapOf(

@@ -183,7 +183,7 @@ object ContactActions {
     private const val MIME_WHATSAPP_VOICE_CALL = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call"
     private const val MIME_WHATSAPP_VIDEO_CALL = "vnd.android.cursor.item/vnd.com.whatsapp.video.call"
 
-    private fun digits(number: String): String = number.filter { it.isDigit() || it == '+' }.removePrefix("+")
+    private fun digits(number: String): String = TextUtils.toInternationalDigits(number)
 
     private fun launch(context: Context, intent: Intent, @StringRes message: Int) {
         try {

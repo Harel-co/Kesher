@@ -76,7 +76,7 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     /** Favorites, one press to call, with the label chips on the strip above. */
     private fun favoritesContent(): Template {
-        val visible = CarData.visibleFavorites()
+        val visible = CarData.visibleFavorites().filter { it.numbers.isNotEmpty() }
         val items = ItemList.Builder().setNoItemsMessage(
             if (CarData.favorites.isEmpty()) str(R.string.car_no_favorites) else str(R.string.car_no_favorites_label)
         )
@@ -112,7 +112,7 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         if (showAll) {
             builder.addAction(
                 Action.Builder()
-                    .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_people))
+                    .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_star))
                     .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
                     .build()
             )

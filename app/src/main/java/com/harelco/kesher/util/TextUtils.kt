@@ -43,6 +43,20 @@ object TextUtils {
         }
     }
 
+    /**
+     * The digits WhatsApp needs: international, no plus. A number stored the local way
+     * ("050-123-4567") has to become 972501234567 or wa.me opens nothing.
+     */
+    fun toInternationalDigits(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        return when {
+            digits.startsWith("00972") -> "972" + digits.removePrefix("00972")
+            digits.startsWith("972") -> digits
+            digits.startsWith("0") -> "972" + digits.removePrefix("0")
+            else -> digits
+        }
+    }
+
     /** Last 7 digits: a forgiving key for matching numbers typed with different prefixes. */
     fun tailKey(raw: String): String = normalizeNumber(raw).takeLast(7)
 

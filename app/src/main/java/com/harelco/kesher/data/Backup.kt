@@ -29,10 +29,16 @@ data class KesherBackup(
     }
 
     companion object {
+        const val CURRENT_VERSION = 1
         /** Returns null when the text is not a Kesher backup, rather than wiping his data. */
         fun fromJson(text: String): KesherBackup? = runCatching {
             val root = JSONObject(text)
             if (root.optString("app") != "kesher") return null
+            // A file that says "kesher" but carries nothing used to restore as an empty
+            // arrangement, wiping every favorite and label. Require the shape, not the marker.
+            if (!root.has("favorites") && !root.has("labels")) return null
+            val version = root.optInt("version", 1)
+            if (version < 1 || version > CURRENT_VERSION) return null
             val favorites = root.optJSONArray("favorites").toLongList()
             val order = root.optJSONArray("labelOrder").toStringList()
             val labelsJson = root.optJSONObject("labels")
@@ -45,7 +51,7 @@ data class KesherBackup(
                 }
             }
             KesherBackup(
-                version = root.optInt("version", 1),
+                version = version,
                 favorites = favorites,
                 labels = labels,
                 labelOrder = order,
