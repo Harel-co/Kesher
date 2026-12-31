@@ -233,4 +233,6 @@
     <string name="birthday_in_days">בעוד %1$s ימים</string>
     <string name="birthday_value_age">בעוד %1$s ימים, בן %2$s</string>
     <string name="note_label">הערה</string>
+    <string name="widget_title">מועדפים</string>
+    <string name="widget_row">%1$s  ·  %2$s</string>
 </resources>

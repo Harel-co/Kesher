@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Four fixed rows: RemoteViews cannot add views at runtime, so the rows exist and the
+     provider hides the ones it does not need. Each row is a name over a number, tappable. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="4dp"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/widget_row_0"
+        style="@style/WidgetFavoriteRow" />
+    <TextView
+        android:id="@+id/widget_row_1"
+        style="@style/WidgetFavoriteRow" />
+    <TextView
+        android:id="@+id/widget_row_2"
+        style="@style/WidgetFavoriteRow" />
+    <TextView
+        android:id="@+id/widget_row_3"
+        style="@style/WidgetFavoriteRow" />
+</LinearLayout>

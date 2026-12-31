@@ -229,4 +229,6 @@
     <string name="birthday_in_days">in %1$s days</string>
     <string name="birthday_value_age">in %1$s days, turning %2$s</string>
     <string name="note_label">Note</string>
+    <string name="widget_title">Favorites</string>
+    <string name="widget_row">%1$s  ·  %2$s</string>
 </resources>
