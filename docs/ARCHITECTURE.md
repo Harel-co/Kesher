@@ -219,6 +219,8 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 
 58 tests, all JVM (Robolectric and Paparazzi), no device needed.
 
+A render named "English" does not prove the English interface: Paparazzi resolves strings in the app's default language whatever frame the test asks for, so every snapshot carries Hebrew text. The English side is covered by `StringsCoverageTest` (both files carry the same keys, and the language switch returns English at runtime), not by a picture. Treat the renders as layout proof.
+
 | File | Covers |
 |---|---|
 | `TextUtilsTest` | Folding, normalization, T9, initials, name matching |
@@ -228,6 +230,7 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 | `MainActivityLaunchTest` | Launches the real activity with and without permissions (a startup crash fails the build) |
 | `CarScreensTest` | Every car template renders, no screen sends a custom-titled action, every pushed screen has a back action, search matching, plus the manifest meta-data assertion |
 | `CarPreviewRenderTest` | Draws each car template to a PNG in `build/reports/car-preview` for eyeballing. An approximation of a host, not a capture |
+| `StringsCoverageTest` | Every string exists in both languages, and the language switch returns that language at runtime |
 | `ScreenshotTest` | Paparazzi renders of every screen, light and dark |
 
 ## Building, signing, testing, screenshots
