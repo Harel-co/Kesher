@@ -172,4 +172,17 @@
     <string name="backup_saved">הגיבוי נשמר</string>
     <string name="backup_restored">הגיבוי שוחזר</string>
     <string name="backup_failed">השחזור נכשל - הקובץ אינו גיבוי של קשר</string>
+    <plurals name="car_favorite_count">
+        <item quantity="one">מועדף אחד</item>
+        <item quantity="two">שני מועדפים</item>
+        <item quantity="many">%d מועדפים</item>
+        <item quantity="other">%d מועדפים</item>
+    </plurals>
+    <plurals name="car_recent_count">
+        <item quantity="one">שיחה אחת</item>
+        <item quantity="two">שתי שיחות</item>
+        <item quantity="many">%d שיחות</item>
+        <item quantity="other">%d שיחות</item>
+    </plurals>
+    <string name="car_letter_grid">דלג לאות</string>
 </resources>

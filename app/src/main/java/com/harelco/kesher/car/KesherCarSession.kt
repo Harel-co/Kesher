@@ -15,6 +15,6 @@ class KesherCarSession : Session() {
                 null,
             )
         }
-        return CarHomeScreen(carContext)
+        return CarMainScreen(carContext)
     }
 }

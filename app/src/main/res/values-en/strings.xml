@@ -150,4 +150,13 @@
     <string name="backup_saved">Backup saved</string>
     <string name="backup_restored">Backup restored</string>
     <string name="backup_failed">Restore failed - that file is not a Kesher backup</string>
+    <plurals name="car_favorite_count">
+        <item quantity="one">1 favorite</item>
+        <item quantity="other">%d favorites</item>
+    </plurals>
+    <plurals name="car_recent_count">
+        <item quantity="one">1 call</item>
+        <item quantity="other">%d calls</item>
+    </plurals>
+    <string name="car_letter_grid">Jump to letter</string>
 </resources>

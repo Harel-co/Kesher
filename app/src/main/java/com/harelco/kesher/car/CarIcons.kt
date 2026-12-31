@@ -27,6 +27,47 @@ object CarIcons {
         return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
     }
 
+    /** A vector drawable rendered to a bitmap, which every host can display. */
+    fun fromDrawable(context: Context, resId: Int, sizePx: Int = 96): CarIcon {
+        val key = "drawable|$resId|$sizePx"
+        val bitmap = cache.get(key) ?: run {
+            val created = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val drawable = androidx.core.content.ContextCompat.getDrawable(context, resId)
+            drawable?.setBounds(0, 0, sizePx, sizePx)
+            drawable?.draw(Canvas(created))
+            cache.put(key, created)
+            created
+        }
+        return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
+    }
+
+    /**
+     * One letter drawn as a key: the glyph on a light rounded tile. The car host needs an
+     * image on every grid item, and this is also what makes the letter picker look like a
+     * keyboard rather than a list.
+     */
+    fun letterTile(letter: String, sizePx: Int = 160): CarIcon {
+        val key = "letter|$letter|$sizePx"
+        val bitmap = cache.get(key) ?: run {
+            val created = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(created)
+            val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE8EAED.toInt() }
+            val radius = sizePx * 0.22f
+            canvas.drawRoundRect(0f, 0f, sizePx.toFloat(), sizePx.toFloat(), radius, radius, background)
+            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFF1F1F1F.toInt()
+                textSize = sizePx * 0.46f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textAlign = Paint.Align.CENTER
+            }
+            val baseline = sizePx / 2f - (text.descent() + text.ascent()) / 2f
+            canvas.drawText(letter, sizePx / 2f, baseline, text)
+            cache.put(key, created)
+            created
+        }
+        return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
+    }
+
     private fun initialsBitmap(seed: String, initials: String): Bitmap {
         val key = "$seed|$initials"
         cache.get(key)?.let { return it }

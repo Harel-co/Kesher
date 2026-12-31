@@ -23,6 +23,7 @@ import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactPhotos
 import com.harelco.kesher.util.TextUtils
+import com.harelco.kesher.util.ltrIsolated
 
 /** Base for every car screen: shared data loading, calling and image helpers. */
 abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
@@ -74,6 +75,33 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
         return CarIcons.forContact(context, contact.name, contact.initials, contact.photoUri)
     }
 
+    /**
+     * What a contact row says under the name: his labels, the number type, and the number -
+     * the same information Google's car dialer puts there, in our order.
+     */
+    protected fun contactSubtitle(contact: Contact): String {
+        val labels = CarData.labels[contact.id].orEmpty()
+        val number = contact.numbers.firstOrNull()
+        return buildList {
+            if (labels.isNotEmpty()) add(labels.joinToString(", "))
+            if (number != null) add(number.label)
+            if (number != null) add(ltrIsolated(number.number))
+        }.joinToString(" · ")
+    }
+
+    /**
+     * A contact with one number is called on tap. With several, the tap opens a picker first:
+     * dialing the wrong one of two numbers is worse than one extra tap in a car.
+     */
+    protected fun callOrPick(contact: Contact) {
+        val numbers = contact.numbers
+        if (numbers.size <= 1) {
+            call(numbers.firstOrNull()?.number.orEmpty())
+        } else {
+            screenManager.push(CarContactNumbersScreen(carContext, contact.id))
+        }
+    }
+
     protected fun loadingTemplate(title: String): Template =
         ListTemplate.Builder()
             .setTitle(title)
@@ -91,7 +119,11 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .addItem(
                 Row.Builder()
                     .setTitle(str(R.string.car_favorites))
-                    .addText(str(R.string.car_favorites_sub))
+                    .addText(
+                        carContext.resources.getQuantityString(
+                            R.plurals.car_favorite_count, CarData.favorites.size, CarData.favorites.size,
+                        )
+                    )
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarFavoritesScreen(carContext)) }
                     .build()
@@ -99,7 +131,11 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .addItem(
                 Row.Builder()
                     .setTitle(str(R.string.car_recents))
-                    .addText(str(R.string.car_recents_sub))
+                    .addText(
+                        carContext.resources.getQuantityString(
+                            R.plurals.car_recent_count, CarData.recents.size, CarData.recents.size,
+                        )
+                    )
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarRecentsScreen(carContext)) }
                     .build()
@@ -107,7 +143,11 @@ class CarHomeScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .addItem(
                 Row.Builder()
                     .setTitle(str(R.string.car_contacts))
-                    .addText(str(R.string.car_contacts_sub))
+                    .addText(
+                        carContext.resources.getQuantityString(
+                            R.plurals.car_contact_count, CarData.contacts.size, CarData.contacts.size,
+                        )
+                    )
                     .setBrowsable(true)
                     .setOnClickListener { screenManager.push(CarLettersScreen(carContext)) }
                     .build()
@@ -156,10 +196,10 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             )
 
         for (contact in visible.take(6)) {
-            val number = contact.primaryNumber ?: continue
+            if (contact.numbers.isEmpty()) continue
             val builder = GridItem.Builder()
                 .setTitle(contact.name)
-                .setOnClickListener { call(number) }
+                .setOnClickListener { callOrPick(contact) }
             iconFor(carContext, contact)?.let { builder.setImage(it, GridItem.IMAGE_TYPE_LARGE) }
             gridItems.addItem(builder.build())
         }
@@ -189,11 +229,11 @@ class CarAllFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext
         ensureLoaded()
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_favorites))
         for (contact in CarData.visibleFavorites()) {
-            val number = contact.primaryNumber ?: continue
+            if (contact.numbers.isEmpty()) continue
             val row = Row.Builder()
                 .setTitle(contact.name)
-                .addText(contact.numbers.firstOrNull()?.let { "${it.label} · ${it.number}" } ?: number)
-                .setOnClickListener { call(number) }
+                .addText(contactSubtitle(contact))
+                .setOnClickListener { callOrPick(contact) }
             iconFor(carContext, contact)?.let { row.setImage(it) }
             list.addItem(row.build())
         }
@@ -261,6 +301,42 @@ class CarLettersScreen(carContext: CarContext) : KesherCarScreen(carContext) {
     }
 }
 
+/**
+ * The letters as a keyboard of keys, Hebrew first, then Latin, then # for everything that
+ * starts with a digit or a symbol. Only letters that have contacts appear. Android Auto's own
+ * jump-to-letter widget is Latin-only and cannot be relabelled, so this replaces it.
+ */
+class CarLetterGridScreen(carContext: CarContext) : KesherCarScreen(carContext) {
+
+    override fun buildTemplate(): Template {
+        ensureLoaded()
+        if (!CarData.loaded) return loadingTemplate(str(R.string.car_letter_grid))
+
+        val names = CarData.contacts.map { it.name }
+        val letters = TextUtils.lettersWithMatches(names, TextUtils.hebrewLetters) +
+            TextUtils.lettersWithMatches(names, TextUtils.latinLetters) +
+            listOfNotNull("#".takeIf { names.any { name -> TextUtils.fold(name).firstOrNull()?.isLetter() != true } })
+
+        val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
+        for (letter in letters) {
+            val count = CarData.contacts.count { TextUtils.startsWithLetter(it.name, letter) }
+            items.addItem(
+                GridItem.Builder()
+                    .setTitle(letter)
+                    .setImage(CarIcons.letterTile(letter), GridItem.IMAGE_TYPE_ICON)
+                    .setText(carContext.resources.getQuantityString(R.plurals.car_contact_count, count, count))
+                    .setOnClickListener { screenManager.push(CarLetterContactsScreen(carContext, letter)) }
+                    .build()
+            )
+        }
+        return GridTemplate.Builder()
+            .setHeader(Header.Builder().setTitle(str(R.string.car_letter_grid)).build())
+            .setSingleList(items.build())
+            .setItemSize(GridTemplate.ITEM_SIZE_MEDIUM)
+            .build()
+    }
+}
+
 /** Everyone whose name starts with one letter. */
 class CarLetterContactsScreen(
     carContext: CarContext,
@@ -271,16 +347,47 @@ class CarLetterContactsScreen(
         ensureLoaded()
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_letter_contacts))
         for (contact in CarData.contacts.filter { TextUtils.startsWithLetter(it.name, letter) }) {
-            val number = contact.primaryNumber ?: continue
+            if (contact.numbers.isEmpty()) continue
             val row = Row.Builder()
                 .setTitle(contact.name)
-                .addText(contact.numbers.firstOrNull()?.number ?: number)
-                .setOnClickListener { call(number) }
+                .addText(contactSubtitle(contact))
+                .setOnClickListener { callOrPick(contact) }
             iconFor(carContext, contact)?.let { row.setImage(it) }
             list.addItem(row.build())
         }
         return ListTemplate.Builder()
             .setTitle(letter)
+            .setSingleList(list.build())
+            .build()
+    }
+}
+
+/**
+ * The numbers of one contact, one row each, so a tap in the list never guesses between two
+ * numbers. This is the car version of Google's contact detail view, trimmed to what a driver
+ * needs: the numbers, labelled, one tap each.
+ */
+class CarContactNumbersScreen(
+    carContext: CarContext,
+    private val contactId: Long,
+) : KesherCarScreen(carContext) {
+
+    override fun buildTemplate(): Template {
+        ensureLoaded()
+        val contact = CarData.contacts.firstOrNull { it.id == contactId }
+            ?: return loadingTemplate(str(R.string.car_contacts))
+
+        val list = ItemList.Builder()
+        for (number in contact.numbers) {
+            val row = Row.Builder()
+                .setTitle(ltrIsolated(number.number))
+                .addText(number.label)
+                .setOnClickListener { call(number.number) }
+            iconFor(carContext, contact)?.let { row.setImage(it) }
+            list.addItem(row.build())
+        }
+        return ListTemplate.Builder()
+            .setTitle(contact.name)
             .setSingleList(list.build())
             .build()
     }

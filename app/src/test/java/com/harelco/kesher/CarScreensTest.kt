@@ -50,6 +50,51 @@ class CarScreensTest {
     private val avi = contact(2, "אבי מזרחי", "0537778899")
     private val maya = contact(3, "Maya Ben David", "0584443322")
 
+    @Test
+    fun theCarOpensOnFavoritesWithFourTabs() {
+        val template = try {
+            com.harelco.kesher.car.CarMainScreen(carContext).buildTemplate() as androidx.car.app.model.TabTemplate
+        } catch (e: Throwable) {
+            throw AssertionError("TabTemplate failed: " + e.javaClass.name + ": " + e.message)
+        }
+        assertEquals(4, template.tabs.size)
+        assertEquals("favorites", template.activeTabContentId)
+        assertTrue("the favorites tab must show a grid", template.tabContents?.template is GridTemplate)
+        val titles = template.tabs.map { it.title.toString() }
+        assertTrue(titles.any { it.contains("Favorites") || it.contains("מועדפים") })
+    }
+
+    @Test
+    fun theRootMenuSaysHowMuchIsBehindEachRow() {
+        CarData.recents = CarData.recents
+        val template = com.harelco.kesher.car.CarHomeScreen(carContext).onGetTemplate() as ListTemplate
+        val rows = template.singleList!!.items.filterIsInstance<Row>()
+        assertEquals(4, rows.size)
+        val favoritesText = rows[0].texts.joinToString { it.toString() }
+        assertTrue("favorites row should carry a count, was '$favoritesText'", favoritesText.contains("3"))
+        val contactsText = rows[2].texts.joinToString { it.toString() }
+        assertTrue("contacts row should carry a count, was '$contactsText'", contactsText.contains("3"))
+    }
+
+    @Test
+    fun aContactWithSeveralNumbersGetsAPickerWithOneRowPerNumber() {
+        val multi = Contact(
+            id = 99,
+            lookupKey = "key-99",
+            name = "דנה כהן",
+            photoUri = null,
+            starred = false,
+            numbers = listOf(
+                PhoneNumber("0521234567", "0521234567", "נייד"),
+                PhoneNumber("039876543", "039876543", "עבודה"),
+            ),
+        )
+        CarData.contacts = CarData.contacts + multi
+        val template = com.harelco.kesher.car.CarContactNumbersScreen(carContext, 99).onGetTemplate() as ListTemplate
+        assertEquals(2, template.singleList!!.items.size)
+        CarData.contacts = CarData.contacts - multi
+    }
+
     /**
      * The car library reads androidx.car.app.minCarApiLevel during the host handshake and
      * throws IllegalArgumentException when it is absent - the host then shows "has
@@ -115,7 +160,7 @@ class CarScreensTest {
     fun lettersOfferOnlyLettersThatHaveContacts() {
         val rows = rowTitles(CarLettersScreen(carContext).onGetTemplate() as ListTemplate)
         // ד, א and M exist in the data; ג and B do not.
-        assertTrue(rows.contains("ד"))
+        assertTrue("rows were: $rows", rows.contains("ד"))
         assertTrue(rows.contains("א"))
         assertTrue(rows.contains("M"))
         assertTrue(!rows.contains("ג"))
