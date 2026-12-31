@@ -80,10 +80,14 @@ class CarPreviewRenderTest {
         val avi = contact(2, "אבי מזרחי", "0537778899")
         val maya = contact(3, "Maya Ben David", "0584443322")
         val yossi = contact(4, "יוסי לוי", "054-9876543", "עבודה")
-        CarData.contacts = listOf(dana, avi, maya, yossi)
+        val noa = contact(5, "נועה בר", "050-5551234")
+        val eran = contact(6, "ערן שגב", "052-3334455", "חברים")
+        val tamar = contact(7, "תמר אזולאי", "054-2223344")
+        val alex = contact(8, "Alex Katz", "058-4443322")
+        CarData.contacts = listOf(dana, avi, maya, yossi, noa, eran, tamar, alex)
         CarData.byId = CarData.contacts.associateBy { it.id }
         CarData.buildLetters(CarData.contacts)
-        CarData.favorites = listOf(avi, dana, maya, yossi)
+        CarData.favorites = listOf(avi, dana, maya, yossi, noa, eran, tamar, alex)
         CarData.labels = mapOf(1L to setOf("עבודה"), 2L to setOf("חברים"))
         CarData.labelOrder = listOf("עבודה", "אישי", "חברים")
         CarData.selectedLabel = null
@@ -149,10 +153,11 @@ class CarPreviewRenderTest {
         }
 
         // Icon actions sit on a strip above the tab bar, the way a host draws them.
-        val strip = when (template) {
-            is ListTemplate -> template.actionStrip
-            is GridTemplate -> template.actionStrip
-            is SearchTemplate -> template.actionStrip
+        val stripSource = if (template is TabTemplate) template.tabContents?.template else template
+        val strip = when (stripSource) {
+            is ListTemplate -> stripSource.actionStrip
+            is GridTemplate -> stripSource.actionStrip
+            is SearchTemplate -> stripSource.actionStrip
             else -> null
         }
         strip?.actions?.forEachIndexed { index, action ->

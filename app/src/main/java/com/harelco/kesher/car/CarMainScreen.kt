@@ -94,34 +94,37 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         // People only in the grid. Filtering lives on the action strip as an icon, because his
         // host allows zero actions with a custom title and a control tile among people reads as
         // a person. The active filter stays visible in the template title.
-        if (visible.size > 6) {
-            items.addItem(
-                GridItem.Builder()
-                    .setTitle(str(R.string.car_all_favorites))
-                    .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_people), GridItem.IMAGE_TYPE_ICON)
-                    .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
-                    .build()
-            )
-        }
-
         return GridTemplate.Builder()
             .setTitle(CarData.selectedLabel?.let { str(R.string.car_favorites) + " · " + it } ?: str(R.string.car_favorites))
             .setSingleList(items.build())
             .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
             .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
-            .setActionStrip(filterStrip())
+            .setActionStrip(favoritesStrip(showAll = visible.size > 6))
             .build()
     }
 
-    /** The label filter as an icon action: no title, which is the only kind his host accepts. */
-    private fun filterStrip(): ActionStrip = ActionStrip.Builder()
-        .addAction(
+    /**
+     * The controls of the favorites tab, as icon actions: no titles, which is the only kind his
+     * host accepts, and no control tiles sitting among the people.
+     */
+    private fun favoritesStrip(showAll: Boolean): ActionStrip {
+        val builder = ActionStrip.Builder()
+        if (showAll) {
+            builder.addAction(
+                Action.Builder()
+                    .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_people))
+                    .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
+                    .build()
+            )
+        }
+        builder.addAction(
             Action.Builder()
                 .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_tune))
                 .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
                 .build()
         )
-        .build()
+        return builder.build()
+    }
 
     private fun recentsContent(): Template {
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
