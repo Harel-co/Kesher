@@ -1,126 +1,117 @@
-# קשר (Kesher)
+<p align="center"><img src="docs/logo.png" width="120" alt="Kesher"></p>
 
-A contacts and calling *interface* for Android and Android Auto. It reads the phone's
-address book and call log, shows them the way Harel wants them, and hands every call to
-the system telecom stack. It is not a dialer and never owns call audio.
+<h1 align="center">Kesher</h1>
 
-Package `com.harelco.kesher` · minSdk 28 · targetSdk 36 · Kotlin + Jetpack Compose (Material 3).
+<p align="center">A contacts and calling app for Android and Android Auto, built Hebrew-first.</p>
 
-## What it does
+Kesher (קשר, "connection") is a dialer replacement for Android. It puts the people you call most on a photo grid you can reorder, labels them with your own tags, and keeps a per-contact call history. It is designed right-to-left from the start: Hebrew names, Hebrew search, Hebrew letter keys in the car, and phone numbers isolated so they never scramble inside a Hebrew sentence.
 
-**Phone**
-- **מועדפים (home)**: 3-column grid of large contact photos taken from the address book.
-  Tap calls, long-press opens the contact card. `סידור` switches to drag-to-reorder; the
-  order is stored locally, keyed by contact id, so it survives address book syncs.
-- **Label filter chips** across the top in YouTube style. Labels are his own (defaults
-  עבודה / אישי / חברים), assigned per contact from the contact card. Chip order is editable
-  and persisted, and the same filter narrows the favorites in the car.
-- **שיחות**: call log grouped by day, call-type icons with missed in red, tap opens that
-  person's card with their full history, long-press or the call button dials back.
-- **אנשי קשר**: the whole address book grouped by letter with a Hebrew-aware jump index on
-  the side. Only letters that have contacts are offered.
-- **חיוג**: dial pad that filters people as digits are typed, matching the number and the
-  T9 spelling of a name in Hebrew or English. Keys keep 1-2-3 left to right in RTL.
-- **Search** on every page, over names and numbers, Hebrew and English: folds Hebrew final
-  letters (ך=כ), ignores niqqud, and offers to dial or save a typed number.
-- **Add contact** opens Google's own insert-contact form; editing opens the system editor.
+## Screenshots
 
-**Android Auto** (templated Car App Library app, category `androidx.car.app.category.CALLING`)
-- Root menu, then: favorites as a photo grid that respects his order and label filter
-  (6 tiles per grid page, with a full-list screen beyond that), recent calls for calling
-  back, a letter index built only from letters that have contacts including Hebrew א-ת,
-  the people under each letter, and a dial pad using the host's `TelephoneKeypadTemplate`
-  with Hebrew letters as the key subtitles.
+| Favorites | Contacts | Keypad | Recents |
+|---|---|---|---|
+| <img src="docs/screenshots/favorites.png" width="180"> | <img src="docs/screenshots/contacts.png" width="180"> | <img src="docs/screenshots/keypad.png" width="180"> | <img src="docs/screenshots/recents.png" width="180"> |
 
-## Two decisions worth knowing
+| Contact | Contact (dark) | Labels | Multi-select |
+|---|---|---|---|
+| <img src="docs/screenshots/contact-detail.png" width="180"> | <img src="docs/screenshots/contact-detail-dark.png" width="180"> | <img src="docs/screenshots/label-icons.png" width="180"> | <img src="docs/screenshots/contacts-select.png" width="180"> |
 
-**The app stays an interface.** Calls go out as `ACTION_CALL` (needs `CALL_PHONE`) and fall
-back to `ACTION_DIAL`, which opens the native dialer with the number filled in. The app does
-not take the default-dialer role and does not implement `InCallService`, so the system owns
-calling, audio and the in-call screen. That is what Harel asked for, and it means a bug here
-cannot swallow his calls.
+All screenshots are rendered from the app's own test harness with fabricated contacts and numbers.
 
-**Android Auto calling is a labs category.** Google's current docs (developer.android.com/
-training/cars → supported app categories) list "Communication - calling labs": buildable with
-the Car App Library plus the Telecom Jetpack library, publishable only to internal and closed
-testing tracks. Full Play compliance would need the Telecom integration; this build declares
-the category and hands calls to system telecom, which is what a sideloaded personal build can
-do. A sideloaded app only appears in Android Auto after enabling developer mode in the
-Android Auto app and turning on "Unknown sources".
+## Features
+
+**Favorites**
+- Photo grid you can reorder by long-press and drag; the order persists.
+- One tile per contact; a dot marks someone you still owe a call back.
+
+**Contacts**
+- Full contact list with sticky Hebrew letter headers.
+- Label chips across the top filter the list. Their order is yours, and each surface can open on a default label.
+- Long-press to start a multi-select: favorite, add or remove a label, share, done.
+- Per-contact call history on the contact card.
+
+**Search**
+- Search on every screen, matching names, numbers and labels.
+- Works in Hebrew and in English at the same time: the interface language does not restrict what you can find.
+
+**Keypad**
+- Filter contacts as you type, by digits or by T9 letters.
+- Long-press delete clears the whole field.
+
+**Recents**
+- Call log with quick filters: all, not answered, contacts only, unknown only.
+- Unknown numbers offer to be saved as a contact or looked up with Google.
+
+**Android Auto**
+- Four car tabs: favorites, contacts, recents and keypad.
+- Favorites open first. Contact rows carry the photo, the name and the number, and a contact with several numbers asks which one to dial.
+- Hebrew letter key grid for searching while driving, and nothing deeper than one tap from a call.
+
+**Everything else**
+- Dark theme follows the system.
+- Backup and restore of favorites, label order and per-surface defaults to a local file.
+- Interface language can be Hebrew or English independently of your contacts' language.
+
+## Dialing
+
+Kesher is an interface. A call is handed to whichever app on the phone actually places calls, so nothing about your carrier, SIM or account changes. If the device has no dialer that accepts the standard call intents, tapping a number does nothing.
+
+## Install
+
+Kesher is not on Google Play. Install it from an APK:
+
+1. Download `Kesher-<version>.apk`.
+2. Allow installs from your browser or file manager when Android asks.
+3. Open the APK and install. Android may warn that the app is unknown; that is expected for a sideloaded build.
+
+For the car, Android Auto only shows apps it recognises. Two ways in:
+
+- **Android Auto developer mode:** enable developer mode in the Android Auto app, then "Unknown sources" in its developer settings. Kesher then appears in the launcher.
+- **Desktop Head Unit:** for testing without a car, connect the phone to a computer running the Android Auto Desktop Head Unit and enable developer mode the same way.
+
+The car app needs Android Auto 7.0 or newer.
 
 ## Build
 
-```bash
-# JDK 21 + Android SDK 36 (see /workspace/toolchain.sh for the exact setup)
-JAVA_HOME=~/tc/jdk21 ANDROID_HOME=~/tc/sdk ~/tc/gradle-8.13/bin/gradle :app:assembleDebug
+Requirements: JDK 21, Android SDK 36, Gradle 8.13.
+
+```
+./gradlew :app:assembleDebug          # debug APK
+./gradlew :app:assembleRelease        # release APK
+./gradlew :app:testDebugUnitTest      # unit and screenshot tests
 ```
 
-Screenshots of the phone screens render on the JVM without a device:
+Release builds are signed from `keystore.properties` in the repository root, which is not committed:
 
-```bash
-JAVA_HOME=~/tc/jdk21 ANDROID_HOME=~/tc/sdk ~/tc/gradle-8.13/bin/gradle :app:testDebugUnitTest \
-  --tests "com.harelco.kesher.ScreenshotTest"
-# PNGs: app/build/reports/paparazzi/debug/images
+```
+storeFile=app/your-release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
 ```
 
-## Layout
+Without that file the release build still runs and produces an unsigned APK. No signing material belongs in this repository.
+
+Tests cover the app's screens through Paparazzi renders, the car templates, Hebrew and English resources, the backup format, and a real activity launch so a startup crash fails the build rather than the phone.
+
+## Privacy
+
+- Kesher has no `INTERNET` permission. Nothing leaves the device.
+- Contacts, call history and settings are read from and stored on the phone only.
+- A crash report is written to the app's own storage so it can be read from Settings; it is never uploaded.
+- Sample data in the tests and screenshots is fabricated.
+
+## Project layout
 
 ```
 app/src/main/java/com/harelco/kesher/
-  data/        ContactRepository, CallLogRepository, PrefsStore, models
-  util/        TextUtils (Hebrew folding, T9), Calls (intents), ContactPhotos
-  ui/          KesherRoot (tabs + search), KesherViewModel
-  ui/screens/  Favorites, Recents, Contacts, Keypad, ContactDetail, SearchResults, ManageLabels
-  ui/components/ Avatar, chips, formatting, empty states
-  car/         CarAppService, session, templated screens, CarData snapshot
-app/src/test/  ScreenshotTest (Paparazzi)
+  data/        contacts, call log, preferences, backup
+  ui/screens/  favorites, contacts, contact card, keypad, recents, settings
+  ui/components/
+  car/         Android Auto templates
+app/src/test/  unit, screenshot and manifest tests
 ```
 
-Favorites, labels and the chip order live in SharedPreferences as small JSON blobs
-(`PrefsStore`). The address book itself is only read, never written, so edits made in Google
-Contacts show up on the next load.
+## Status
 
-## Installing on the phone
-
-`app/build/outputs/apk/release/app-release.apk` is signed with the project's own keystore
-(`app/kesher-release.jks`, alias `kesher`). It installs by sideloading. Two consequences:
-
-- If a Play-signed build is ever installed, Android refuses the swap until the old app is
-  uninstalled, because the signing certificate differs.
-- Keep that keystore: every later build that should upgrade this install must use it.
-
-## Getting it into Android Auto
-
-"Allow unknown sources" in Android Auto does **not** cover Car App Library apps - Google's own
-testing doc says so. Two routes work:
-
-1. **Play Internal App Sharing** (supported): upload the APK in the Play Console, share the
-   link, install from the Play Store on the phone. No review. Needs a Play developer account.
-2. **UnknownAuto** (github.com/GitMag/UnknownAuto), which sets the installed-from-Play flag on
-   the device so the car host accepts the app. Unofficial, and it rewrites package state; the
-   APK must stay signed with the same key or the phone will demand an uninstall first.
-
-## Tests
-
-```bash
-# Car screens driven through Google's car-app testing library (templates asserted)
-# Locale switching asserted through real Android resource machinery (Robolectric)
-# Phone screens rendered to PNG (Paparazzi)
-JAVA_HOME=~/tc/jdk21 ANDROID_HOME=~/tc/sdk ~/tc/gradle-8.13/bin/gradle :app:testDebugUnitTest
-```
-
-## Branches
-
-`master` is the shipped app. Feature work sits on its own branch until he decides:
-
-- `feature/grouped-recents` - consecutive calls with the same person collapse into one row
-  with a count, the way Google's dialer does it. Five unit tests on the grouping rules.
-- `feature/backup-restore` - export favorites, labels and chip order to a JSON file and
-  restore them on a new phone. Foreign files are rejected instead of wiping the data.
-
-## Not verified yet
-
-- The Android Auto screens pass the template tests but have never been shown by a real car host.
-- WhatsApp voice and video calls use the contact's WhatsApp data rows (the dialer's own
-  mechanism) but have not been tried on a phone with WhatsApp installed.
-- Contact photos, permissions and the call hand-off need one run on the actual phone.
+In development, version 0.4.x. Built for one phone and one car at a time; expect rough edges on unusual contact stores.
