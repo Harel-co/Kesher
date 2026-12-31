@@ -136,32 +136,33 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         return ListTemplate.Builder().setSingleList(items.build()).build()
     }
 
-    /** Contacts opens as the letter keys: one press to a letter, then one to a person. */
+    /**
+     * Contacts is one list, not an alphabet you have to walk. Search sits at the top of it, so
+     * finding a person by name or number is one press, and the list itself scrolls. That is the
+     * shape the native car dialer uses, and it takes a press off every call.
+     */
     private fun contactsContent(): Template {
-        val letters = CarData.letters + listOfNotNull("#".takeIf { CarData.otherCount > 0 })
-
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
         items.addItem(
-            GridItem.Builder()
+            Row.Builder()
                 .setTitle(str(R.string.car_search))
-                .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_search), GridItem.IMAGE_TYPE_ICON)
+                .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_search), Row.IMAGE_TYPE_ICON)
+                .setBrowsable(true)
                 .setOnClickListener { screenManager.push(CarSearchScreen(carContext)) }
                 .build()
         )
-        for (letter in letters) {
-            val count = if (letter == "#") CarData.otherCount else CarData.countFor(letter)
-            items.addItem(
-                GridItem.Builder()
-                    .setTitle(letter)
-                    .setImage(CarIcons.letterTile(letter), GridItem.IMAGE_TYPE_ICON)
-                    .setText(carContext.resources.getQuantityString(R.plurals.car_contact_count, count, count))
-                    .setOnClickListener { screenManager.push(CarLetterContactsScreen(carContext, letter)) }
-                    .build()
-            )
+        for (contact in CarData.contacts.take(25)) {
+            if (contact.numbers.isEmpty()) continue
+            val row = Row.Builder()
+                .setTitle(contact.name)
+                .addText(contactSubtitle(contact))
+                .setOnClickListener { callOrPick(contact) }
+            iconFor(carContext, contact)?.let { row.setImage(it) }
+            items.addItem(row.build())
         }
-        return GridTemplate.Builder()
+        return ListTemplate.Builder()
+            .setTitle(str(R.string.car_contacts))
             .setSingleList(items.build())
-            .setItemSize(GridTemplate.ITEM_SIZE_MEDIUM)
             .build()
     }
 
