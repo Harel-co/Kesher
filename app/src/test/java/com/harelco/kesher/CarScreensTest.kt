@@ -117,6 +117,8 @@ class CarScreensTest {
     fun seed() {
         CarData.contacts = listOf(dana, avi, maya)
         CarData.favorites = listOf(avi, dana, maya)
+        CarData.byId = CarData.contacts.associateBy { it.id }
+        CarData.buildLetters(CarData.contacts)
         CarData.labels = mapOf(1L to setOf("עבודה"), 2L to setOf("חברים"))
         CarData.labelOrder = listOf("עבודה", "אישי", "חברים")
         CarData.selectedLabel = null
@@ -127,9 +129,16 @@ class CarScreensTest {
         CarData.loaded = true
     }
 
+    /** Contact tiles only: the filter tile and the "show all" tile are controls, not people. */
     private fun gridTitles(screen: CarFavoritesScreen): List<String> {
         val template = screen.onGetTemplate() as GridTemplate
-        return template.singleList!!.items.map { (it as GridItem).title.toString() }
+        val controls = setOf(
+            CarData.selectedLabel ?: carContext.getString(R.string.car_filter),
+            carContext.getString(R.string.car_all_favorites),
+        )
+        return template.singleList!!.items
+            .map { (it as GridItem).title.toString() }
+            .filter { it !in controls }
     }
 
     private fun rowTitles(template: ListTemplate): List<String> =
@@ -189,5 +198,62 @@ class CarScreensTest {
     fun dialPadUsesTheHostKeypadTemplate() {
         val template = CarDialPadScreen(carContext).onGetTemplate()
         assertTrue(template is androidx.car.app.dialer.TelephoneKeypadTemplate)
+    }
+
+    /**
+     * His head unit answers any custom-titled action with "Action list exceeded max number of 0
+     * actions with custom titles" and replaces the screen with an error. That limit is a host
+     * setting the app cannot read, so the car app must never send one. Icon actions and the
+     * built-in header actions are fine; anything carrying a title is not.
+     */
+    @Test
+    fun noCarScreenSendsACustomTitledAction() {
+        val screens = listOf(
+            com.harelco.kesher.car.CarMainScreen(carContext),
+            com.harelco.kesher.car.CarHomeScreen(carContext),
+            CarFavoritesScreen(carContext),
+            CarAllFavoritesScreen(carContext),
+            CarRecentsScreen(carContext),
+            CarLettersScreen(carContext),
+            CarLetterContactsScreen(carContext, "ד"),
+            CarDialPadScreen(carContext),
+            com.harelco.kesher.car.CarFilterScreen(carContext),
+        )
+        val offenders = mutableListOf<String>()
+        for (screen in screens) {
+            collectTitledActions(screen.onGetTemplate(), screen::class.java.simpleName, offenders)
+        }
+        assertEquals(emptyList<String>(), offenders)
+    }
+
+    private fun collectTitledActions(
+        template: androidx.car.app.model.Template,
+        where: String,
+        into: MutableList<String>,
+    ) {
+        val actions = mutableListOf<androidx.car.app.model.Action>()
+        when (template) {
+            is ListTemplate -> {
+                template.headerAction?.let { actions += it }
+                template.header?.let { header ->
+                    header.startHeaderAction?.let { actions += it }
+                    actions += header.endHeaderActions.filterNotNull()
+                }
+                template.actionStrip?.let { actions += it.actions }
+                actions += template.actions
+            }
+            is GridTemplate -> {
+                template.headerAction?.let { actions += it }
+                template.actionStrip?.let { actions += it.actions }
+            }
+            is androidx.car.app.model.TabTemplate -> {
+                template.headerAction?.let { actions += it }
+                template.tabContents?.template?.let { collectTitledActions(it, where, into) }
+            }
+        }
+        for (action in actions) {
+            val title = action.title
+            if (title != null) into += "$where: '$title'"
+        }
     }
 }

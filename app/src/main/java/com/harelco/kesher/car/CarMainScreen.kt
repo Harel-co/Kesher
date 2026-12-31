@@ -87,43 +87,37 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             )
         }
 
-        val builder = GridTemplate.Builder()
-            .setSingleList(items.build())
-            .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
-            .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
-            .setActionStrip(filterStrip())
-
+        // Filtering and "show all" are tiles, not actions. His host allows zero actions with a
+        // custom title ("Action list exceeded max number of 0 actions with custom titles"), and
+        // that limit is a host setting we cannot read, so the car app uses none anywhere.
+        items.addItem(
+            GridItem.Builder()
+                .setTitle(CarData.selectedLabel ?: str(R.string.car_filter))
+                .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_label), GridItem.IMAGE_TYPE_ICON)
+                .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
+                .build()
+        )
         if (visible.size > 6) {
-            builder.addAction(
-                Action.Builder()
+            items.addItem(
+                GridItem.Builder()
                     .setTitle(str(R.string.car_all_favorites))
+                    .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_people), GridItem.IMAGE_TYPE_ICON)
                     .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
                     .build()
             )
         }
-        return builder.build()
-    }
 
-    /**
-     * The car host allows only one action with a custom title per strip, so the chips cannot
-     * be a row of titles here the way they are on the phone. The strip carries one action
-     * named after the filter in use, which opens the filter list: the filter is always
-     * visible, and picking a different one is two presses.
-     */
-    private fun filterStrip(): ActionStrip =
-        ActionStrip.Builder()
-            .addAction(
-                Action.Builder()
-                    .setTitle(CarData.selectedLabel ?: str(R.string.car_filter))
-                    .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
-                    .build()
-            )
+        return GridTemplate.Builder()
+            .setSingleList(items.build())
+            .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
+            .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
             .build()
+    }
 
     private fun recentsContent(): Template {
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
         for (entry in CarData.recents.take(25)) {
-            val contact = entry.contactId?.let { id -> CarData.contacts.firstOrNull { it.id == id } }
+            val contact = entry.contactId?.let { id -> CarData.byId[id] }
             val row = Row.Builder()
                 .setTitle(CarData.contactNameFor(entry))
                 .addText(
@@ -139,14 +133,11 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     /** Contacts opens as the letter keys: one press to a letter, then one to a person. */
     private fun contactsContent(): Template {
-        val names = CarData.contacts.map { it.name }
-        val letters = TextUtils.lettersWithMatches(names, TextUtils.hebrewLetters) +
-            TextUtils.lettersWithMatches(names, TextUtils.latinLetters) +
-            listOfNotNull("#".takeIf { names.any { name -> TextUtils.fold(name).firstOrNull()?.isLetter() != true } })
+        val letters = CarData.letters + listOfNotNull("#".takeIf { CarData.otherCount > 0 })
 
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
         for (letter in letters) {
-            val count = CarData.contacts.count { TextUtils.startsWithLetter(it.name, letter) }
+            val count = if (letter == "#") CarData.otherCount else CarData.countFor(letter)
             items.addItem(
                 GridItem.Builder()
                     .setTitle(letter)

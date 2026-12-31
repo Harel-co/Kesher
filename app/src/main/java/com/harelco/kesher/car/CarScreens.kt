@@ -176,16 +176,12 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         ensureLoaded()
         if (!CarData.loaded) return loadingTemplate(str(R.string.car_favorites))
 
-        val filterAction = Action.Builder()
-            .setTitle(str(R.string.car_filter))
-            .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
-            .build()
-
+        // No custom-titled action in the header: some hosts allow none at all, and the filter
+        // is reachable as the first tile instead.
         val header = Header.Builder()
             .setTitle(
                 CarData.selectedLabel?.let { str(R.string.car_favorites) + " · " + it } ?: str(R.string.car_favorites)
             )
-            .addEndHeaderAction(filterAction)
             .build()
 
         val visible = CarData.visibleFavorites()
@@ -204,21 +200,29 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             gridItems.addItem(builder.build())
         }
 
-        val builder = GridTemplate.Builder()
-            .setHeader(header)
-            .setSingleList(gridItems.build())
-            .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
-            .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
-
+        gridItems.addItem(
+            GridItem.Builder()
+                .setTitle(CarData.selectedLabel ?: str(R.string.car_filter))
+                .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_label), GridItem.IMAGE_TYPE_ICON)
+                .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
+                .build()
+        )
         if (visible.size > 6) {
-            builder.addAction(
-                Action.Builder()
+            gridItems.addItem(
+                GridItem.Builder()
                     .setTitle(str(R.string.car_all_favorites))
+                    .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_people), GridItem.IMAGE_TYPE_ICON)
                     .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
                     .build()
             )
         }
-        return builder.build()
+
+        return GridTemplate.Builder()
+            .setHeader(header)
+            .setSingleList(gridItems.build())
+            .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
+            .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
+            .build()
     }
 }
 
@@ -253,7 +257,7 @@ class CarRecentsScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
         for (entry in CarData.recents.take(25)) {
             val name = CarData.contactNameFor(entry)
-            val contact = entry.contactId?.let { id -> CarData.contacts.firstOrNull { it.id == id } }
+            val contact = entry.contactId?.let { id -> CarData.byId[id] }
             val row = Row.Builder()
                 .setTitle(name)
                 .addText(
@@ -278,13 +282,11 @@ class CarLettersScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         ensureLoaded()
         if (!CarData.loaded) return loadingTemplate(str(R.string.car_contacts))
 
-        val names = CarData.contacts.map { it.name }
-        val letters = TextUtils.lettersWithMatches(names, TextUtils.hebrewLetters) +
-            TextUtils.lettersWithMatches(names, TextUtils.latinLetters)
+        val letters = CarData.letters + listOfNotNull("#".takeIf { CarData.otherCount > 0 })
 
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
         for (letter in letters) {
-            val count = CarData.contacts.count { TextUtils.startsWithLetter(it.name, letter) }
+            val count = if (letter == "#") CarData.otherCount else CarData.countFor(letter)
             list.addItem(
                 Row.Builder()
                     .setTitle(letter)

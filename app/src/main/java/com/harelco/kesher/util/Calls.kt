@@ -7,7 +7,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import com.harelco.kesher.R
 
 /**
  * Placing a call without becoming a dialer.
@@ -46,7 +48,11 @@ object Calls {
     }
 
     fun viewContact(context: Context, lookupKey: String) {
-        val uri = Uri.parse("content://com.android.contacts/contacts/lookup/$lookupKey")
+        // Built through the provider's own URI builder: a lookup key can contain characters
+        // that break a hand-assembled path, and then the system card never opens.
+        val uri = ContactsContract.Contacts.CONTENT_LOOKUP_URI.buildUpon()
+            .appendPath(lookupKey)
+            .build()
         launch(context, Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
@@ -54,7 +60,7 @@ object Calls {
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(context, "לא נמצאה אפליקציית טלפון", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.error_no_phone_app), Toast.LENGTH_SHORT).show()
         }
     }
 }

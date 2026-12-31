@@ -3,6 +3,7 @@ package com.harelco.kesher.data
 import android.content.Context
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import com.harelco.kesher.R
 import com.harelco.kesher.util.TextUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -84,14 +85,14 @@ class ContactRepository(private val context: Context) {
     }
 
     private fun typeLabel(type: Int, custom: String?): String = when (type) {
-        Phone.TYPE_MOBILE -> "נייד"
-        Phone.TYPE_HOME -> "בית"
-        Phone.TYPE_WORK -> "עבודה"
-        Phone.TYPE_FAX_WORK, Phone.TYPE_FAX_HOME -> "פקס"
-        Phone.TYPE_MAIN -> "ראשי"
-        Phone.TYPE_OTHER -> "אחר"
-        Phone.TYPE_CUSTOM -> custom ?: "אחר"
-        else -> "אחר"
+        Phone.TYPE_MOBILE -> context.getString(R.string.phone_type_mobile)
+        Phone.TYPE_HOME -> context.getString(R.string.phone_type_home)
+        Phone.TYPE_WORK -> context.getString(R.string.phone_type_work)
+        Phone.TYPE_FAX_WORK, Phone.TYPE_FAX_HOME -> context.getString(R.string.phone_type_fax)
+        Phone.TYPE_MAIN -> context.getString(R.string.phone_type_main)
+        Phone.TYPE_OTHER -> context.getString(R.string.phone_type_other)
+        Phone.TYPE_CUSTOM -> custom ?: context.getString(R.string.phone_type_other)
+        else -> context.getString(R.string.phone_type_other)
     }
 
     private class ContactBuilder(

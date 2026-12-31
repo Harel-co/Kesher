@@ -102,12 +102,18 @@ fun KesherRoot(viewModel: KesherViewModel) {
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null) {
-            runCatching {
+            // The toast follows the write, not the tap: a full or read-only destination used to
+            // report a backup that never landed.
+            val saved = runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { stream ->
                     stream.write(viewModel.backupJson().toByteArray())
-                }
-            }
-            Toast.makeText(context, context.getString(R.string.backup_saved), Toast.LENGTH_SHORT).show()
+                } != null
+            }.getOrDefault(false)
+            Toast.makeText(
+                context,
+                context.getString(if (saved) R.string.backup_saved else R.string.backup_save_failed),
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
     val importLauncher = rememberLauncherForActivityResult(
@@ -166,8 +172,14 @@ fun KesherRoot(viewModel: KesherViewModel) {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_SUBJECT, "Kesher crash report")
                         putExtra(Intent.EXTRA_TEXT, report)
+                        // The composable's context is the language-wrapped context, not an
+                        // Activity, so a chooser without this flag threw and killed the app
+                        // exactly when he tried to send the report.
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-                    context.startActivity(Intent.createChooser(intent, context.getString(R.string.settings_share_crash)))
+                    val chooser = Intent.createChooser(intent, context.getString(R.string.settings_share_crash))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(chooser) }
                 }
             },
             onExport = { exportLauncher.launch("kesher-backup.json") },

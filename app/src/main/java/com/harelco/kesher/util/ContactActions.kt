@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.content.ContentUris
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
 import com.harelco.kesher.R
 import android.provider.ContactsContract
 import android.widget.Toast
@@ -25,7 +26,7 @@ object ContactActions {
     fun sms(context: Context, number: String) {
         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        launch(context, intent, "לא נמצאה אפליקציית הודעות")
+        launch(context, intent, R.string.error_no_messages_app)
     }
 
     fun whatsAppChat(context: Context, number: String) {
@@ -33,7 +34,7 @@ object ContactActions {
         if (digits.isEmpty()) return
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        launch(context, intent, "לא נמצאה וואטסאפ")
+        launch(context, intent, R.string.error_no_whatsapp)
     }
 
     /**
@@ -114,6 +115,7 @@ object ContactActions {
     fun lookup(context: Context, number: String) {
         val query = Uri.encode(number)
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
     }
 
@@ -129,8 +131,11 @@ object ContactActions {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, body)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(Intent.createChooser(intent, null))
+        runCatching {
+            context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     fun shareContact(context: Context, contact: Contact) {
@@ -150,7 +155,7 @@ object ContactActions {
             putExtra(Intent.EXTRA_SUBJECT, contact.name)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        launch(context, Intent.createChooser(intent, "שיתוף איש קשר").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "לא נמצאה אפליקציה לשיתוף")
+        launch(context, Intent.createChooser(intent, context.getString(R.string.share_contact_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), R.string.error_no_share_app)
     }
 
     /**
@@ -180,11 +185,11 @@ object ContactActions {
 
     private fun digits(number: String): String = number.filter { it.isDigit() || it == '+' }.removePrefix("+")
 
-    private fun launch(context: Context, intent: Intent, message: String) {
+    private fun launch(context: Context, intent: Intent, @StringRes message: Int) {
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(message), Toast.LENGTH_SHORT).show()
         }
     }
 }

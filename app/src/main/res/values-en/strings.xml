@@ -174,4 +174,16 @@
     <string name="recents_filter_empty_body">Try another filter above.</string>
     <string name="recents_save_contact">Save as contact</string>
     <string name="recents_lookup">Look up on Google</string>
+    <string name="phone_type_mobile">Mobile</string>
+    <string name="phone_type_home">Home</string>
+    <string name="phone_type_work">Work</string>
+    <string name="phone_type_fax">Fax</string>
+    <string name="phone_type_main">Main</string>
+    <string name="phone_type_other">Other</string>
+    <string name="error_no_phone_app">No phone app found</string>
+    <string name="error_no_messages_app">No messaging app found</string>
+    <string name="error_no_whatsapp">WhatsApp not found</string>
+    <string name="error_no_share_app">No app to share with</string>
+    <string name="share_contact_title">Share contact</string>
+    <string name="backup_save_failed">Could not save the backup</string>
 </resources>

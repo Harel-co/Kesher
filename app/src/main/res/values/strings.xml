@@ -200,4 +200,16 @@
     <string name="recents_filter_empty_body">אפשר לעבור לסינון אחר למעלה.</string>
     <string name="recents_save_contact">שמירה כאיש קשר</string>
     <string name="recents_lookup">חיפוש בגוגל</string>
+    <string name="phone_type_mobile">נייד</string>
+    <string name="phone_type_home">בית</string>
+    <string name="phone_type_work">עבודה</string>
+    <string name="phone_type_fax">פקס</string>
+    <string name="phone_type_main">ראשי</string>
+    <string name="phone_type_other">אחר</string>
+    <string name="error_no_phone_app">לא נמצאה אפליקציית טלפון</string>
+    <string name="error_no_messages_app">לא נמצאה אפליקציית הודעות</string>
+    <string name="error_no_whatsapp">לא נמצאה וואטסאפ</string>
+    <string name="error_no_share_app">לא נמצאה אפליקציה לשיתוף</string>
+    <string name="share_contact_title">שיתוף איש קשר</string>
+    <string name="backup_save_failed">שמירת הגיבוי נכשלה</string>
 </resources>

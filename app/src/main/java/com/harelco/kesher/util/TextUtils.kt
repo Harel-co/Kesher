@@ -104,11 +104,15 @@ object TextUtils {
         }
     }
 
-    private val collator: Collator = Collator.getInstance(Locale("he", "IL")).apply {
-        strength = Collator.PRIMARY
+    /**
+     * A Collator is not thread-safe, and sorting happens on IO threads (the phone list and the
+     * car's own loader can overlap), so each thread gets its own instance.
+     */
+    private val collators: ThreadLocal<Collator> = ThreadLocal.withInitial {
+        Collator.getInstance(Locale("he", "IL")).apply { strength = Collator.PRIMARY }
     }
 
-    fun compareNames(a: String, b: String): Int = collator.compare(a, b)
+    fun compareNames(a: String, b: String): Int = collators.get()!!.compare(a, b)
 
     /** Digit a character maps to on a 9-key pad, for the dial pad's live contact filter. */
     fun digitFor(ch: Char): Char? = when (ch.lowercaseChar()) {
