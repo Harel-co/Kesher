@@ -248,6 +248,11 @@ exists because a version string was once edited without git noticing it - same f
 stat cache reported a clean tree - and the pushed build file pinned a Kotlin version that could not
 compile the tests. Every local build passed; a clean clone could not build at all.
 
+The delivery route refuses an APK over 25 MiB, and the release build sits just under it, so the launcher
+mipmaps ship as lossless WebP rather than PNG (about 48 KB smaller, pixel-identical - lossless, not
+re-encoded). Converting them back to PNG puts the APK over the cap again. R8 shrinking is the real
+answer for size and stays off until a device can prove a shrunk build still works.
+
 On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`. A single run of the whole suite needs
 more than this 1 GB build box gives it: the test JVM is killed (exit 137) once the Paparazzi
 renders join the same run. Run it in two halves - the plain JVM suites first, then
