@@ -214,13 +214,6 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             gridItems.addItem(builder.build())
         }
 
-        gridItems.addItem(
-            GridItem.Builder()
-                .setTitle(CarData.selectedLabel ?: str(R.string.car_filter))
-                .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_label), GridItem.IMAGE_TYPE_ICON)
-                .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
-                .build()
-        )
         if (visible.size > 6) {
             gridItems.addItem(
                 GridItem.Builder()
@@ -236,6 +229,16 @@ class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             .setSingleList(gridItems.build())
             .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
             .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
+            .setActionStrip(
+                androidx.car.app.model.ActionStrip.Builder()
+                    .addAction(
+                        Action.Builder()
+                            .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_tune))
+                            .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
+                            .build()
+                    )
+                    .build()
+            )
             .build()
     }
 }

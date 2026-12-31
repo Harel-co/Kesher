@@ -87,16 +87,9 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
             )
         }
 
-        // Filtering and "show all" are tiles, not actions. His host allows zero actions with a
-        // custom title ("Action list exceeded max number of 0 actions with custom titles"), and
-        // that limit is a host setting we cannot read, so the car app uses none anywhere.
-        items.addItem(
-            GridItem.Builder()
-                .setTitle(CarData.selectedLabel ?: str(R.string.car_filter))
-                .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_label), GridItem.IMAGE_TYPE_ICON)
-                .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
-                .build()
-        )
+        // People only in the grid. Filtering lives on the action strip as an icon, because his
+        // host allows zero actions with a custom title and a control tile among people reads as
+        // a person. The active filter stays visible in the template title.
         if (visible.size > 6) {
             items.addItem(
                 GridItem.Builder()
@@ -108,11 +101,23 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         }
 
         return GridTemplate.Builder()
+            .setTitle(CarData.selectedLabel?.let { str(R.string.car_favorites) + " · " + it } ?: str(R.string.car_favorites))
             .setSingleList(items.build())
             .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
             .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
+            .setActionStrip(filterStrip())
             .build()
     }
+
+    /** The label filter as an icon action: no title, which is the only kind his host accepts. */
+    private fun filterStrip(): ActionStrip = ActionStrip.Builder()
+        .addAction(
+            Action.Builder()
+                .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_tune))
+                .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
+                .build()
+        )
+        .build()
 
     private fun recentsContent(): Template {
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
