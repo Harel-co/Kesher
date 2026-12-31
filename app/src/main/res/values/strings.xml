@@ -229,4 +229,15 @@
     <string name="a11y_missed_call_badge">שיחה שלא הוחזרה</string>
     <string name="settings_missed_badges">סימון שיחות שלא הוחזרו</string>
     <string name="settings_missed_badges_body">נקודה על מועדף שפספסת ממנו שיחה ועוד לא חזרת אליו</string>
+    <string name="reminder_channel_name">תזכורות לחזור שיחה</string>
+    <string name="reminder_channel_body">תזכורת לשיחה שלא הוחזרה</string>
+    <string name="reminder_title">לחזור שיחה</string>
+    <string name="reminder_body">להתקשר ל%1$s</string>
+    <string name="reminder_body_number">להתקשר ל%1$s</string>
+    <string name="reminder_in_hour">תזכיר לי בעוד שעה</string>
+    <string name="reminder_tonight">תזכיר לי הערב</string>
+    <string name="reminder_tomorrow">תזכיר לי מחר בבוקר</string>
+    <string name="reminder_cancel">בטל את התזכורת</string>
+    <string name="reminder_set_for">תזכורת ל%1$s</string>
+    <string name="reminder_sheet_title">תזכורת לחזור שיחה</string>
 </resources>

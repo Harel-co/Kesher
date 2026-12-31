@@ -63,6 +63,8 @@ import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.data.contactsWithUnreturnedMissedCall
 import com.harelco.kesher.util.TextUtils
+import com.harelco.kesher.util.Reminders
+import com.harelco.kesher.ui.screens.CallbackReminderSheet
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactActions
 import androidx.compose.ui.res.painterResource
@@ -103,6 +105,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // A number he never saved, shown in the same card a contact gets.
     var numberCard by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // The call row whose reminder sheet is open: id, name, number.
+    var reminderTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    var reminderVersion by remember { mutableIntStateOf(0) }
 
     // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
     // it up front would be a permission nobody uses. It is requested at the moment of the delete.
@@ -469,6 +474,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onOpenNumber = { number -> numberCard = number },
                             onSaveNumber = { number -> Calls.addContact(context, number) },
                             onLookupNumber = { number -> ContactActions.lookup(context, number) },
+                            onRemind = { id, name, number -> reminderTarget = Triple(id, name, number) },
                         )
                         TAB_CONTACTS -> ContactsScreen(
                             contacts = contacts,

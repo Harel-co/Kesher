@@ -203,4 +203,15 @@
     <string name="a11y_missed_call_badge">Missed call not returned</string>
     <string name="settings_missed_badges">Mark unreturned missed calls</string>
     <string name="settings_missed_badges_body">A dot on a favorite whose missed call you have not returned</string>
+    <string name="reminder_channel_name">Call-back reminders</string>
+    <string name="reminder_channel_body">A reminder to return a call</string>
+    <string name="reminder_title">Call back</string>
+    <string name="reminder_body">Call %1$s</string>
+    <string name="reminder_body_number">Call %1$s</string>
+    <string name="reminder_in_hour">Remind me in an hour</string>
+    <string name="reminder_tonight">Remind me tonight</string>
+    <string name="reminder_tomorrow">Remind me tomorrow morning</string>
+    <string name="reminder_cancel">Cancel the reminder</string>
+    <string name="reminder_set_for">Reminder for %1$s</string>
+    <string name="reminder_sheet_title">Remind me to call back</string>
 </resources>
