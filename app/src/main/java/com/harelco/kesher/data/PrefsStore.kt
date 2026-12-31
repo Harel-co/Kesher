@@ -40,6 +40,10 @@ class PrefsStore(context: Context) {
     private val _labelOrder = MutableStateFlow(readLabelOrder())
     val labelOrder: StateFlow<List<String>> = _labelOrder.asStateFlow()
 
+    // How many favorites fit across: three by default, four if he prefers smaller tiles.
+    private val _favoritesColumns = MutableStateFlow(prefs.getInt(KEY_FAVORITES_COLUMNS, 3).coerceIn(3, 4))
+    val favoritesColumns: StateFlow<Int> = _favoritesColumns.asStateFlow()
+
     private val _missedBadges = MutableStateFlow(prefs.getBoolean(KEY_MISSED_BADGES, true))
     val missedBadges: StateFlow<Boolean> = _missedBadges.asStateFlow()
 
@@ -144,6 +148,12 @@ class PrefsStore(context: Context) {
     fun setFavorites(ids: List<Long>) {
         _favoriteIds.value = ids
         prefs.edit().putString(KEY_FAVORITES, JSONArray(ids).toString()).apply()
+    }
+
+    fun setFavoritesColumns(count: Int) {
+        val clean = count.coerceIn(3, 4)
+        _favoritesColumns.value = clean
+        prefs.edit().putInt(KEY_FAVORITES_COLUMNS, clean).apply()
     }
 
     fun setMissedBadges(enabled: Boolean) {
@@ -264,6 +274,7 @@ class PrefsStore(context: Context) {
         private const val KEY_DEFAULT_FILTER_CAR = "default_filter_car"
         private const val KEY_DIRECT_CALL = "direct_call"
         private const val KEY_MISSED_BADGES = "missed_call_badges"
+        private const val KEY_FAVORITES_COLUMNS = "favorites_columns"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"
         const val THEME_SYSTEM = "system"

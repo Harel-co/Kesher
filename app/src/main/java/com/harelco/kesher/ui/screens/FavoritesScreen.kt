@@ -77,6 +77,8 @@ fun FavoritesScreen(
     onMove: (Int, Int) -> Unit,
     // Contacts whose last call was missed and not yet returned: they carry a dot on the tile.
     owedCallIds: Set<Long> = emptySet(),
+    // Three across by default, four if he chose it in Settings.
+    columns: Int = 3,
 ) {
     var reorderMode by remember { mutableStateOf(false) }
     val filtered = remember(favorites, labels, selectedLabel) {
@@ -122,7 +124,7 @@ fun FavoritesScreen(
                 subtitle = stringResource(R.string.empty_favorites_filter_body),
             )
             else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Fixed(columns.coerceIn(3, 4)),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
