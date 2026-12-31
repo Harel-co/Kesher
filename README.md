@@ -97,6 +97,7 @@ Tests cover the app's screens through Paparazzi renders, the car templates, Hebr
 ## Privacy
 
 - Kesher has no `INTERNET` permission. Nothing leaves the device.
+- Android's automatic cloud backup is switched off, so favorites, labels and settings are not copied to a Google account behind your back. Use Settings -> Backup to keep your own copy.
 - Contacts, call history and settings are read from and stored on the phone only.
 - A crash report is written to the app's own storage so it can be read from Settings; it is never uploaded.
 - Sample data in the tests and screenshots is fabricated.
