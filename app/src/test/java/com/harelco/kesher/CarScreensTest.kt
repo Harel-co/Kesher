@@ -191,7 +191,10 @@ class CarScreensTest {
     @Test
     fun allFavoritesScreenHoldsEveryFavorite() {
         val rows = rowTitles(CarAllFavoritesScreen(carContext).onGetTemplate() as ListTemplate)
-        assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), rows)
+        // Every favorite, then the head unit's own numbers as the last row: the car API level and
+        // the content limits are the only way to see what a given host permits.
+        assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), rows.dropLast(1))
+        assertTrue(rows.last().startsWith("Car API"))
     }
 
     @Test

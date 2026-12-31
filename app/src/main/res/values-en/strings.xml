@@ -198,4 +198,6 @@
     <string name="search_recents_hint">Search calls</string>
     <string name="recents_search_empty_title">No matching calls</string>
     <string name="recents_search_empty_body">Try another name, or digits from the number</string>
+    <string name="car_more_favorites">More favorites</string>
+    <string name="car_diagnostics_body">What this head unit allows on one screen</string>
 </resources>

@@ -168,6 +168,13 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
   unusable exactly when it is needed; letters are buttons and stay usable, and they cover Hebrew as
   well as Latin. `CarSearchScreen` (the `SearchTemplate`) is still there for parked use.
+- Every favorite stays reachable: the grid fills to the host's limit and its last tile opens the
+  paged list of the rest, and that list pages with a "more favorites" row, so nothing is ever
+  silently dropped. Its final page ends with a diagnostics row - the car API level and the grid and
+  list limits - which is the only way to see what a given head unit permits without a debugger.
+- Avatars are cropped to a circle in `CarIcons.circularAvatar` before they reach the host, because a
+  list row's image slot is square and will not round itself. Recents puts the call type in the end
+  image where the host supports it (car API 8+); the subtitle spells it out either way.
 - The favorites grid uses `ITEM_SIZE_MEDIUM`, because the host derives the column count from the
   item size and large gave three across where the native dialer shows five. The preview renderer
   in this repo does not model item size, so the column count can only be checked on a head unit.
