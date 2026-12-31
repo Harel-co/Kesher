@@ -47,6 +47,7 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     val defaultFilterCar: StateFlow<String?> = prefs.defaultFilterCar
     val directCall: StateFlow<Boolean> = prefs.directCall
     val missedBadges: StateFlow<Boolean> = prefs.missedBadges
+    val speedDial: StateFlow<Map<Int, Long>> = prefs.speedDial
     val language: StateFlow<String> = prefs.language
     val themeMode: StateFlow<String> = prefs.themeMode
 
@@ -175,6 +176,8 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setMissedBadges(enabled: Boolean) = prefs.setMissedBadges(enabled)
+
+    fun setSpeedDial(digit: Int, contactId: Long?) = prefs.setSpeedDial(digit, contactId)
 
     fun setDirectCall(enabled: Boolean) = prefs.setDirectCall(enabled)
 

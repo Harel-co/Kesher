@@ -229,4 +229,8 @@
     <string name="a11y_missed_call_badge">שיחה שלא הוחזרה</string>
     <string name="settings_missed_badges">סימון שיחות שלא הוחזרו</string>
     <string name="settings_missed_badges_body">נקודה על מועדף שפספסת ממנו שיחה ועוד לא חזרת אליו</string>
+    <string name="speed_dial_title">חיוג מהיר למקש %1$d</string>
+    <string name="speed_dial_clear">הסרת %1$s מהמקש</string>
+    <string name="keypad_speed_dial_set">לחיצה ארוכה מגדירה חיוג מהיר</string>
+    <string name="keypad_speed_dial_call">לחיצה ארוכה מחייגת לחיוג המהיר</string>
 </resources>

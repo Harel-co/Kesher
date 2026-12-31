@@ -22,6 +22,11 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.harelco.kesher.ui.components.SearchField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -71,6 +76,11 @@ fun KeypadScreen(
     onCall: (String) -> Unit,
     onOpenContact: (Contact) -> Unit,
     onAddContact: () -> Unit = {},
+    // Speed dial: digit -> contact id. Long-press an assigned key to call it, an empty one to set it.
+    speedDial: Map<Int, Long> = emptyMap(),
+    speedDialNames: Map<Int, String> = emptyMap(),
+    onSpeedDialCall: (Long) -> Unit = {},
+    onSpeedDialAssign: (Int) -> Unit = {},
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
 
@@ -162,9 +172,17 @@ fun KeypadScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     for (key in row) {
+                        val digit = key.digit.toIntOrNull()
+                        val assignedTo = digit?.let { speedDial[it] }
                         DialKeyButton(
                             key = key,
                             onClick = { if (typed.length < 24) typed += key.digit },
+                            speedDialName = digit?.let { speedDialNames[it] },
+                            onLongClick = if (digit == null) null else {
+                                {
+                                    if (assignedTo != null) onSpeedDialCall(assignedTo) else onSpeedDialAssign(digit)
+                                }
+                            },
                         )
                     }
                 }
@@ -219,25 +237,111 @@ fun KeypadScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DialKeyButton(key: DialKey, onClick: () -> Unit) {
+private fun DialKeyButton(
+    key: DialKey,
+    onClick: () -> Unit,
+    speedDialName: String? = null,
+    onLongClick: (() -> Unit)? = null,
+) {
+    val longPressLabel = stringResource(
+        if (speedDialName == null) R.string.keypad_speed_dial_set else R.string.keypad_speed_dial_call,
+    )
     Column(
         modifier = Modifier
             .size(68.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick),
+            .background(
+                if (speedDialName != null) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = if (onLongClick != null) longPressLabel else null,
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(key.digit, fontSize = 24.sp, fontWeight = FontWeight.Medium)
-        if (key.latin.isNotEmpty() || key.hebrew.isNotEmpty()) {
+        if (speedDialName != null) {
+            Text(
+                text = speedDialName,
+                fontSize = 8.sp,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        } else if (key.latin.isNotEmpty() || key.hebrew.isNotEmpty()) {
             Text(
                 text = listOf(key.latin, key.hebrew).filter { it.isNotEmpty() }.joinToString(" "),
                 fontSize = 9.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+/**
+ * Choosing who a dial key calls. A plain list with a search field: nine slots do not justify a
+ * screen of their own, and the keyboard is already up on this tab.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SpeedDialPickerSheet(
+    digit: Int,
+    contacts: List<Contact>,
+    currentName: String?,
+    onPick: (Contact) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val matches = remember(query, contacts) {
+        if (query.isBlank()) contacts
+        else contacts.filter { c ->
+            TextUtils.nameMatches(c.name, query) || c.numbers.any { n -> TextUtils.numberMatches(n.number, query) }
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Text(
+                text = stringResource(R.string.speed_dial_title, digit),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            SearchField(query = query, onQueryChange = { query = it })
+            if (currentName != null) {
+                TextButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.speed_dial_clear, currentName))
+                }
+            }
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                items(matches, key = { it.id }) { contact ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(contact) }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ContactAvatar(
+                            name = contact.name,
+                            initials = contact.initials,
+                            photoUri = contact.photoUri,
+                            size = 40.dp,
+                        )
+                        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(contact.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            contact.primaryNumber?.let { CaptionText(ltrIsolated(it)) }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
