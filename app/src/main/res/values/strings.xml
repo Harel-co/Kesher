@@ -177,6 +177,7 @@
     <string name="recents_filter_empty_body">אפשר לעבור לסינון אחר למעלה.</string>
     <string name="recents_save_contact">שמירה כאיש קשר</string>
     <string name="recents_lookup">חיפוש בגוגל</string>
+    <string name="recents_lookup_actions">פעולות חיפוש למספר</string>
     <string name="lookup_title">מה לעשות עם המספר?</string>
     <string name="lookup_google">חיפוש בגוגל</string>
     <string name="lookup_telegram">שיתוף לטלגרם</string>

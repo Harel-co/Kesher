@@ -111,7 +111,9 @@ fun ContactsScreen(
     }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val currentLetter by remember {
+    // Keyed on the sections: without the key the state captured the first list it ever saw, so
+    // after a contacts refresh the highlighted letter was computed against the old sections.
+    val currentLetter by remember(letterForRow) {
         derivedStateOf { letterForRow.getOrNull(listState.firstVisibleItemIndex) }
     }
 

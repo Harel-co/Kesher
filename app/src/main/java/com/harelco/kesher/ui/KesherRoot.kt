@@ -120,6 +120,23 @@ fun KesherRoot(viewModel: KesherViewModel) {
     var reminderTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     // A number that is not a contact, waiting for him to pick a lookup route in the popup.
     var lookupTarget by remember { mutableStateOf<String?>(null) }
+    // Reminders arrive as a notification, and from Android 13 that needs the user's yes. Asking at
+    // the moment a reminder is set is the only point where the reason is obvious.
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+    val askNotificationPermissionIfNeeded: () -> Unit = {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                runCatching { notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+            }
+        }
+        Reminders.channel(context)
+    }
     var reminderVersion by remember { mutableIntStateOf(0) }
 
     // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
@@ -518,6 +535,29 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onDelete = viewModel::deleteLabel,
             onAdd = viewModel::addLabel,
             onDismiss = { showLabelSheet = false },
+        )
+    }
+
+    // The call-back reminder sheet. It existed and was never drawn, so long-press in Recents set
+    // state that nothing read: the feature shipped dead. Rendering it here is the whole fix.
+    reminderTarget?.let { (id, name, number) ->
+        val existing = remember(id, reminderVersion) { Reminders.pendingFor(context, id) }
+        CallbackReminderSheet(
+            name = name,
+            number = number,
+            existing = existing,
+            onPick = { at ->
+                reminderTarget = null
+                askNotificationPermissionIfNeeded()
+                Reminders.schedule(context, id, name, number, at)
+                reminderVersion++
+            },
+            onCancelReminder = {
+                reminderTarget = null
+                Reminders.cancel(context, id)
+                reminderVersion++
+            },
+            onDismiss = { reminderTarget = null },
         )
     }
 

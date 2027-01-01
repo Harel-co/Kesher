@@ -278,7 +278,7 @@ private fun CallRow(
             IconButton(onClick = onLookup) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_search),
-                    contentDescription = stringResource(R.string.recents_lookup),
+                    contentDescription = stringResource(R.string.recents_lookup_actions),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
