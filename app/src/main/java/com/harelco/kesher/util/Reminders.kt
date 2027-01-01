@@ -40,6 +40,20 @@ object Reminders {
         )
     }
 
+    /**
+     * A stable request code for one reminder id. `String.hashCode()` was used directly, so two
+     * different ids could share a code and overwrite each other's alarm and notification. A digest
+     * of the id makes that collision practically impossible while staying identical across
+     * processes and restarts, which the alarm and the notification both need.
+     */
+    internal fun requestCode(id: String): Int = runCatching {
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(id.toByteArray())
+        ((digest[0].toInt() and 0xFF) shl 24) or
+            ((digest[1].toInt() and 0xFF) shl 16) or
+            ((digest[2].toInt() and 0xFF) shl 8) or
+            (digest[3].toInt() and 0xFF)
+    }.getOrDefault(id.hashCode())
+
     /** id is the reminder's identity: the call row's number, so one person has one reminder. */
     fun schedule(context: Context, id: String, name: String, number: String, atMillis: Long) {
         channel(context)
@@ -52,7 +66,7 @@ object Reminders {
             .putExtra(EXTRA_NUMBER, number)
         val pending = PendingIntent.getBroadcast(
             context,
-            id.hashCode(),
+            requestCode(id),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -69,7 +83,7 @@ object Reminders {
         val alarm = context.getSystemService(AlarmManager::class.java)
         val pending = PendingIntent.getBroadcast(
             context,
-            id.hashCode(),
+            requestCode(id),
             Intent(context, ReminderReceiver::class.java).setAction(ACTION_REMIND),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -155,7 +169,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val content = PendingIntent.getActivity(
             context,
-            id.hashCode(),
+            Reminders.requestCode(id),
             dial,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -169,7 +183,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentIntent(content)
             .setAutoCancel(true)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), notification) }
+        runCatching { NotificationManagerCompat.from(context).notify(Reminders.requestCode(id), notification) }
 
         // It has fired: it is no longer pending.
         Reminders.cancel(context, id)
