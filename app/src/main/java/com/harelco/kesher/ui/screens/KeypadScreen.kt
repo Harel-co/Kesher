@@ -70,7 +70,7 @@ fun KeypadScreen(
     contacts: List<Contact>,
     onCall: (String) -> Unit,
     onOpenContact: (Contact) -> Unit,
-    onAddContact: () -> Unit = {},
+    onAddContact: (String) -> Unit = {},
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
 
@@ -87,19 +87,27 @@ fun KeypadScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = typed.ifEmpty { stringResource(R.string.keypad_hint) }.let { if (typed.isEmpty()) it else ltrIsolated(it) },
-                fontSize = 30.sp,
-                fontWeight = if (typed.isEmpty()) FontWeight.Normal else FontWeight.Medium,
-                color = if (typed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            // Selectable like any text: a number on this screen used to be readable and nothing
+            // else, so a number he wanted to paste elsewhere had to be retyped. Selection does not
+            // touch the dial pad itself - the keys, the call button and the backspace are unchanged.
+            androidx.compose.foundation.text.selection.SelectionContainer(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 56.dp),
-            )
+            ) {
+                Text(
+                    text = typed.ifEmpty { stringResource(R.string.keypad_hint) }.let { if (typed.isEmpty()) it else ltrIsolated(it) },
+                    fontSize = 30.sp,
+                    fontWeight = if (typed.isEmpty()) FontWeight.Normal else FontWeight.Medium,
+                    color = if (typed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             // Adding a contact from here too, at the top of the screen, as he asked.
             FloatingActionButton(
-                onClick = onAddContact,
+                // The typed number goes with him: the contact form used to open empty.
+                onClick = { onAddContact(typed) },
                 modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.primary,
@@ -107,6 +115,26 @@ fun KeypadScreen(
                 Icon(
                     painter = painterResource(id = R.drawable.ic_person_add),
                     contentDescription = stringResource(R.string.search_add_contact),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            // The same button at the other end, so the row reads symmetrically even with nothing
+            // typed. It dims when there is nothing to copy rather than disappearing, which would
+            // leave the row lopsided in its normal state.
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            FloatingActionButton(
+                onClick = { if (typed.isNotEmpty()) clipboard.setText(androidx.compose.ui.text.AnnotatedString(typed)) },
+                modifier = Modifier.align(Alignment.CenterEnd).size(48.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if (typed.isEmpty()) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_copy),
+                    contentDescription = stringResource(R.string.keypad_copy),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -169,14 +197,17 @@ fun KeypadScreen(
                     }
                 }
             }
+            // Laid out exactly like a key row - three 68dp slots, SpaceEvenly - with the first
+            // slot empty. Centring a fixed-width row instead put the call button under the middle
+            // column by luck and the delete button 7dp off the right column, which is what he saw:
+            // the delete has to sit on the same centre line as 3, 6, 9 and #.
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Same circle as the dial keys, so the call button matches the pad.
+                // The slot the native dialer leaves empty.
                 Box(modifier = Modifier.size(68.dp))
-                Spacer(Modifier.width(20.dp))
                 Box(
                     modifier = Modifier
                         .size(68.dp)
@@ -192,13 +223,14 @@ fun KeypadScreen(
                         modifier = Modifier.size(28.dp),
                     )
                 }
-                Spacer(Modifier.width(20.dp))
                 // The whole circle is the target, not just the glyph inside it: a backspace that
                 // needs a precise tap is a backspace people miss.
                 Box(
                     modifier = Modifier
                         .size(68.dp)
                         .clip(CircleShape)
+                        // Bare glyph, no circle behind it: the 68dp box is the touch target, it is
+                        // just not drawn.
                         .combinedClickable(
                             onClick = { typed = typed.dropLast(1) },
                             onLongClick = { typed = "" },
