@@ -2,7 +2,6 @@ package com.harelco.kesher.car
 
 import androidx.car.app.CarContext
 import androidx.car.app.model.Action
-import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.GridItem
 import androidx.car.app.model.GridTemplate
@@ -74,14 +73,35 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         else -> favoritesContent()
     }
 
-    /** Favorites, one press to call, with the label chips on the strip above. */
+    /**
+     * Favorites, one press to call.
+     *
+     * Both controls live inside the grid, because his host drew no action strip at all: the label
+     * filters were behind an icon that never appeared. The first tile is the filter and says which
+     * one is active; when the host cannot fit every favorite, the last tile opens the rest.
+     */
     private fun favoritesContent(): Template {
         val visible = CarData.visibleFavorites().filter { it.numbers.isNotEmpty() }
+        val limit = gridLimit()
+        // The filter tile always takes one place, and "more" takes another when people are left over.
+        val room = (limit - 1).coerceAtLeast(1)
+        val overflow = visible.size > room
+        val shown = visible.take(if (overflow) (room - 1).coerceAtLeast(1) else room)
+
         val items = ItemList.Builder().setNoItemsMessage(
             if (CarData.favorites.isEmpty()) str(R.string.car_no_favorites) else str(R.string.car_no_favorites_label)
         )
-        for (contact in visible.take(6)) {
-            if (contact.numbers.isEmpty()) continue
+        items.addItem(
+            GridItem.Builder()
+                .setTitle(
+                    CarData.selectedLabel?.let { str(R.string.car_filter) + " · " + it }
+                        ?: str(R.string.car_filter_all)
+                )
+                .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_tune), GridItem.IMAGE_TYPE_ICON)
+                .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
+                .build()
+        )
+        for (contact in shown) {
             items.addItem(
                 GridItem.Builder()
                     .setTitle(contact.name)
@@ -90,40 +110,28 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                     .build()
             )
         }
-
-        // People only in the grid. Filtering lives on the action strip as an icon, because his
-        // host allows zero actions with a custom title and a control tile among people reads as
-        // a person. The active filter stays visible in the template title.
-        return GridTemplate.Builder()
-            .setTitle(CarData.selectedLabel?.let { str(R.string.car_favorites) + " · " + it } ?: str(R.string.car_favorites))
-            .setSingleList(items.build())
-            .setItemSize(GridTemplate.ITEM_SIZE_LARGE)
-            .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
-            .setActionStrip(favoritesStrip(showAll = visible.size > 6))
-            .build()
-    }
-
-    /**
-     * The controls of the favorites tab, as icon actions: no titles, which is the only kind his
-     * host accepts, and no control tiles sitting among the people.
-     */
-    private fun favoritesStrip(showAll: Boolean): ActionStrip {
-        val builder = ActionStrip.Builder()
-        if (showAll) {
-            builder.addAction(
-                Action.Builder()
-                    .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_star))
+        if (overflow) {
+            items.addItem(
+                GridItem.Builder()
+                    .setTitle(str(R.string.car_more_favorites))
+                    .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_people), GridItem.IMAGE_TYPE_ICON)
                     .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
                     .build()
             )
         }
-        builder.addAction(
-            Action.Builder()
-                .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_tune))
-                .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
-                .build()
-        )
-        return builder.build()
+
+        // The only way to see what a given host allows: its own content limit, once per template.
+        CarLog.line(carContext, "favorites grid: hostLimit=" + limit + " visible=" + visible.size + " shown=" + shown.size)
+
+        val title = CarData.selectedLabel?.let { str(R.string.car_favorites) + " · " + it } ?: str(R.string.car_favorites)
+        return GridTemplate.Builder()
+            .setHeader(androidx.car.app.model.Header.Builder().setTitle(title).build())
+            .setSingleList(items.build())
+            // Medium, not large: the host picks the column count from the item size, and large gave
+            // three across on his head unit where the native dialer shows five.
+            .setItemSize(GridTemplate.ITEM_SIZE_MEDIUM)
+            .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
+            .build()
     }
 
     private fun recentsContent(): Template {

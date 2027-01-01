@@ -16,7 +16,6 @@ import androidx.car.app.model.Template
 import androidx.car.app.testing.TestCarContext
 import com.harelco.kesher.car.CarAllFavoritesScreen
 import com.harelco.kesher.car.CarData
-import com.harelco.kesher.car.CarFavoritesScreen
 import com.harelco.kesher.car.CarFilterScreen
 import com.harelco.kesher.car.CarLetterContactsScreen
 import com.harelco.kesher.car.CarLettersScreen
@@ -102,7 +101,7 @@ class CarPreviewRenderTest {
         outDir.mkdirs()
         val screens = mapOf(
             "01-tabs-favorites" to CarMainScreen(carContext).onGetTemplate(),
-            "02-favorites-screen" to CarFavoritesScreen(carContext).onGetTemplate(),
+            "02-favorites-screen" to (com.harelco.kesher.car.CarMainScreen(carContext).buildTemplate() as androidx.car.app.model.TabTemplate).tabContents!!.template,
             "03-all-favorites" to CarAllFavoritesScreen(carContext).onGetTemplate(),
             "04-recents" to CarRecentsScreen(carContext).onGetTemplate(),
             "05-letters" to CarLettersScreen(carContext).onGetTemplate(),

@@ -96,6 +96,7 @@
     <string name="car_dialpad_sub">חיוג מספר</string>
     <string name="car_filter">סינון</string>
     <string name="car_filter_title">סינון לפי תווית</string>
+    <string name="car_filter_all">סינון · הכל</string>
     <string name="car_all_favorites">כל המועדפים</string>
     <string name="car_no_favorites">אין מועדפים עדיין. אפשר להוסיף מהטלפון.</string>
     <string name="car_no_favorites_label">אין מועדפים בתווית הזו.</string>

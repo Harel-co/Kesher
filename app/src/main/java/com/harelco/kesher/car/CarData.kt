@@ -56,6 +56,15 @@ object CarData {
 
     fun countFor(letter: String): Int = letterCounts[TextUtils.fold(letter).take(1)] ?: 0
 
+    /**
+     * Everyone under one key of the letter grid. "#" is not a letter and not a name prefix: it is
+     * the group of names that do not start with a letter at all (digits, punctuation, emoji), which
+     * is the same group buildLetters counts as otherCount. Matching "#" literally found nobody.
+     */
+    fun contactsFor(letter: String): List<Contact> =
+        if (letter == "#") contacts.filter { TextUtils.fold(it.name).firstOrNull()?.isLetter() != true }
+        else contacts.filter { TextUtils.startsWithLetter(it.name, letter) }
+
     fun load(context: Context, onLoaded: () -> Unit) {
         if (loaded) { onLoaded(); return }
         pending.add(onLoaded)

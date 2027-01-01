@@ -20,6 +20,15 @@ Kesher (קשר, "connection") is a dialer replacement for Android. It puts the p
 
 `main` is the only branch on the remote; the old `master` duplicate was removed in this release.
 
+## Next build (not released yet)
+
+- Car favorites: every favorite is reachable, not just the first six, and the label filter is a tile
+  inside the grid where his head unit actually draws it. The six was a hardcoded cap in the live
+  tab, not a platform limit.
+- Car letter keys: the letter is inside the tile image instead of a blank pale square, and "#"
+  now holds the names that do not start with a letter instead of showing zero contacts.
+- Recents filter chips scroll sideways, so the last chip stays a readable pill.
+
 ## Screenshots
 
 | Favorites | Contacts | Keypad | Recents |
