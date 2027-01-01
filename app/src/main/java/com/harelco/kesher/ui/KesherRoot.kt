@@ -550,8 +550,11 @@ fun KesherRoot(viewModel: KesherViewModel) {
     }
 
     pendingRestore?.let { backup ->
-        val favoritesInFile = backup.favoriteRefs.size.takeIf { it > 0 } ?: backup.favorites.size
-        val labelsInFile = backup.labelOrder.size
+        // Count what resolves here, not what the file lists: the restore drops a ref it cannot
+        // find on this phone, so the file's own count was a promise the restore did not keep.
+        val restorePreview = remember(backup, contacts) { viewModel.previewRestore(backup) }
+        val favoritesInFile = restorePreview.favorites
+        val labelsInFile = restorePreview.labels
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { pendingRestore = null },
             title = { Text(stringResource(R.string.backup_restore_confirm)) },

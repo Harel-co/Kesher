@@ -196,6 +196,10 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     fun restoreBackup(backup: com.harelco.kesher.data.KesherBackup) =
         prefs.restore(backup, _contacts.value)
 
+    /** What the restore confirmation should promise: what actually lands on this phone. */
+    fun previewRestore(backup: com.harelco.kesher.data.KesherBackup) =
+        prefs.preview(backup, _contacts.value)
+
     override fun onCleared() {
         observer?.let { runCatching { getApplication<Application>().contentResolver.unregisterContentObserver(it) } }
         observer = null

@@ -109,8 +109,37 @@ class PrefsStore(context: Context) {
      * older file only has ids: it is used as it is, which is right on the same phone and a
      * guess on a new one.
      */
-    fun restore(backup: KesherBackup, contacts: List<Contact> = emptyList()) {
-        val byId = contacts.associateBy { it.id }
+    /** What a restore would actually put back on this phone, for the confirmation to show. */
+    data class RestorePreview(val favorites: Int, val labels: Int, val unresolved: Int)
+
+    /**
+     * Counts what [restore] would land here.
+     *
+     * Only refs that resolve to a contact on this phone count: the confirmation used to show the
+     * number of refs in the file, so it promised favorites and labels the restore then dropped.
+     */
+    fun preview(backup: KesherBackup, contacts: List<Contact>): RestorePreview {
+        if (backup.favoriteRefs.isEmpty()) {
+            return RestorePreview(backup.favorites.size, backup.labelOrder.size, 0)
+        }
+        val resolve = resolver(contacts)
+        val favoriteIds = backup.favoriteRefs.mapNotNull { resolve(it.lookupKey, it.numbers) }.distinct()
+        val labelIds = backup.labelRefs.mapNotNull { resolve(it.lookupKey, it.numbers) }.distinct()
+        return RestorePreview(
+            favorites = favoriteIds.size,
+            labels = backup.labelOrder.size,
+            unresolved = (backup.favoriteRefs.size - favoriteIds.size) +
+                (backup.labelRefs.mapNotNull { it.lookupKey ?: it.numbers.firstOrNull() }.size - labelIds.size),
+        )
+    }
+
+    /**
+     * How a stored person is found on this phone: by lookup key first, then by any of their
+     * numbers. There is no bare-id fallback - a stored id means nothing on another phone, so
+     * accepting one that happens to exist restored a favorite as a stranger. Unresolved is
+     * better: the favorite is dropped and he can re-add the person.
+     */
+    private fun resolver(contacts: List<Contact>): (String?, List<String>) -> Long? {
         val byLookup = contacts.associateBy { it.lookupKey }
         val byNumber = HashMap<String, Long>()
         for (contact in contacts) {
@@ -118,21 +147,18 @@ class PrefsStore(context: Context) {
                 if (number.isNotBlank()) byNumber.putIfAbsent(number, contact.id)
             }
         }
-
-        fun resolve(lookupKey: String?, numbers: List<String>, fallbackId: Long): Long? {
-            lookupKey?.let { key -> byLookup[key]?.let { return it.id } }
-            for (number in numbers) {
-                byNumber[com.harelco.kesher.util.TextUtils.normalizeNumber(number)]?.let { return it }
-            }
-            // No bare-id fallback: a stored id means nothing on another phone, so accepting one
-            // that happens to exist restored a favorite as a stranger. Unresolved is better - the
-            // favorite is dropped and he can re-add the person.
-            return null
+        return { lookupKey, numbers ->
+            byLookup[lookupKey ?: ""]?.id
+                ?: numbers.firstNotNullOfOrNull { byNumber[com.harelco.kesher.util.TextUtils.normalizeNumber(it)] }
         }
+    }
+
+    fun restore(backup: KesherBackup, contacts: List<Contact> = emptyList()) {
+        val resolve = resolver(contacts)
 
         val resolvedFavorites = if (backup.favoriteRefs.isNotEmpty()) {
             backup.favoriteRefs.mapNotNull { ref ->
-                resolve(ref.lookupKey, ref.numbers, ref.id)
+                resolve(ref.lookupKey, ref.numbers)
             }.distinct()
         } else {
             backup.favorites
@@ -141,7 +167,7 @@ class PrefsStore(context: Context) {
 
         val resolvedLabels: Map<Long, Set<String>> = if (backup.labelRefs.isNotEmpty()) {
             backup.labelRefs.mapNotNull { ref ->
-                resolve(ref.lookupKey, ref.numbers, -1L)?.let { it to ref.labels }
+                resolve(ref.lookupKey, ref.numbers)?.let { it to ref.labels }
             }.toMap()
         } else {
             backup.labels

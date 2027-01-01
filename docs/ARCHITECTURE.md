@@ -30,7 +30,7 @@ app/src/test/           unit, screenshot and manifest tests
 | File | What it owns |
 |---|---|
 | `KesherApp.kt` | Lazy singletons for `ContactRepository`, `CallLogRepository`, `PrefsStore`. Installs the crash recorder that writes `last-crash.txt`. Builds the problem report the Settings screen can share. |
-| `MainActivity.kt` | Asks for the three runtime permissions, then hosts Compose. Wraps the tree in a configuration context for the chosen language, provides `LocalLayoutDirection`, and pins `LocalActivityResultRegistryOwner` so the permission and file-picker launchers resolve. |
+| `MainActivity.kt` | Asks for the three runtime permissions, re-checks them on every `ON_RESUME` (a permission granted in Settings returns through the lifecycle, not through the launcher, so a one-time check left the gate closed until a restart), then hosts Compose. Wraps the tree in a configuration context for the chosen language, provides `LocalLayoutDirection`, and pins `LocalActivityResultRegistryOwner` so the permission and file-picker launchers resolve. |
 | `ui/KesherRoot.kt` | The phone shell: four tabs (favorites, recents, contacts, keypad), the contacts search field, the multi-select bar, and the overlays (contact card, unsaved-number card, settings, label sheet). |
 | `ui/KesherViewModel.kt` | Holds contacts and the call log, mirrors the prefs flows, and implements every mutation the screens call. |
 | `ui/screens/FavoritesScreen.kt` | Photo grid (three or four per row, the user's choice), label chips, reorder mode (drag), empty states. |
@@ -51,7 +51,7 @@ app/src/test/           unit, screenshot and manifest tests
 | `data/PrefsStore.kt` | All app-owned state in `SharedPreferences` (`kesher.prefs`) plus the `StateFlow`s the UI collects. |
 | `data/Backup.kt` | The JSON backup format and its parser. |
 | `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
-| `util/CallStats.kt` | `statsOf(calls)` - calls, answered, missed and talk time - and `recentCalls(calls, now, days)` for the last-week window. Pure arithmetic over `CallEntry`, no Android calls, so the numbers are unit-tested without a device. |
+| `util/CallStats.kt` | `statsOf(calls)` - calls, answered, missed and talk time; voicemail and blocked rows are neither answered nor talk time - and `recentCalls(calls, now, days)` for the last-week window. Pure arithmetic over `CallEntry`, no Android calls, so the numbers are unit-tested without a device. |
 
 | `util/Birthdays.kt` | `nextBirthday`, `daysUntilBirthday` and `turningAge` - date arithmetic for the birthday line, with 29 February marked on 28 February in a plain year. |
 
@@ -122,9 +122,10 @@ person by what actually identifies them, not only by the device's own id:
   "labels": { "12": ["עבודה"] } }
 ```
 
-On restore each entry is resolved by lookup key first, then by normalized number, then by id.
-That is what makes a backup survive a new phone or a re-synced account, where the ids are
-different. A version 1 file (ids only) still restores, which is right on the same phone.
+On restore each entry is resolved by lookup key first, then by normalized number. That is what
+makes a backup survive a new phone or a re-synced account, where the ids are different. There is
+no bare-id fallback: an entry that resolves to nobody is dropped. A version 1 file (ids only) is
+restored as it is, which is right on the same phone and a guess on a new one.
 
 `fromJson` returns `null` for anything that is not a Kesher backup: a file has to carry the `kesher` marker, at least one real section, and a version this build knows. Importing the wrong file cannot wipe the arrangement, and a file carrying only the marker is rejected rather than restored as empty.
 
@@ -142,13 +143,13 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Permissions.** The gate asks for contacts, call log and phone together. If he has tapped "don't ask again" the system dialog never appears again, so the gate also offers a button into the app's own settings page - without it the app was a dead end.
 
-**Restore.** The file is read off the main thread and capped at 4 MB - a picked file is not trusted to be small, and a backup is a few kilobytes. An import is parsed, then shown as a confirmation with what the file holds (favorites and labels) before anything is applied: the old flow replaced the whole arrangement the moment a file was picked.
+**Restore.** The file is read off the main thread and capped at 4 MB - a picked file is not trusted to be small, and a backup is a few kilobytes. An import is parsed, then shown as a confirmation before anything is applied, and the counts in it are what will actually land on this phone - a ref the restore cannot resolve is dropped, so it is not counted. The old flow replaced the whole arrangement the moment a file was picked.
 
 **Restore safety.** A favorite is resolved by lookup key, then by number. There is no bare-id fallback: a stored id means nothing on another phone, and accepting one that happened to exist restored a favorite as a stranger. Unresolved favorites are dropped instead.
 
 **Sharing.** vCard values are escaped (`\`, `;`, `,`, newlines), so a name or number cannot start a new property in the card that gets shared.
 
-**Numbers.** The address-book query sorts `IS_PRIMARY DESC`, so `Contact.primaryNumber` - the number a tile tap, a launcher shortcut and the card's call button use - is the number the phone itself treats as primary instead of whichever row the provider returned first.
+**Numbers.** The address-book query sorts `IS_SUPER_PRIMARY DESC`, so `Contact.primaryNumber` - the number a tile tap, a launcher shortcut and the card's call button use - is the contact's default number instead of whichever row the provider returned first. `IS_SUPER_PRIMARY`, not `IS_PRIMARY`: the super-primary flag is the one the platform defines as the default number for the contact, while `IS_PRIMARY` only marks the primary of its own kind (mobile, work), so it could pick a secondary number.
 
 **Favorites.** Grid of three columns by default, four if `favorites_columns` says so (Settings has the choice); photo first. The avatar takes the cell's width whenever the cell is narrower than the standard 88dp, so it stays a circle at both column counts instead of being clipped into an oval. The car's grid is a separate surface and its per-row count is host-decided. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
@@ -158,9 +159,9 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 an empty list, so a cold start used to clear the shortcuts and the widget and republish them a
 moment later. The widget's `onUpdate` takes `goAsync()` and finishes it when the rows are
 written: without it the process can be killed the moment `onReceive` returns, leaving the widget
-blank. Its query asks for `IS_PRIMARY DESC` and lets a later primary row replace a non-primary one,
-so a contact with several numbers dials the number the phone treats as primary instead of whichever
-row the provider returned first - the same choice the tiles make.
+blank. Its query asks for `IS_SUPER_PRIMARY DESC` and lets a later super-primary row replace any other,
+so a contact with several numbers dials the contact's default number instead of whichever row the
+provider returned first - the same choice the tiles make.
 
 A favorites widget shows the first four people, each row a tap from a call. It reads the address book on a background thread, so a redraw never blocks the launcher, and the app pushes a redraw when the favorites change instead of the widget waking on a timer. RemoteViews cannot add rows at runtime, so the layout carries four fixed rows and hides the ones it does not need.
 
@@ -221,7 +222,7 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 - The car app's strings, plurals and dates follow the language chosen in the app, not the phone's locale: the host hands the app its own context, so the choice is applied in `KesherCarScreen` through `withLanguage`.
 - Placing a call from the car needs `CALL_PHONE`. Without it the app shows a notice on the car screen with a way back, instead of falling back to `ACTION_DIAL`, which would open a dialer on the phone's screen where a driver cannot see it. The phone's "direct call" setting is deliberately not consulted here: in the car, a call is always placed directly.
 - `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, recents, contacts, keypad.
-- `CarData` gives up after two failed loads per session rather than reloading on every template request, which was an immediate retry loop on the head unit when the failure was fast and persistent. It loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
+- `CarData` gives up after two failed loads per session rather than reloading on every template request, which was an immediate retry loop on the head unit when the failure was fast and persistent. Giving up does not call back: a callback invalidates the screen, which asks for a template, which loads again, so that callback alone was an invalidate loop with a spinner that never resolved. Once `CarData.givenUp` is set the screens show the failure template instead of the loading one. It loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
 - Favorites tab: a grid whose first tile is the filter and whose people follow it. The filter tile
   carries the active label ("Filter · work", or "Filter · All") and opens the filter screen; it is
   a tile and not an action-strip icon because his host drew no action strip at all, which left the
@@ -323,6 +324,9 @@ Toolchain: **JDK 21**, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gr
 ./gradlew :app:recordPaparazziDebug   # re-record the golden screenshots
 ./gradlew :app:verifyPaparazziDebug   # compare against them
 ```
+
+**Version numbers and the way back.** Android refuses to install a lower `versionCode` over a higher one, whatever the signing key: a test build cannot be rolled back by installing the release APK again, only by uninstalling (which takes the app's data with it). So every test build handed out gets a recovery twin: the release code, built unchanged, with a `versionCode` above the highest one handed out and `versionName` suffixed `-recovery`. Installing it is an ordinary upgrade - same package, same key, higher code - so favorites, labels, columns and settings survive.
+Current numbering: 1.2.6 release = 30, 1.2.7-test (callback reminders) = 31, 1.2.6-recovery = 32, 1.2.7 release = 33. The next test build is 34, and its recovery twin 35. Keep the counter in this paragraph up to date whenever a build leaves the machine.
 
 **Build box limits.** This project is built on a 2 GB, 2 CPU machine with no swap. `gradle.properties`
 owns the JVM settings for that reason: `-Xmx1000m`, metaspace capped at 400 MB, no parallel workers,
