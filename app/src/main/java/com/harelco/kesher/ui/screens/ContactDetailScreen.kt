@@ -45,10 +45,15 @@ import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import com.harelco.kesher.R
+import com.harelco.kesher.util.daysUntilBirthday
 import com.harelco.kesher.util.ltrIsolated
+import com.harelco.kesher.util.turningAge
+import java.time.LocalDate
 import androidx.compose.ui.unit.dp
 import com.harelco.kesher.data.CallEntry
+import com.harelco.kesher.util.statsOf
 import com.harelco.kesher.data.Contact
+import com.harelco.kesher.ui.components.CallStatsLine
 import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.Format
@@ -183,6 +188,47 @@ fun ContactDetailScreen(
                 }
             }
 
+            if (contact.birthday != null || !contact.note.isNullOrBlank()) item {
+                // Read straight from the address book: Kesher shows these, it does not edit them.
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    contact.birthday?.let { birthday ->
+                        val today = LocalDate.now()
+                        val days = daysUntilBirthday(birthday, today)
+                        val whenText = when (days) {
+                            0 -> stringResource(R.string.birthday_today)
+                            1 -> stringResource(R.string.birthday_tomorrow)
+                            else -> stringResource(R.string.birthday_in_days, ltrIsolated(days.toString()))
+                        }
+                        val age = turningAge(birthday, today)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.birthday_label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (age != null && days > 1) {
+                                    stringResource(R.string.birthday_value_age, ltrIsolated(days.toString()), ltrIsolated(age.toString()))
+                                } else {
+                                    whenText
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                    if (!contact.note.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(R.string.note_label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                        Text(text = contact.note, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
             if (isSavedContact) item {
                 SectionHeader(stringResource(R.string.labels_section), modifier = Modifier.padding(top = 12.dp))
                 // Chips wrap onto as many lines as they need: with many labels a single row ran
@@ -212,6 +258,14 @@ fun ContactDetailScreen(
 
             item {
                 SectionHeader(stringResource(R.string.call_history_section), modifier = Modifier.padding(top = 16.dp))
+            }
+            if (calls.isNotEmpty()) {
+                item {
+                    CallStatsLine(
+                        stats = statsOf(calls),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    )
+                }
             }
             if (calls.isEmpty()) {
                 item {

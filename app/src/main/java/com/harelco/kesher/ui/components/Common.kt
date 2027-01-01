@@ -53,6 +53,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import androidx.compose.ui.res.painterResource
 import com.harelco.kesher.R
+import com.harelco.kesher.util.CallStats
+import com.harelco.kesher.util.ltrIsolated
 import androidx.compose.ui.res.stringResource
 
 /** Circular contact photo with an initials fallback, sized for grids and rows. */
@@ -274,6 +276,30 @@ fun CaptionText(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+/**
+ * One line of call arithmetic: how many calls, how many went unanswered, how long he talked.
+ * The numbers are bidi-isolated, because they sit inside a Hebrew sentence.
+ */
+@Composable
+fun CallStatsLine(stats: CallStats, modifier: Modifier = Modifier) {
+    val parts = buildList {
+        add(stringResource(R.string.stats_calls, ltrIsolated(stats.calls.toString())))
+        if (stats.missed > 0) {
+            add(stringResource(R.string.stats_missed, ltrIsolated(stats.missed.toString())))
+        }
+        if (stats.talkMinutes > 0) {
+            add(stringResource(R.string.stats_talk, ltrIsolated(stats.talkMinutes.toString())))
+        }
+    }
+    Text(
+        text = parts.joinToString(" · "),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
         modifier = modifier,
     )
 }

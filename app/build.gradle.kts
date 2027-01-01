@@ -15,8 +15,8 @@ android {
         applicationId = "com.harelco.kesher"
         minSdk = 28
         targetSdk = 36
-        versionCode = 22
-        versionName = "1.2.0"
+        versionCode = 28
+        versionName = "1.2.4-test"
     }
 
     // Signing material never lives in the repository. It is read from keystore.properties,
@@ -46,8 +46,8 @@ android {
         }
         release {
             // Shrinking matters here: the full Material icon set alone is ~50MB of classes.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("personal")?.let { signingConfig = it }
         }

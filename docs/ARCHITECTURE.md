@@ -33,13 +33,13 @@ app/src/test/           unit, screenshot and manifest tests
 | `MainActivity.kt` | Asks for the three runtime permissions, then hosts Compose. Wraps the tree in a configuration context for the chosen language, provides `LocalLayoutDirection`, and pins `LocalActivityResultRegistryOwner` so the permission and file-picker launchers resolve. |
 | `ui/KesherRoot.kt` | The phone shell: four tabs (favorites, recents, contacts, keypad), the contacts search field, the multi-select bar, and the overlays (contact card, unsaved-number card, settings, label sheet). |
 | `ui/KesherViewModel.kt` | Holds contacts and the call log, mirrors the prefs flows, and implements every mutation the screens call. |
-| `ui/screens/FavoritesScreen.kt` | Photo grid, label chips, reorder mode (drag), empty states. |
+| `ui/screens/FavoritesScreen.kt` | Photo grid (three or four per row, the user's choice), label chips, reorder mode (drag), empty states. |
 | `ui/screens/ContactsScreen.kt` | Full list with letter headers, selection, call and open actions. |
 | `ui/screens/ContactDetailScreen.kt` | The contact card: numbers, per-contact history, call/SMS/WhatsApp/edit/share/delete. |
 | `ui/screens/KeypadScreen.kt` | Dial pad; filters contacts by digits or T9 letters as you type. |
 | `ui/screens/RecentsScreen.kt` | Call log with quick filters and unknown-number actions. |
 | `ui/screens/SearchResults.kt` | Results for the contacts search, name and number matches. |
-| `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, per-surface default filter, backup/restore, crash report. |
+| `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, favorites per row, per-surface default filter, backup/restore, crash report. |
 | `ui/screens/ManageLabelsSheet.kt` | Create, rename, reorder, delete labels and pick their icons. |
 | `ui/components/` | `Common.kt` (avatars, chips row, search field, empty state, selection), `Format.kt` (dates, durations, numbers), `LabelIcons.kt` (the icon set a label can carry). |
 | `car/CarScreens.kt` | Car templates: the base screen (back action, error template, call helpers), search, the label filter, the number picker, the dial pad. |
@@ -51,7 +51,15 @@ app/src/test/           unit, screenshot and manifest tests
 | `data/PrefsStore.kt` | All app-owned state in `SharedPreferences` (`kesher.prefs`) plus the `StateFlow`s the UI collects. |
 | `data/Backup.kt` | The JSON backup format and its parser. |
 | `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
+| `util/CallStats.kt` | `statsOf(calls)` - calls, answered, missed and talk time - and `recentCalls(calls, now, days)` for the last-week window. Pure arithmetic over `CallEntry`, no Android calls, so the numbers are unit-tested without a device. |
+
+| `util/Birthdays.kt` | `nextBirthday`, `daysUntilBirthday` and `turningAge` - date arithmetic for the birthday line, with 29 February marked on 28 February in a plain year. |
+
+| `util/FavoriteShortcuts.kt` | Publishes the first four favorites as launcher shortcuts, rebuilt whenever the list changes. Each shortcut places a call to that person's primary number. |
+
+| `widget/FavoritesWidgetProvider.kt` | The home-screen widget: the first four favorites, each row a tap from a call (or the dialer, per `direct_call`). Reads the address book off the main thread and is redrawn when the favorites change, not on a timer. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
+| `util/Reminders.kt` | Call-back reminders: schedule, list and cancel them, and the `ReminderReceiver` that posts the notification. An `AlarmManager` alarm per reminder, kept in the app's own storage; tapping the notification opens the dialer on that number. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
 | `util/Locale.kt` | `Context.withLanguage(tag)`, the configuration context that drives the language switch. |
 
@@ -67,6 +75,8 @@ data class Contact(
     val photoUri: String?,
     val starred: Boolean,
     val numbers: List<PhoneNumber>,   // de-duplicated by normalized number
+    val birthday: Birthday? = null,   // month and day always, year only when the contact has one
+    val note: String? = null,         // the contact's note, shown but never edited here
 )
 
 data class CallEntry(
@@ -91,8 +101,15 @@ data class CallEntry(
 | `direct_call` | boolean, default true | Call straight away, or open the dialer first |
 | `language` | `he` or `en` | Interface language, default `he` |
 | `theme_mode` | `system`, `light`, `dark` | Theme |
+| `favorites_columns` | int, default `3` | How many favorites the phone grid puts in a row: 3 or 4, clamped to that range. The car grid ignores it - the car host decides its own column count. |
 
-Files in the app's private storage: `last-crash.txt` (last uncaught exception) and `car-log.txt` (capped at 64 KB).
+Files in the app's private storage: `last-crash.txt` (last uncaught exception), `car-log.txt` (capped at 64 KB), and the `kesher_reminders` preferences file (scheduled call-back reminders).
+
+**Writing a backup** (`data/BackupFile.kt`). The file is written with mode `wt` first and `w` as a
+fallback, then read back and compared before the app calls it saved. A document created through the
+system picker is not reliably truncated by `w`: the stream accepts the bytes and the file stays empty,
+which is exactly the 0-byte backup he hit. The read-back exists so a toast can never claim a save that
+did not land.
 
 **Backup format** (`data/Backup.kt`), the only thing the app exports. Version 2 describes each
 person by what actually identifies them, not only by the device's own id:
@@ -124,6 +141,12 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Startup.** `MainActivity` checks `READ_CONTACTS`, `READ_CALL_LOG` and `CALL_PHONE`. Missing: a full-screen explanation with a grant button. Granted: `KesherRoot`.
 
+**Favorites.** Grid of three columns by default, four if `favorites_columns` says so (Settings has the choice); photo first. The avatar takes the cell's width whenever the cell is narrower than the standard 88dp, so it stays a circle at both column counts instead of being clipped into an oval. The car's grid is a separate surface and its per-row count is host-decided. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
+
+**Launcher shortcuts.** The first four favorites are published as dynamic shortcuts, so a long-press on the Kesher icon calls them directly. They are rebuilt when the favorites list changes; the cap is deliberate, because a launcher only shows a handful.
+
+**Home-screen widget.** A favorites widget shows the first four people, each row a tap from a call. It reads the address book on a background thread, so a redraw never blocks the launcher, and the app pushes a redraw when the favorites change instead of the widget waking on a timer. RemoteViews cannot add rows at runtime, so the layout carries four fixed rows and hides the ones it does not need.
+
 **Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
 **Missed-call badges.** A favorite whose latest call was missed or rejected and has not been
@@ -147,9 +170,13 @@ showing results with no field to clear it.
 
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
 
-**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card.
+**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
 
-**Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
+**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
+
+**Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history with the same all-time arithmetic (calls, unanswered, minutes) above it, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
+
+**Contact card.** The contact's birthday and note when the address book has them, read-only: the birthday line says how many days away it is and the age being turned, and the note is shown as written. Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
 **Settings.** Language, theme, direct call, per-surface default filter, manage labels, export/import backup, share the problem report.
 
@@ -219,15 +246,19 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 
 58 tests, all JVM (Robolectric and Paparazzi), no device needed.
 
+A render named "English" does not prove the English interface: Paparazzi resolves strings in the app's default language whatever frame the test asks for, so every snapshot carries Hebrew text. The English side is covered by `StringsCoverageTest` (both files carry the same keys, and the language switch returns English at runtime), not by a picture. Treat the renders as layout proof.
+
 | File | Covers |
 |---|---|
 | `TextUtilsTest` | Folding, normalization, T9, initials, name matching |
 | `PrefsStoreTest` | Favorites, labels, chip order, defaults, rename and delete |
 | `BackupTest` | Round trip, foreign file rejection |
+| `BackupFileTest` | The backup write lands and is read back; a provider that writes nothing is reported as a failure; an empty backup is never written |
 | `LocaleTest` | Both resource sets exist and the language switch resolves |
 | `MainActivityLaunchTest` | Launches the real activity with and without permissions (a startup crash fails the build) |
 | `CarScreensTest` | Every car template renders, no screen sends a custom-titled action, every pushed screen has a back action, search matching, plus the manifest meta-data assertion |
 | `CarPreviewRenderTest` | Draws each car template to a PNG in `build/reports/car-preview` for eyeballing. An approximation of a host, not a capture |
+| `StringsCoverageTest` | Every string exists in both languages, and the language switch returns that language at runtime |
 | `ScreenshotTest` | Paparazzi renders of every screen, light and dark |
 
 ## Building, signing, testing, screenshots
@@ -247,6 +278,11 @@ it clones that branch into a temp directory and compiles the test sources from s
 exists because a version string was once edited without git noticing it - same file size, so the
 stat cache reported a clean tree - and the pushed build file pinned a Kotlin version that could not
 compile the tests. Every local build passed; a clean clone could not build at all.
+
+The delivery route refuses an APK over 25 MiB, and the release build sits just under it, so the launcher
+mipmaps ship as lossless WebP rather than PNG (about 48 KB smaller, pixel-identical - lossless, not
+re-encoded). Converting them back to PNG puts the APK over the cap again. R8 shrinking is the real
+answer for size and stays off until a device can prove a shrunk build still works.
 
 On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`. A single run of the whole suite needs
 more than this 1 GB build box gives it: the test JVM is killed (exit 137) once the Paparazzi

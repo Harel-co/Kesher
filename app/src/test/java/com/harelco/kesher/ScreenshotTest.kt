@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.harelco.kesher.data.CallEntry
+import com.harelco.kesher.data.Birthday
 import com.harelco.kesher.data.Contact
 import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.ui.screens.ContactDetailScreen
@@ -60,13 +61,22 @@ class ScreenshotTest {
 
     private val now = System.currentTimeMillis()
 
-    private fun contact(id: Long, name: String, number: String, label: String = "נייד") = Contact(
+    private fun contact(
+        id: Long,
+        name: String,
+        number: String,
+        label: String = "נייד",
+        birthday: Birthday? = null,
+        note: String? = null,
+    ) = Contact(
         id = id,
         lookupKey = "key-$id",
         name = name,
         photoUri = null,
         starred = id < 4,
         numbers = listOf(PhoneNumber(number = number, normalized = number, label = label)),
+        birthday = birthday,
+        note = note,
     )
 
     private val contacts = listOf(
@@ -303,6 +313,61 @@ class ScreenshotTest {
     }
 
     @Test
+    fun favoritesFourColumns() {
+        val longNames = listOf(
+            contact(1, "אברהם מזרחי כהן לוי", "050-1111111"),
+            contact(2, "Maya Ben David Hacohen", "052-2222222"),
+            contact(3, "דנה כהן", "053-3333333"),
+            contact(4, "יוסי לוי", "054-4444444"),
+            contact(5, "רונית שפירא", "055-5555555"),
+        )
+        paparazzi.snapshot(name = "favoritesFourColumns") {
+            Hebrew {
+                FavoritesScreen(
+                    favorites = longNames,
+                    labelOrder = listOf("עבודה", "אישי"),
+                    labelIcons = emptyMap(),
+                    labels = emptyMap(),
+                    selectedLabel = null,
+                    onSelectLabel = {},
+                    onManageLabels = {},
+                    onCall = {},
+                    onOpenContact = {},
+                    onMove = { _, _ -> },
+                    columns = 4,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun favoritesFourColumnsEnglish() {
+        val longNames = listOf(
+            contact(1, "Avraham Mizrahi Cohen Levi", "050-1111111"),
+            contact(2, "Maya Ben David Hacohen", "052-2222222"),
+            contact(3, "Dana Cohen", "053-3333333"),
+            contact(4, "Yossi Levi", "054-4444444"),
+        )
+        paparazzi.snapshot(name = "favoritesFourColumnsEnglish") {
+            EnglishFrame {
+                FavoritesScreen(
+                    favorites = longNames,
+                    labelOrder = listOf("Work", "Personal"),
+                    labelIcons = emptyMap(),
+                    labels = emptyMap(),
+                    selectedLabel = null,
+                    onSelectLabel = {},
+                    onManageLabels = {},
+                    onCall = {},
+                    onOpenContact = {},
+                    onMove = { _, _ -> },
+                    columns = 4,
+                )
+            }
+        }
+    }
+
+    @Test
     fun keypad() {
         paparazzi.snapshot(name = "keypad") {
             Hebrew {
@@ -456,6 +521,38 @@ class ScreenshotTest {
                     labelOrder = listOf("עבודה", "אישי", "חברים"),
                     calls = calls.take(3),
                     isFavorite = true,
+                    onBack = {},
+                    onCall = {},
+                    onToggleFavorite = {},
+                    onToggleLabel = {},
+                    onEditContact = {},
+                    onManageLabels = {},
+                    onShareContact = {},
+                    onSms = {},
+                    onWhatsAppChat = {},
+                    onWhatsAppCall = { },
+                    onDeleteContact = {},
+                    onDeleteFailed = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun contactDetailBirthdayAndNote() {
+        val person = contact(
+            9, "דנה כהן", "052-1234567",
+            birthday = Birthday(1, 4, 1990),
+            note = "אוהבת שיחות קצרות. לא להתקשר לפני תשע.",
+        )
+        paparazzi.snapshot(name = "contactDetailBirthdayAndNote") {
+            Hebrew {
+                ContactDetailScreen(
+                    contact = person,
+                    labels = setOf("עבודה"),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    calls = calls.take(2),
+                    isFavorite = false,
                     onBack = {},
                     onCall = {},
                     onToggleFavorite = {},

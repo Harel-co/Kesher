@@ -63,5 +63,20 @@
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
+        <receiver
+            android:name=".util.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- The favorites widget: four rows, each one tap from a call. -->
+        <receiver
+            android:name=".widget.FavoritesWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/favorites_widget_info" />
+        </receiver>
     </application>
 </manifest>

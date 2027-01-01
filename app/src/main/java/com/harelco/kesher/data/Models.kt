@@ -9,6 +9,12 @@ data class PhoneNumber(
     val label: String,
 )
 
+/**
+ * A birthday as the address book stores it: month and day always, the year only when the contact
+ * carries one. Read-only, like everything else here.
+ */
+data class Birthday(val month: Int, val day: Int, val year: Int? = null)
+
 /** One contact from the device address book, with every number we could read. */
 data class Contact(
     val id: Long,
@@ -17,6 +23,8 @@ data class Contact(
     val photoUri: String?,
     val starred: Boolean,
     val numbers: List<PhoneNumber>,
+    val birthday: Birthday? = null,
+    val note: String? = null,
 ) {
     val primaryNumber: String? get() = numbers.firstOrNull()?.number
 

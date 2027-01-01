@@ -78,10 +78,64 @@ class ContactRepository(private val context: Context) {
         } catch (e: SecurityException) {
             return emptyList()
         }
+        readExtras(byId)
         return byId.values
             .map { it.build() }
             .filter { it.name.isNotBlank() && it.numbers.isNotEmpty() }
             .sortedWith { a, b -> TextUtils.compareNames(a.name, b.name) }
+    }
+
+    /**
+     * Birthdays and notes live in the data table, one row per fact, not in the phone rows the
+     * rest of this class reads. One pass over the two mime types fills both, keyed by contact id;
+     * anything unreadable is simply left empty rather than failing the whole load.
+     */
+    private fun readExtras(byId: Map<Long, ContactBuilder>) {
+        if (byId.isEmpty()) return
+        val projection = arrayOf(
+            ContactsContract.Data.CONTACT_ID,
+            ContactsContract.Data.MIMETYPE,
+            ContactsContract.Data.DATA1,
+            ContactsContract.Data.DATA2,
+        )
+        val selection = "${ContactsContract.Data.MIMETYPE} IN (?, ?)"
+        val args = arrayOf(
+            ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+        )
+        try {
+            context.contentResolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                projection,
+                selection,
+                args,
+                null,
+            )?.use { cursor ->
+                val idIdx = cursor.getColumnIndexOrThrow(ContactsContract.Data.CONTACT_ID)
+                val mimeIdx = cursor.getColumnIndexOrThrow(ContactsContract.Data.MIMETYPE)
+                val dataIdx = cursor.getColumnIndexOrThrow(ContactsContract.Data.DATA1)
+                val typeIdx = cursor.getColumnIndexOrThrow(ContactsContract.Data.DATA2)
+                while (cursor.moveToNext()) {
+                    val builder = byId[cursor.getLong(idIdx)] ?: continue
+                    val mime = cursor.getString(mimeIdx)
+                    val value = cursor.getString(dataIdx)?.trim().orEmpty()
+                    if (value.isEmpty()) continue
+                    when (mime) {
+                        ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE -> {
+                            if (cursor.getInt(typeIdx) != ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) continue
+                            if (builder.birthday == null) builder.birthday = parseBirthday(value)
+                        }
+                        ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE -> {
+                            if (builder.note == null) builder.note = value
+                        }
+                    }
+                }
+            }
+        } catch (e: SecurityException) {
+            // No notes or events readable: the card simply has no birthday and no note.
+        } catch (e: IllegalArgumentException) {
+            // A provider that does not know one of the mime types. Same outcome.
+        }
     }
 
     private fun typeLabel(type: Int, custom: String?): String = when (type) {
@@ -95,6 +149,30 @@ class ContactRepository(private val context: Context) {
         else -> context.getString(R.string.phone_type_other)
     }
 
+    /** "1990-05-12", "1990-05-12T00:00:00" and "--05-12" are the shapes seen in the wild. */
+    internal fun parseBirthday(raw: String): Birthday? {
+        val datePart = raw.substringBefore('T').trim()
+        val pieces = datePart.split('-')
+        return when {
+            pieces.size == 3 && pieces[0].isNotEmpty() -> {
+                val year = pieces[0].toIntOrNull()
+                val month = pieces[1].toIntOrNull()
+                val day = pieces[2].toIntOrNull()
+                if (month != null && day != null && month in 1..12 && day in 1..31) {
+                    Birthday(month, day, year)
+                } else {
+                    null
+                }
+            }
+            datePart.startsWith("--") -> {
+                val month = pieces.getOrNull(1)?.toIntOrNull()
+                val day = pieces.getOrNull(2)?.toIntOrNull()
+                if (month != null && day != null && month in 1..12 && day in 1..31) Birthday(month, day) else null
+            }
+            else -> null
+        }
+    }
+
     private class ContactBuilder(
         val id: Long,
         val lookupKey: String,
@@ -103,6 +181,8 @@ class ContactRepository(private val context: Context) {
         val starred: Boolean,
     ) {
         val numbers = mutableListOf<PhoneNumber>()
+        var birthday: Birthday? = null
+        var note: String? = null
 
         fun build() = Contact(
             id = id,
@@ -111,6 +191,8 @@ class ContactRepository(private val context: Context) {
             photoUri = photoUri,
             starred = starred,
             numbers = numbers.distinctBy { it.normalized },
+            birthday = birthday,
+            note = note,
         )
     }
 }

@@ -63,6 +63,8 @@ import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.data.contactsWithUnreturnedMissedCall
 import com.harelco.kesher.util.TextUtils
+import com.harelco.kesher.util.Reminders
+import com.harelco.kesher.ui.screens.CallbackReminderSheet
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactActions
 import androidx.compose.ui.res.painterResource
@@ -81,10 +83,20 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val callLog by viewModel.callLog.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    // Launcher shortcuts follow the favorites: first few people, rebuilt when the list changes.
+    androidx.compose.runtime.LaunchedEffect(favorites) {
+        com.harelco.kesher.util.FavoriteShortcuts.refresh(context, favorites)
+    }
+
+    // The home-screen widget follows the favorites: redraw it when the list changes.
+    LaunchedEffect(favorites) {
+        com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(context)
+    }
     val labels by viewModel.labels.collectAsStateWithLifecycle()
     val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
     val missedBadges by viewModel.missedBadges.collectAsStateWithLifecycle()
+    val favoritesColumns by viewModel.favoritesColumns.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val labelIcons by viewModel.labelIcons.collectAsStateWithLifecycle()
@@ -103,6 +115,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // A number he never saved, shown in the same card a contact gets.
     var numberCard by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // The call row whose reminder sheet is open: id, name, number.
+    var reminderTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    var reminderVersion by remember { mutableIntStateOf(0) }
 
     // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
     // it up front would be a permission nobody uses. It is requested at the moment of the delete.
@@ -131,11 +146,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
         if (uri != null) {
             // The toast follows the write, not the tap: a full or read-only destination used to
             // report a backup that never landed.
-            val saved = runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
-                    stream.write(viewModel.backupJson().toByteArray())
-                } != null
-            }.getOrDefault(false)
+            val saved = com.harelco.kesher.data.BackupFile.write(context, uri, viewModel.backupJson())
             Toast.makeText(
                 context,
                 context.getString(if (saved) R.string.backup_saved else R.string.backup_save_failed),
@@ -196,10 +207,12 @@ fun KesherRoot(viewModel: KesherViewModel) {
             language = language,
             directCall = directCall,
             missedBadges = missedBadges,
+            favoritesColumns = favoritesColumns,
             onThemeMode = viewModel::setThemeMode,
             onLanguage = viewModel::setLanguage,
             onDirectCall = viewModel::setDirectCall,
             onMissedBadges = viewModel::setMissedBadges,
+            onFavoritesColumns = viewModel::setFavoritesColumns,
             onManageLabels = { showLabelSheet = true },
             labelOrder = labelOrder,
             defaultFilterPhone = defaultFilterPhone,
@@ -460,6 +473,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onOpenContact = { contact -> detailId = contact.id },
                             onMove = viewModel::moveFavorite,
                             owedCallIds = owedCallIds,
+                            columns = favoritesColumns,
                         )
                         TAB_RECENTS -> RecentsScreen(
                             calls = callLog,
@@ -469,6 +483,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onOpenNumber = { number -> numberCard = number },
                             onSaveNumber = { number -> Calls.addContact(context, number) },
                             onLookupNumber = { number -> ContactActions.lookup(context, number) },
+                            onRemind = { id, name, number -> reminderTarget = Triple(id, name, number) },
                         )
                         TAB_CONTACTS -> ContactsScreen(
                             contacts = contacts,

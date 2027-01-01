@@ -142,7 +142,6 @@
     <string name="label_cat_other">Other</string>
     <string name="car_error_title">Kesher error</string>
     <string name="car_error_body">This screen failed to load. The details are saved in the app and can be sent from Settings.</string>
-
     <string name="settings_backup">Backup</string>
     <string name="settings_export">Save favorites and labels to a file</string>
     <string name="settings_import">Restore from a backup file</string>
@@ -203,4 +202,29 @@
     <string name="a11y_missed_call_badge">Missed call not returned</string>
     <string name="settings_missed_badges">Mark unreturned missed calls</string>
     <string name="settings_missed_badges_body">A dot on a favorite whose missed call you have not returned</string>
+    <string name="settings_favorites_columns">Favorites per row</string>
+    <string name="settings_favorites_columns_body">Three people across, or four if you prefer smaller tiles</string>
+    <string name="reminder_channel_name">Call-back reminders</string>
+    <string name="reminder_channel_body">A reminder to return a call</string>
+    <string name="reminder_title">Call back</string>
+    <string name="reminder_body">Call %1$s</string>
+    <string name="reminder_body_number">Call %1$s</string>
+    <string name="reminder_in_hour">Remind me in an hour</string>
+    <string name="reminder_tonight">Remind me tonight</string>
+    <string name="reminder_tomorrow">Remind me tomorrow morning</string>
+    <string name="reminder_cancel">Cancel the reminder</string>
+    <string name="reminder_set_for">Reminder for %1$s</string>
+    <string name="reminder_sheet_title">Remind me to call back</string>
+    <string name="stats_calls">%1$s calls</string>
+    <string name="stats_missed">%1$s missed</string>
+    <string name="stats_talk">%1$s min of talk</string>
+    <string name="stats_recent">Last 7 days</string>
+    <string name="birthday_label">Birthday</string>
+    <string name="birthday_today">today</string>
+    <string name="birthday_tomorrow">tomorrow</string>
+    <string name="birthday_in_days">in %1$s days</string>
+    <string name="birthday_value_age">in %1$s days, turning %2$s</string>
+    <string name="note_label">Note</string>
+    <string name="widget_title">Favorites</string>
+    <string name="widget_row">%1$s  ·  %2$s</string>
 </resources>

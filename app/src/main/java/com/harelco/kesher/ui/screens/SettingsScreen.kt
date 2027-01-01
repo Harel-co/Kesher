@@ -23,6 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -49,10 +52,12 @@ fun SettingsScreen(
     language: String,
     directCall: Boolean,
     missedBadges: Boolean = true,
+    favoritesColumns: Int = 3,
     onThemeMode: (String) -> Unit,
     onLanguage: (String) -> Unit,
     onDirectCall: (Boolean) -> Unit,
     onMissedBadges: (Boolean) -> Unit = {},
+    onFavoritesColumns: (Int) -> Unit = {},
     onManageLabels: () -> Unit,
     labelOrder: List<String>,
     defaultFilterPhone: String?,
@@ -149,6 +154,30 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.width(12.dp))
                 Switch(checked = missedBadges, onCheckedChange = onMissedBadges)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_favorites_columns), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = stringResource(R.string.settings_favorites_columns_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                SingleChoiceSegmentedButtonRow {
+                    listOf(3, 4).forEachIndexed { index, count ->
+                        SegmentedButton(
+                            selected = favoritesColumns == count,
+                            onClick = { onFavoritesColumns(count) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                        ) { Text(count.toString()) }
+                    }
+                }
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

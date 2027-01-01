@@ -45,6 +45,7 @@ All screenshots are rendered from the app's own test harness with fabricated con
 
 **Recents**
 - Call log with quick filters: all, not answered, contacts only, unknown only.
+- A summary line for the last seven days: calls, unanswered, minutes of talk. Each contact card shows the same numbers for that person, all time.
 - Unknown numbers offer to be saved as a contact or looked up with Google.
 
 **Android Auto**
@@ -53,6 +54,11 @@ All screenshots are rendered from the app's own test harness with fabricated con
 - Search is the host's own search field and keyboard, not an on-screen alphabet, so a name can be found while driving without reading a keyboard. Every deeper screen has a back arrow.
 
 **Everything else**
+- Birthdays and notes from the address book show on the contact card: how many days to the birthday and the age being turned, and the note as it was written. Kesher shows them; editing stays in the contacts app.
+
+- Your first four favorites also live as launcher shortcuts: long-press the Kesher icon and call them straight away.
+
+- A home-screen widget shows your first four favorites, one tap from a call.
 - Dark theme follows the system.
 - Backup and restore of favorites, label order and per-surface defaults to a local file.
 - Interface language can be Hebrew or English independently of your contacts' language.
