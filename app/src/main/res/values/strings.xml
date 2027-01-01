@@ -223,4 +223,10 @@
     <string name="stats_missed">%1$s שלא נענו</string>
     <string name="stats_talk">%1$s דקות שיחה</string>
     <string name="stats_recent">7 הימים האחרונים</string>
+    <string name="birthday_label">יום הולדת</string>
+    <string name="birthday_today">היום</string>
+    <string name="birthday_tomorrow">מחר</string>
+    <string name="birthday_in_days">בעוד %1$s ימים</string>
+    <string name="birthday_value_age">בעוד %1$s ימים, בן %2$s</string>
+    <string name="note_label">הערה</string>
 </resources>

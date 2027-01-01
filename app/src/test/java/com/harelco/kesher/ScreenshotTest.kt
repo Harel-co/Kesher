@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.harelco.kesher.data.CallEntry
+import com.harelco.kesher.data.Birthday
 import com.harelco.kesher.data.Contact
 import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.ui.screens.ContactDetailScreen
@@ -60,13 +61,22 @@ class ScreenshotTest {
 
     private val now = System.currentTimeMillis()
 
-    private fun contact(id: Long, name: String, number: String, label: String = "נייד") = Contact(
+    private fun contact(
+        id: Long,
+        name: String,
+        number: String,
+        label: String = "נייד",
+        birthday: Birthday? = null,
+        note: String? = null,
+    ) = Contact(
         id = id,
         lookupKey = "key-$id",
         name = name,
         photoUri = null,
         starred = id < 4,
         numbers = listOf(PhoneNumber(number = number, normalized = number, label = label)),
+        birthday = birthday,
+        note = note,
     )
 
     private val contacts = listOf(
@@ -511,6 +521,38 @@ class ScreenshotTest {
                     labelOrder = listOf("עבודה", "אישי", "חברים"),
                     calls = calls.take(3),
                     isFavorite = true,
+                    onBack = {},
+                    onCall = {},
+                    onToggleFavorite = {},
+                    onToggleLabel = {},
+                    onEditContact = {},
+                    onManageLabels = {},
+                    onShareContact = {},
+                    onSms = {},
+                    onWhatsAppChat = {},
+                    onWhatsAppCall = { },
+                    onDeleteContact = {},
+                    onDeleteFailed = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun contactDetailBirthdayAndNote() {
+        val person = contact(
+            9, "דנה כהן", "052-1234567",
+            birthday = Birthday(1, 4, 1990),
+            note = "אוהבת שיחות קצרות. לא להתקשר לפני תשע.",
+        )
+        paparazzi.snapshot(name = "contactDetailBirthdayAndNote") {
+            Hebrew {
+                ContactDetailScreen(
+                    contact = person,
+                    labels = setOf("עבודה"),
+                    labelOrder = listOf("עבודה", "אישי", "חברים"),
+                    calls = calls.take(2),
+                    isFavorite = false,
                     onBack = {},
                     onCall = {},
                     onToggleFavorite = {},
