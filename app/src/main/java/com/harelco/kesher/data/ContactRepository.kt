@@ -127,7 +127,9 @@ class ContactRepository(private val context: Context) {
                             if (builder.birthday == null) builder.birthday = parseBirthday(value)
                         }
                         ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE -> {
-                            if (builder.note == null) builder.note = value
+                            // A merged contact can carry several notes; keeping only the first lost
+                            // the rest silently. They are joined in the order the provider returns.
+                            builder.note = builder.note?.let { it + "\n" + value } ?: value
                         }
                         ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE -> {
                             if (builder.nickname == null) builder.nickname = TextUtils.sanitizeName(value)

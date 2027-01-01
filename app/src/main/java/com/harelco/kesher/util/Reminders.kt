@@ -121,6 +121,28 @@ object Reminders {
 data class Reminder(val id: String, val name: String, val number: String, val atMillis: Long)
 
 /** Delivers one reminder as a notification that dials when tapped. */
+/**
+ * Re-arms the reminders after a restart. Alarms do not survive a reboot, so without this every
+ * reminder set before one was silently lost while the prefs file still listed it - the exact
+ * failure the reminders file was written to avoid.
+ */
+class ReminderBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            return
+        }
+        val now = System.currentTimeMillis()
+        for (reminder in Reminders.pending(context)) {
+            if (reminder.atMillis <= now) continue
+            runCatching {
+                Reminders.schedule(context, reminder.id, reminder.name, reminder.number, reminder.atMillis)
+            }
+        }
+    }
+}
+
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Reminders.ACTION_REMIND) return
