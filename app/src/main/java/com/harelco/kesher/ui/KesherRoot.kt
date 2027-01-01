@@ -85,6 +85,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
     val missedBadges by viewModel.missedBadges.collectAsStateWithLifecycle()
+    val favoritesColumns by viewModel.favoritesColumns.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val labelIcons by viewModel.labelIcons.collectAsStateWithLifecycle()
@@ -196,10 +197,12 @@ fun KesherRoot(viewModel: KesherViewModel) {
             language = language,
             directCall = directCall,
             missedBadges = missedBadges,
+            favoritesColumns = favoritesColumns,
             onThemeMode = viewModel::setThemeMode,
             onLanguage = viewModel::setLanguage,
             onDirectCall = viewModel::setDirectCall,
             onMissedBadges = viewModel::setMissedBadges,
+            onFavoritesColumns = viewModel::setFavoritesColumns,
             onManageLabels = { showLabelSheet = true },
             labelOrder = labelOrder,
             defaultFilterPhone = defaultFilterPhone,
@@ -460,6 +463,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onOpenContact = { contact -> detailId = contact.id },
                             onMove = viewModel::moveFavorite,
                             owedCallIds = owedCallIds,
+                            columns = favoritesColumns,
                         )
                         TAB_RECENTS -> RecentsScreen(
                             calls = callLog,

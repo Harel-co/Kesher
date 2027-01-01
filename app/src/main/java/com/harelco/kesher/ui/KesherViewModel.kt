@@ -47,6 +47,7 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     val defaultFilterCar: StateFlow<String?> = prefs.defaultFilterCar
     val directCall: StateFlow<Boolean> = prefs.directCall
     val missedBadges: StateFlow<Boolean> = prefs.missedBadges
+    val favoritesColumns: StateFlow<Int> = prefs.favoritesColumns
     val language: StateFlow<String> = prefs.language
     val themeMode: StateFlow<String> = prefs.themeMode
 
@@ -175,6 +176,8 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setMissedBadges(enabled: Boolean) = prefs.setMissedBadges(enabled)
+
+    fun setFavoritesColumns(count: Int) = prefs.setFavoritesColumns(count)
 
     fun setDirectCall(enabled: Boolean) = prefs.setDirectCall(enabled)
 

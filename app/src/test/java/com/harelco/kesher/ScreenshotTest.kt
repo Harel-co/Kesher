@@ -303,6 +303,61 @@ class ScreenshotTest {
     }
 
     @Test
+    fun favoritesFourColumns() {
+        val longNames = listOf(
+            contact(1, "אברהם מזרחי כהן לוי", "050-1111111"),
+            contact(2, "Maya Ben David Hacohen", "052-2222222"),
+            contact(3, "דנה כהן", "053-3333333"),
+            contact(4, "יוסי לוי", "054-4444444"),
+            contact(5, "רונית שפירא", "055-5555555"),
+        )
+        paparazzi.snapshot(name = "favoritesFourColumns") {
+            Hebrew {
+                FavoritesScreen(
+                    favorites = longNames,
+                    labelOrder = listOf("עבודה", "אישי"),
+                    labelIcons = emptyMap(),
+                    labels = emptyMap(),
+                    selectedLabel = null,
+                    onSelectLabel = {},
+                    onManageLabels = {},
+                    onCall = {},
+                    onOpenContact = {},
+                    onMove = { _, _ -> },
+                    columns = 4,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun favoritesFourColumnsEnglish() {
+        val longNames = listOf(
+            contact(1, "Avraham Mizrahi Cohen Levi", "050-1111111"),
+            contact(2, "Maya Ben David Hacohen", "052-2222222"),
+            contact(3, "Dana Cohen", "053-3333333"),
+            contact(4, "Yossi Levi", "054-4444444"),
+        )
+        paparazzi.snapshot(name = "favoritesFourColumnsEnglish") {
+            EnglishFrame {
+                FavoritesScreen(
+                    favorites = longNames,
+                    labelOrder = listOf("Work", "Personal"),
+                    labelIcons = emptyMap(),
+                    labels = emptyMap(),
+                    selectedLabel = null,
+                    onSelectLabel = {},
+                    onManageLabels = {},
+                    onCall = {},
+                    onOpenContact = {},
+                    onMove = { _, _ -> },
+                    columns = 4,
+                )
+            }
+        }
+    }
+
+    @Test
     fun keypad() {
         paparazzi.snapshot(name = "keypad") {
             Hebrew {

@@ -229,4 +229,6 @@
     <string name="a11y_missed_call_badge">שיחה שלא הוחזרה</string>
     <string name="settings_missed_badges">סימון שיחות שלא הוחזרו</string>
     <string name="settings_missed_badges_body">נקודה על מועדף שפספסת ממנו שיחה ועוד לא חזרת אליו</string>
+    <string name="settings_favorites_columns">מועדפים בשורה</string>
+    <string name="settings_favorites_columns_body">שלושה אנשים בשורה, או ארבעה אם אתה מעדיף אריחים קטנים יותר</string>
 </resources>
