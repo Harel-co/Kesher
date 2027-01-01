@@ -555,12 +555,16 @@ fun KesherRoot(viewModel: KesherViewModel) {
         val restorePreview = remember(backup, contacts) { viewModel.previewRestore(backup) }
         val favoritesInFile = restorePreview.favorites
         val labelsInFile = restorePreview.labels
+        // Every ref in the file failed to resolve, so there is nothing to restore and everything
+        // to lose: this is the case that wiped favorites in the field.
+        val nothingMatches = restorePreview.favorites == 0 && restorePreview.unresolved > 0
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { pendingRestore = null },
             title = { Text(stringResource(R.string.backup_restore_confirm)) },
             text = {
                 Text(
-                    stringResource(
+                    if (nothingMatches) stringResource(R.string.backup_restore_none_match)
+                    else stringResource(
                         R.string.backup_restore_confirm_body,
                         com.harelco.kesher.util.ltrIsolated(favoritesInFile.toString()),
                         com.harelco.kesher.util.ltrIsolated(labelsInFile.toString()),
@@ -568,13 +572,21 @@ fun KesherRoot(viewModel: KesherViewModel) {
                 )
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(
-                    onClick = {
-                        pendingRestore = null
-                        viewModel.restoreBackup(backup)
-                        Toast.makeText(context, context.getString(R.string.backup_restored), Toast.LENGTH_SHORT).show()
-                    },
-                ) { Text(stringResource(R.string.backup_restore_yes)) }
+                if (nothingMatches) {
+                    // Nothing in the file is a contact here: restoring would wipe the current
+                    // arrangement and put nothing back, so the only button closes the dialog.
+                    androidx.compose.material3.TextButton(onClick = { pendingRestore = null }) {
+                        Text(stringResource(R.string.lookup_cancel))
+                    }
+                } else {
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            pendingRestore = null
+                            viewModel.restoreBackup(backup)
+                            Toast.makeText(context, context.getString(R.string.backup_restored), Toast.LENGTH_SHORT).show()
+                        },
+                    ) { Text(stringResource(R.string.backup_restore_yes)) }
+                }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(onClick = { pendingRestore = null }) {

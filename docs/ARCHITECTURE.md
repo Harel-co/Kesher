@@ -51,7 +51,7 @@ app/src/test/           unit, screenshot and manifest tests
 | `data/PrefsStore.kt` | All app-owned state in `SharedPreferences` (`kesher.prefs`) plus the `StateFlow`s the UI collects. |
 | `data/Backup.kt` | The JSON backup format and its parser. |
 | `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
-| `util/CallStats.kt` | `statsOf(calls)` - calls, answered, missed and talk time; voicemail and blocked rows are neither answered nor talk time - and `recentCalls(calls, now, days)` for the last-week window. Pure arithmetic over `CallEntry`, no Android calls, so the numbers are unit-tested without a device. |
+| `util/CallStats.kt` | `statsOf(calls)` - calls, answered, missed and talk time; voicemail, blocked and answered-externally rows are neither answered nor talk time - and `recentCalls(calls, now, days)` for the last-week window. Pure arithmetic over `CallEntry`, no Android calls, so the numbers are unit-tested without a device. |
 
 | `util/Birthdays.kt` | `nextBirthday`, `daysUntilBirthday` and `turningAge` - date arithmetic for the birthday line, with 29 February marked on 28 February in a plain year. |
 
@@ -127,7 +127,7 @@ makes a backup survive a new phone or a re-synced account, where the ids are dif
 no bare-id fallback: an entry that resolves to nobody is dropped. A version 1 file (ids only) is
 restored as it is, which is right on the same phone and a guess on a new one.
 
-`fromJson` returns `null` for anything that is not a Kesher backup: a file has to carry the `kesher` marker, at least one real section, and a version this build knows. Importing the wrong file cannot wipe the arrangement, and a file carrying only the marker is rejected rather than restored as empty.
+`fromJson` returns `null` for anything that is not a Kesher backup: a file has to carry the `kesher` marker, a section that actually holds something (the marker with empty arrays is rejected - it used to restore as "no favorites, no labels" and wipe the arrangement), and a version this build knows. Importing the wrong file cannot wipe the arrangement, and a file carrying only the marker is rejected rather than restored as empty.
 
 ## How data flows
 
@@ -143,7 +143,7 @@ restored as it is, which is right on the same phone and a guess on a new one.
 
 **Permissions.** The gate asks for contacts, call log and phone together. If he has tapped "don't ask again" the system dialog never appears again, so the gate also offers a button into the app's own settings page - without it the app was a dead end.
 
-**Restore.** The file is read off the main thread and capped at 4 MB - a picked file is not trusted to be small, and a backup is a few kilobytes. An import is parsed, then shown as a confirmation before anything is applied, and the counts in it are what will actually land on this phone - a ref the restore cannot resolve is dropped, so it is not counted. The old flow replaced the whole arrangement the moment a file was picked.
+**Restore.** The file is read off the main thread and capped at 4 MB - a picked file is not trusted to be small, and a backup is a few kilobytes. An import is parsed, then shown as a confirmation before anything is applied, and the counts in it are what will actually land on this phone - a ref the restore cannot resolve is dropped, so it is not counted. The old flow replaced the whole arrangement the moment a file was picked. When no ref in the file resolves to a contact on this phone, the dialog says so and offers only a close button: the restore is not run, because it would wipe the current arrangement and bring nothing back.
 
 **Restore safety.** A favorite is resolved by lookup key, then by number. There is no bare-id fallback: a stored id means nothing on another phone, and accepting one that happened to exist restored a favorite as a stranger. Unresolved favorites are dropped instead.
 
@@ -168,7 +168,7 @@ A favorites widget shows the first four people, each row a tap from a call. It r
 **Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
 **Missed-call badges.** A favorite whose latest call was missed or rejected and has not been
-answered since carries a dot on its tile (a rejected call does not count as owed: he declined it, and only a real miss does), computed by `contactsWithUnreturnedMissedCall` from the
+answered since carries a dot on its tile (a rejected call does not count as owed: he declined it, and only a real miss does; a voicemail, blocked or answered-externally row does not clear the dot either, because none of them is him calling the person back), computed by `contactsWithUnreturnedMissedCall` from the
 call log. It is a setting (`missed_call_badges`, on by default): off means the favorites grid is
 exactly as it was before the feature existed.
 
@@ -336,8 +336,11 @@ container OOM-killed, which is what took the box down mid-build on 2026-01-01. R
 all twenty Paparazzi renders in one invocation have killed the box twice. Use
 `tools/build-release.sh [attempts]` instead: it runs `assembleRelease` and repeats it, because an
 invocation can be cut short while R8 is running and every step before R8 is up-to-date on the next
-run, so the build finishes without anyone changing flags. It stops as soon as
-`app/build/outputs/apk/release/app-release.apk` exists.
+run, so the build finishes without anyone changing flags. It starts by deleting
+`app/build/outputs/apk/release/app-release.apk`, so a leftover from an earlier build cannot pass for a
+fresh one, stops as soon as the file exists, and its attempt count is its own argument (never passed
+on to Gradle, which failed with "task not found" and then reported no APK for a build that never
+started).
 
 Before anything release-shaped, run `scripts/check-clean-clone.sh` (optionally with a branch name):
 it clones that branch into a temp directory and compiles the test sources from scratch. That check

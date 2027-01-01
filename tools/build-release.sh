@@ -17,16 +17,21 @@ GRADLE="${GRADLE:-$HOME/tc/gradle-8.13/bin/gradle}"
 APK="app/build/outputs/apk/release/app-release.apk"
 
 attempts="${1:-6}"
+# The attempts count is this script's own argument: passing it on through "$@" made Gradle fail
+# with "task not found", and the loop then reported no APK for a build that never started.
+shift || true
 # Start from no APK at all: a leftover from an earlier build otherwise reports success for a build
 # that failed, which is how a stale artifact once looked like a fresh one.
 rm -f "$APK"
 for i in $(seq 1 "$attempts"); do
   echo "== attempt $i of $attempts"
   "$GRADLE" :app:assembleRelease --max-workers=1 --console=plain "$@" 2>&1 | grep -vE "^WARNING: R8" | tail -20
+  gradle_status=${PIPESTATUS[0]}
   if [ -f "$APK" ]; then
     echo "== built: $APK ($(stat -c%s "$APK") bytes)"
     exit 0
   fi
+  echo "== attempt $i failed (gradle exit $gradle_status)" >&2
 done
 echo "== no APK after $attempts attempts; run again, the work so far is cached" >&2
 exit 1

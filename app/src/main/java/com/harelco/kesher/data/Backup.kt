@@ -67,7 +67,12 @@ data class KesherBackup(
             if (root.optString("app") != "kesher") return null
             // A file that says "kesher" but carries nothing used to restore as an empty
             // arrangement, wiping every favorite and label. Require the shape, not the marker.
-            if (!root.has("favorites") && !root.has("labels")) return null
+            // A file carrying the marker and empty sections restored as "no favorites, no
+            // labels", which wiped the arrangement. A real export always carries something.
+            val hasSomething = listOf("favorites", "labelOrder", "favoriteRefs", "labelRefs").any {
+                (root.optJSONArray(it)?.length() ?: 0) > 0
+            } || (root.optJSONObject("labels")?.length() ?: 0) > 0
+            if (!hasSomething) return null
             val version = root.optInt("version", 1)
             if (version < 1 || version > CURRENT_VERSION) return null
             val favorites = root.optJSONArray("favorites").toLongList()

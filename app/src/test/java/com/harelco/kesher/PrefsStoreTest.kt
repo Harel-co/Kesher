@@ -114,4 +114,26 @@ class PrefsStoreTest {
         restored.restore(KesherBackup.fromJson(json)!!, emptyList())
         assertEquals(listOf(1L, 2L), restored.favoriteIds.value)
     }
+
+    @Test
+    fun thePreviewCountsOnlyWhatResolvesHere() {
+        // The confirmation used to count the refs in the file, so it promised two favorites on a
+        // phone that only has one of them. It has to promise what the restore will keep.
+        val dana = contact(1, "key-dana", "דנה כהן", "0521234567")
+        val prefs = store()
+        prefs.setFavorites(listOf(1))
+        val json = prefs.snapshot(listOf(dana)).toJson()
+        val backup = KesherBackup.fromJson(json)!!.let {
+            it.copy(
+                favoriteRefs = it.favoriteRefs + KesherBackup.FavoriteRef(
+                    999, "key-gone", listOf("0509999999"),
+                ),
+            )
+        }
+        val otherPhone = listOf(contact(77, "key-dana", "דנה כהן", "0521234567"))
+
+        val preview = store().preview(backup, otherPhone)
+        assertEquals(1, preview.favorites)
+        assertEquals(1, preview.unresolved)
+    }
 }

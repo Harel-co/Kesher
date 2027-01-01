@@ -28,7 +28,9 @@ fun statsOf(calls: List<CallEntry>): CallStats {
             CallLog.Calls.MISSED_TYPE, CallLog.Calls.REJECTED_TYPE -> missed++
             // A voicemail row has a duration and a blocked one can too, but neither is a
             // conversation: counting them as answered inflated both the count and the minutes.
-            CallLog.Calls.VOICEMAIL_TYPE, CallLog.Calls.BLOCKED_TYPE -> Unit
+            CallLog.Calls.VOICEMAIL_TYPE,
+            CallLog.Calls.BLOCKED_TYPE,
+            CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> Unit
             else -> if (call.durationSec > 0) {
                 answered++
                 talk += call.durationSec

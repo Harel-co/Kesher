@@ -43,4 +43,12 @@ class BackupTest {
     fun aFutureVersionIsRejectedRatherThanGuessedAt() {
         assertNull(KesherBackup.fromJson("""{"app":"kesher","version":99,"favorites":[1]}"""))
     }
+
+    @Test
+    fun aFileWithEmptySectionsIsRejectedRatherThanWiping() {
+        // The marker plus an empty favorites array restored as "no favorites", which wiped the
+        // arrangement. Nothing to restore is not a restore.
+        assertNull(KesherBackup.fromJson("""{"app":"kesher","favorites":[]}"""))
+        assertNull(KesherBackup.fromJson("""{"app":"kesher","favorites":[],"labels":{}}"""))
+    }
 }

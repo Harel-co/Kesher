@@ -71,4 +71,28 @@ class MissedCallsTest {
     fun unknownNumbersAreIgnored() {
         assertTrue(contactsWithUnreturnedMissedCall(listOf(call(null, CallLog.Calls.MISSED_TYPE, 5))).isEmpty())
     }
+
+    @Test
+    fun aVoicemailDoesNotCountAsCallingBack() {
+        // A voicemail row carries a duration, so it used to clear the badge: the missed call
+        // looked returned even though he never spoke to anyone.
+        val ids = contactsWithUnreturnedMissedCall(
+            listOf(
+                call(7, CallLog.Calls.VOICEMAIL_TYPE, 200, duration = 25),
+                call(7, CallLog.Calls.MISSED_TYPE, 100),
+            )
+        )
+        assertEquals(setOf(7L), ids)
+    }
+
+    @Test
+    fun aBlockedCallDoesNotCountAsCallingBack() {
+        val ids = contactsWithUnreturnedMissedCall(
+            listOf(
+                call(7, CallLog.Calls.BLOCKED_TYPE, 200, duration = 0),
+                call(7, CallLog.Calls.MISSED_TYPE, 100),
+            )
+        )
+        assertEquals(setOf(7L), ids)
+    }
 }

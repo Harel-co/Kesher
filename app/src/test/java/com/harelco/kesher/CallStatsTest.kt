@@ -57,4 +57,18 @@ class CallStatsTest {
         )
         assertEquals(2, recentCalls(calls, now).size)
     }
+
+    @Test
+    fun voicemailAndBlockedAreNotAnsweredOrTalkTime() {
+        val stats = statsOf(
+            listOf(
+                call(CallLog.Calls.INCOMING_TYPE, 60),
+                call(CallLog.Calls.VOICEMAIL_TYPE, 25),
+                call(CallLog.Calls.BLOCKED_TYPE, 10),
+                call(CallLog.Calls.ANSWERED_EXTERNALLY_TYPE, 40),
+            ),
+        )
+        assertEquals(1, stats.answered)
+        assertEquals(60, stats.talkSeconds)
+    }
 }
