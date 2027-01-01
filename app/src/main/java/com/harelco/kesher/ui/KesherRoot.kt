@@ -127,6 +127,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
     var reminderTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     // A number that is not a contact, waiting for him to pick a lookup route in the popup.
     var lookupTarget by remember { mutableStateOf<String?>(null) }
+    // A parsed backup waiting for his yes before it replaces the arrangement.
+    var pendingRestore by remember { mutableStateOf<com.harelco.kesher.data.KesherBackup?>(null) }
     // Reminders arrive as a notification, and from Android 13 that needs the user's yes. Asking at
     // the moment a reminder is set is the only point where the reason is obvious.
     val notificationPermission = rememberLauncherForActivityResult(
@@ -192,8 +194,9 @@ fun KesherRoot(viewModel: KesherViewModel) {
             if (backup == null) {
                 Toast.makeText(context, context.getString(R.string.backup_failed), Toast.LENGTH_LONG).show()
             } else {
-                viewModel.restoreBackup(backup)
-                Toast.makeText(context, context.getString(R.string.backup_restored), Toast.LENGTH_SHORT).show()
+                // Nothing is applied until he has seen what the file holds: an import replaces the
+                // whole arrangement, and the old flow restored the moment a file was picked.
+                pendingRestore = backup
             }
         }
     }
@@ -565,6 +568,38 @@ fun KesherRoot(viewModel: KesherViewModel) {
                 reminderVersion++
             },
             onDismiss = { reminderTarget = null },
+        )
+    }
+
+    pendingRestore?.let { backup ->
+        val favoritesInFile = backup.favoriteRefs.size.takeIf { it > 0 } ?: backup.favorites.size
+        val labelsInFile = backup.labelOrder.size
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text(stringResource(R.string.backup_restore_confirm)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.backup_restore_confirm_body,
+                        com.harelco.kesher.util.ltrIsolated(favoritesInFile.toString()),
+                        com.harelco.kesher.util.ltrIsolated(labelsInFile.toString()),
+                    )
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        pendingRestore = null
+                        viewModel.restoreBackup(backup)
+                        Toast.makeText(context, context.getString(R.string.backup_restored), Toast.LENGTH_SHORT).show()
+                    },
+                ) { Text(stringResource(R.string.backup_restore_yes)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingRestore = null }) {
+                    Text(stringResource(R.string.lookup_cancel))
+                }
+            },
         )
     }
 

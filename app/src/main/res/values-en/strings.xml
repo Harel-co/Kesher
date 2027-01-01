@@ -149,6 +149,9 @@
     <string name="settings_import">Restore from a backup file</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_restored">Backup restored</string>
+    <string name="backup_restore_confirm">Restore from this file?</string>
+    <string name="backup_restore_confirm_body">The file holds %1$s favorites and %2$s labels. Restoring replaces your current arrangement.</string>
+    <string name="backup_restore_yes">Restore</string>
     <string name="backup_failed">Restore failed - that file is not a Kesher backup</string>
     <plurals name="car_favorite_count">
         <item quantity="one">1 favorite</item>

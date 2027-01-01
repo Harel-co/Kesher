@@ -149,6 +149,9 @@
     <string name="settings_import">שחזור מקובץ גיבוי</string>
     <string name="backup_saved">הגיבוי נשמר</string>
     <string name="backup_restored">הגיבוי שוחזר</string>
+    <string name="backup_restore_confirm">לשחזר מהקובץ?</string>
+    <string name="backup_restore_confirm_body">הקובץ מכיל %1$s מועדפים ו־%2$s תוויות. השחזור מחליף את הסידור הנוכחי.</string>
+    <string name="backup_restore_yes">שחזור</string>
     <string name="backup_failed">השחזור נכשל - הקובץ אינו גיבוי של קשר</string>
     <plurals name="car_favorite_count">
         <item quantity="one">מועדף אחד</item>

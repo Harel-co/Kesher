@@ -141,6 +141,8 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Startup.** `MainActivity` checks `READ_CONTACTS`, `READ_CALL_LOG` and `CALL_PHONE`. Missing: a full-screen explanation with a grant button. Granted: `KesherRoot`.
 
+**Restore.** An import is parsed, then shown as a confirmation with what the file holds (favorites and labels) before anything is applied: the old flow replaced the whole arrangement the moment a file was picked.
+
 **Restore safety.** A favorite is resolved by lookup key, then by number. There is no bare-id fallback: a stored id means nothing on another phone, and accepting one that happened to exist restored a favorite as a stranger. Unresolved favorites are dropped instead.
 
 **Sharing.** vCard values are escaped (`\`, `;`, `,`, newlines), so a name or number cannot start a new property in the card that gets shared.
