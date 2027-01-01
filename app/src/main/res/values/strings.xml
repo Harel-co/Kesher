@@ -177,6 +177,11 @@
     <string name="recents_filter_empty_body">אפשר לעבור לסינון אחר למעלה.</string>
     <string name="recents_save_contact">שמירה כאיש קשר</string>
     <string name="recents_lookup">חיפוש בגוגל</string>
+    <string name="lookup_title">מה לעשות עם המספר?</string>
+    <string name="lookup_google">חיפוש בגוגל</string>
+    <string name="lookup_telegram">שיתוף לטלגרם</string>
+    <string name="lookup_whatsapp">שיתוף לוואטסאפ</string>
+    <string name="lookup_cancel">ביטול</string>
     <string name="phone_type_mobile">נייד</string>
     <string name="phone_type_home">בית</string>
     <string name="phone_type_work">עבודה</string>

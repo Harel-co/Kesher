@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.harelco.kesher.ui.components.NumberLookupDialog
 import com.harelco.kesher.ui.components.SearchField
 import com.harelco.kesher.ui.screens.ContactDetailScreen
 import com.harelco.kesher.ui.screens.ContactsScreen
@@ -117,6 +118,8 @@ fun KesherRoot(viewModel: KesherViewModel) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     // The call row whose reminder sheet is open: id, name, number.
     var reminderTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    // A number that is not a contact, waiting for him to pick a lookup route in the popup.
+    var lookupTarget by remember { mutableStateOf<String?>(null) }
     var reminderVersion by remember { mutableIntStateOf(0) }
 
     // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
@@ -482,7 +485,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onCallNumber = placeCall,
                             onOpenNumber = { number -> numberCard = number },
                             onSaveNumber = { number -> Calls.addContact(context, number) },
-                            onLookupNumber = { number -> ContactActions.lookup(context, number) },
+                            onLookupNumber = { number -> lookupTarget = number },
                             onRemind = { id, name, number -> reminderTarget = Triple(id, name, number) },
                         )
                         TAB_CONTACTS -> ContactsScreen(
@@ -515,6 +518,17 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onDelete = viewModel::deleteLabel,
             onAdd = viewModel::addLabel,
             onDismiss = { showLabelSheet = false },
+        )
+    }
+
+    // The lookup button on a number that is not a contact opens this instead of jumping to Google.
+    lookupTarget?.let { number ->
+        NumberLookupDialog(
+            number = number,
+            onGoogle = { lookupTarget = null; ContactActions.lookup(context, number) },
+            onTelegram = { lookupTarget = null; ContactActions.shareToTelegram(context, number) },
+            onWhatsApp = { lookupTarget = null; ContactActions.shareToWhatsApp(context, number) },
+            onDismiss = { lookupTarget = null },
         )
     }
 }

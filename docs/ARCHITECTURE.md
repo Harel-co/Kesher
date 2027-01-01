@@ -170,6 +170,13 @@ showing results with no field to clear it.
 
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
 
+**Unknown numbers.** The lookup button on a row that is not a contact opens `NumberLookupDialog`
+rather than jumping to Google: a Google search of the number, plus share-to-Telegram and
+share-to-WhatsApp. Both shares are plain URLs handed to the messenger, so the app still makes no
+network call: `t.me/share/url?url=…&text=…` for Telegram (there is no `t.me/<bot>?text` form, which
+is why a bot cannot be deep-linked) and `wa.me/?text=…` for WhatsApp. The URL builders are pure
+functions on `ContactActions` and are covered by `LookupUrlsTest`.
+
 **Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. The filter row scrolls sideways: five chips do not fit a phone's width, and without the scroll the last one ("Unknown") was squeezed to one letter per line at the edge instead of staying a readable pill. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
