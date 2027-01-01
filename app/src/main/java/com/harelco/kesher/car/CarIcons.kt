@@ -101,6 +101,33 @@ object CarIcons {
         return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
     }
 
+    /**
+     * A letter as a car icon: the glyph alone, white on a transparent background.
+     *
+     * The filled tile it replaces came out in his car as a blank pale square - the host tints an
+     * icon image to its own theme colour, which flattens a drawn background and its dark letter
+     * into one shape. A single-colour glyph on transparency survives that: tinted or not, the
+     * letter's own shape is what the host draws.
+     */
+    fun glyphTile(text: String, sizePx: Int = 160): CarIcon {
+        val key = "glyph|$text|$sizePx"
+        val bitmap = cache.get(key) ?: run {
+            val created = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(created)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = sizePx * 0.72f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textAlign = Paint.Align.CENTER
+            }
+            val baseline = sizePx / 2f - (paint.descent() + paint.ascent()) / 2f
+            canvas.drawText(text, sizePx / 2f, baseline, paint)
+            cache.put(key, created)
+            created
+        }
+        return CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build()
+    }
+
     private fun initialsBitmap(seed: String, initials: String): Bitmap {
         val key = "$seed|$initials"
         cache.get(key)?.let { return it }

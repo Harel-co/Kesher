@@ -170,7 +170,14 @@ showing results with no field to clear it.
 
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
 
-**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
+**Unknown numbers.** The lookup button on a row that is not a contact opens `NumberLookupDialog`
+rather than jumping to Google: a Google search of the number, plus share-to-Telegram and
+share-to-WhatsApp. Both shares are plain URLs handed to the messenger, so the app still makes no
+network call: `t.me/share/url?url=…&text=…` for Telegram (there is no `t.me/<bot>?text` form, which
+is why a bot cannot be deep-linked) and `wa.me/?text=…` for WhatsApp. The URL builders are pure
+functions on `ContactActions` and are covered by `LookupUrlsTest`.
+
+**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. The filter row scrolls sideways: five chips do not fit a phone's width, and without the scroll the last one ("Unknown") was squeezed to one letter per line at the edge instead of staying a readable pill. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
 
@@ -190,7 +197,17 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 - Placing a call from the car needs `CALL_PHONE`. Without it the app shows a notice on the car screen with a way back, instead of falling back to `ACTION_DIAL`, which would open a dialer on the phone's screen where a driver cannot see it. The phone's "direct call" setting is deliberately not consulted here: in the car, a call is always placed directly.
 - `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, recents, contacts, keypad.
 - `CarData` loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
-- Favorites tab: a grid of people, and nothing but people. The label filter and "show all" are icon actions on the strip, because the host allows zero actions with a custom title; the active filter shows in the template title.
+- Favorites tab: a grid whose first tile is the filter and whose people follow it. The filter tile
+  carries the active label ("Filter · work", or "Filter · All") and opens the filter screen; it is
+  a tile and not an action-strip icon because his host drew no action strip at all, which left the
+  filters invisible. People fill the rest of the grid up to the host's own content limit, asked for
+  through `ConstraintManager.getContentLimit(GRID)` where the car API level allows it (7 and up);
+  below that the limit is unknown and nothing is capped. When favorites are left over, the last
+  tile opens `CarAllFavoritesScreen`, which pages through the rest, so no favorite is dropped. The
+  tile size is `ITEM_SIZE_MEDIUM`, because the host picks the column count from it and large gave
+  three across where the native dialer shows five. `CarFavoritesScreen` - the screen that held the
+  label-chip tiles - is gone: nothing routed to it, so it was a documented feature the host never
+  drew, and the live tab carried a hardcoded `take(6)` that hid every favorite past the sixth.
 - **Calling from the car** goes through `Calls.placeFromCar`, which uses `TelecomManager.placeCall`
   and not an activity intent. A car app is a background service, and a background app cannot start
   an activity on Android 10+, so `ACTION_CALL` from here is blocked without an error - the button
@@ -202,13 +219,20 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 - Search: the first row of Contacts opens `CarLetterGridScreen`, the letter keys, not the host's
   `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
   unusable exactly when it is needed; letters are buttons and stay usable, and they cover Hebrew as
-  well as Latin. The `SearchTemplate` screen that used to serve search is gone: nothing routed to
+  well as Latin. Each letter tile is a bitmap drawn in code (`CarIcons.glyphTile`): the letter alone
+  in white on a transparent background. The earlier tile - a light rounded square with a dark
+  letter - arrived in his car as a blank pale square, because a host tints an icon image to its own
+  theme colour and that flattens a drawn background and its letter into one shape; a single-colour
+  glyph keeps its shape whether or not it is tinted. `CarIconGlyphTest` reads the pixels of both, so
+  the letter being in the image is checked, not assumed. The `#` key is not a letter and not a name
+  prefix: it groups the names that do not start with a letter at all, through `CarData.contactsFor`,
+  and shows the same count as the letters list. Matching a literal `#` found nobody.
+  The `SearchTemplate` screen that used to serve search is gone: nothing routed to
   it once the letter grid took over, and dead screens are worse than missing ones because they look
   like working features. `CarData.search` stays, because the letter screens use its matching.
-- Label chips sit across the top of the favorites grid: "All" first, then his labels in his order,
-  the active one ticked. They are tiles, not titled actions, because his host rejects those. They
-  only appear when they fit without pushing a favorite off the first screen; the filter screen
-  stays on the action strip as the route that always works.
+- The filter screen lists "All" and every label in his order, plus the head unit's numbers (car API
+  level and the two content limits) at the end: that row is the only way to see what a given host
+  actually permits, because the app can only ask, never decide.
 - Every favorite stays reachable: the grid fills to the host's limit and its last tile opens the
   paged list of the rest, and that list pages with a "more favorites" row, so nothing is ever
   silently dropped. The diagnostics row - the car API level and the grid and list limits - sits on the filter screen,

@@ -9,7 +9,6 @@ import androidx.car.app.testing.TestCarContext
 import com.harelco.kesher.car.CarAllFavoritesScreen
 import com.harelco.kesher.car.CarData
 import com.harelco.kesher.car.CarDialPadScreen
-import com.harelco.kesher.car.CarFavoritesScreen
 import com.harelco.kesher.car.CarFilterScreen
 import com.harelco.kesher.car.CarLetterContactsScreen
 import com.harelco.kesher.car.CarLettersScreen
@@ -119,16 +118,29 @@ class CarScreensTest {
     }
 
     /** Contact tiles only: the filter tile and the "show all" tile are controls, not people. */
-    private fun gridTitles(screen: CarFavoritesScreen): List<String> {
-        val template = screen.onGetTemplate() as GridTemplate
+    /** The favorites tab of the live car home: the template the host actually draws. */
+    private fun favoritesGrid(): GridTemplate {
+        val main = com.harelco.kesher.car.CarMainScreen(carContext).buildTemplate() as androidx.car.app.model.TabTemplate
+        return main.tabContents!!.template as GridTemplate
+    }
+
+    private fun gridTitles(): List<String> {
+        val template = favoritesGrid()
         val controls = setOf(
-            CarData.selectedLabel ?: carContext.getString(R.string.car_filter),
-            carContext.getString(R.string.car_all_favorites),
+            carContext.getString(R.string.car_filter_all),
+            carContext.getString(R.string.car_more_favorites),
         )
         return template.singleList!!.items
-            .map { (it as GridItem).title.toString() }
-            .filter { it !in controls }
+            .map { plain((it as GridItem).title.toString()) }
+            // The filter tile always carries a "·" separator ("Filter · All" or "Filter · work"),
+            // and it is a control, not a person. Titles come out in the app's own language here
+            // while carContext answers in the test locale, so the separator is the stable marker.
+            .filterNot { it in controls.map(::plain) || it.contains("·") }
     }
+
+    /** Titles come out bidi-isolated for the Hebrew UI; comparisons want the bare text. */
+    private fun plain(text: String): String =
+        text.filterNot { it in '\u2066'..'\u2069' || it == '\u200e' || it == '\u200f' || it == '\u061c' }
 
     private fun rowTitles(template: ListTemplate): List<String> =
         template.singleList!!.items.map { (it as Row).title.toString() }
@@ -143,24 +155,45 @@ class CarScreensTest {
     fun favoritesKeepHisOrder() {
         // The grid opens with the label chips when they fit, so his favorites are the titles after
         // them, still in his order.
-        val titles = gridTitles(CarFavoritesScreen(carContext))
+        val titles = gridTitles()
         assertEquals(listOf("אבי מזרחי", "דנה כהן", "Maya Ben David"), titles.takeLast(3))
     }
 
     @Test
     fun favoritesFollowTheLabelFilter() {
         CarData.selectedLabel = "עבודה"
-        assertEquals(listOf("דנה כהן"), favoritesOnly(gridTitles(CarFavoritesScreen(carContext))))
+        assertEquals(listOf("דנה כהן"), favoritesOnly(gridTitles()))
         CarData.selectedLabel = "אישי"
-        assertTrue(favoritesOnly(gridTitles(CarFavoritesScreen(carContext))).isEmpty())
+        assertTrue(favoritesOnly(gridTitles()).isEmpty())
     }
 
     @Test
     fun favoritesHeaderShowsTheActiveFilter() {
         CarData.selectedLabel = "חברים"
-        val template = CarFavoritesScreen(carContext).onGetTemplate() as GridTemplate
-        val title = template.header!!.title.toString()
+        val title = favoritesGrid().header!!.title.toString()
         assertTrue(title.endsWith("· חברים"))
+    }
+
+    /**
+     * He saw exactly six favorites in the car and nothing else. The six was a hardcoded take(6) in
+     * the live favorites tab - not a host limit - so every favorite past the sixth was unreachable.
+     */
+    @Test
+    fun theGridShowsEveryFavoriteNotJustSix() {
+        val many = (10L..17L).map { contact(it, "איש $it", "05000000$it") }
+        CarData.favorites = many
+        CarData.byId = (CarData.contacts + many).associateBy { it.id }
+        val people = gridTitles().filter { it.startsWith("איש ") }
+        assertEquals(8, people.size)
+    }
+
+    /** The filter is a tile in the grid, because his host drew no action strip to hold the icon. */
+    @Test
+    fun theGridCarriesTheFilterAsItsFirstTile() {
+        val first = (favoritesGrid().singleList!!.items.first() as GridItem).title.toString()
+        assertTrue("the first tile must be the filter, was: $first", plain(first).contains("·"))
+        CarData.selectedLabel = "עבודה"
+        assertTrue(plain((favoritesGrid().singleList!!.items.first() as GridItem).title.toString()).endsWith("· עבודה"))
     }
 
     @Test
@@ -172,6 +205,25 @@ class CarScreensTest {
         assertTrue(rows.contains("M"))
         assertTrue(!rows.contains("ג"))
         assertTrue(!rows.contains("B"))
+    }
+
+    /**
+     * He tapped "#" in the car letter grid and got zero contacts. It was matched as a literal
+     * first character; it means the names that do not start with a letter.
+     */
+    @Test
+    fun theHashGroupHoldsEveryNameThatIsNotALetter() {
+        val digit = contact(51, "123 מוסך", "0501112223")
+        val emoji = contact(52, "★ אהוב", "0501112224")
+        CarData.contacts = CarData.contacts + listOf(digit, emoji)
+        CarData.buildLetters(CarData.contacts)
+        assertEquals(2, CarData.otherCount)
+        assertEquals(setOf(digit, emoji), CarData.contactsFor("#").toSet())
+        val grid = com.harelco.kesher.car.CarLetterGridScreen(carContext).onGetTemplate() as GridTemplate
+        val hash = grid.singleList!!.items.map { it as GridItem }.first { plain(it.title.toString()) == "#" }
+        assertTrue("the # tile must say two contacts, was: " + hash.text, plain(hash.text.toString()).contains("2"))
+        val rows = rowTitles(CarLetterContactsScreen(carContext, "#").onGetTemplate() as ListTemplate)
+        assertEquals(listOf("123 מוסך", "★ אהוב"), rows.map(::plain))
     }
 
     @Test
@@ -221,7 +273,6 @@ class CarScreensTest {
     fun noCarScreenSendsACustomTitledAction() {
         val screens = listOf(
             com.harelco.kesher.car.CarMainScreen(carContext),
-            CarFavoritesScreen(carContext),
             CarAllFavoritesScreen(carContext),
             CarRecentsScreen(carContext),
             CarLettersScreen(carContext),
@@ -278,7 +329,6 @@ class CarScreensTest {
     @Test
     fun everyPushedScreenOffersAWayBack() {
         val screens = listOf(
-            CarFavoritesScreen(carContext),
             CarAllFavoritesScreen(carContext),
             CarRecentsScreen(carContext),
             CarLettersScreen(carContext),

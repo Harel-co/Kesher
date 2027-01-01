@@ -96,6 +96,7 @@
     <string name="car_dialpad_sub">חיוג מספר</string>
     <string name="car_filter">סינון</string>
     <string name="car_filter_title">סינון לפי תווית</string>
+    <string name="car_filter_all">סינון · הכל</string>
     <string name="car_all_favorites">כל המועדפים</string>
     <string name="car_no_favorites">אין מועדפים עדיין. אפשר להוסיף מהטלפון.</string>
     <string name="car_no_favorites_label">אין מועדפים בתווית הזו.</string>
@@ -176,6 +177,11 @@
     <string name="recents_filter_empty_body">אפשר לעבור לסינון אחר למעלה.</string>
     <string name="recents_save_contact">שמירה כאיש קשר</string>
     <string name="recents_lookup">חיפוש בגוגל</string>
+    <string name="lookup_title">מה לעשות עם המספר?</string>
+    <string name="lookup_google">חיפוש בגוגל</string>
+    <string name="lookup_telegram">שיתוף לטלגרם</string>
+    <string name="lookup_whatsapp">שיתוף לוואטסאפ</string>
+    <string name="lookup_cancel">ביטול</string>
     <string name="phone_type_mobile">נייד</string>
     <string name="phone_type_home">בית</string>
     <string name="phone_type_work">עבודה</string>

@@ -2,12 +2,15 @@ package com.harelco.kesher.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -145,8 +148,13 @@ fun RecentsScreen(
             CaptionText(" · ")
             CallStatsLine(stats = weekStats)
         }
+        // Scrolls sideways rather than shrinking: with five chips the last one ("Unknown") was
+        // squeezed to one letter per line at the screen edge instead of staying a readable pill.
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             RecentsFilterChip(stringResource(R.string.recents_filter_all), filter == RecentsFilter.ALL) { filter = RecentsFilter.ALL }
@@ -200,6 +208,7 @@ fun RecentsScreen(
 @Composable
 private fun RecentsFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     androidx.compose.material3.FilterChip(
+        modifier = Modifier.widthIn(min = 72.dp),
         selected = selected,
         onClick = onClick,
         label = { Text(label) },

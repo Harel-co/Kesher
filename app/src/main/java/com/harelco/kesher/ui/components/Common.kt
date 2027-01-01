@@ -1,5 +1,8 @@
 package com.harelco.kesher.ui.components
 
+
+import androidx.compose.material3.TextButton
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -331,4 +334,45 @@ fun AvatarWithNameRow(
         }
         trailing()
     }
+}
+
+/**
+ * The lookup button on a number that is not a contact: a popup with the three routes, instead of
+ * jumping straight to Google. The two share entries open the messenger's own chat picker with the
+ * number already in the message, which is how a Telegram bot can be asked about it at all - there
+ * is no t.me/<bot>?text form to deep-link into.
+ */
+@Composable
+fun NumberLookupDialog(
+    number: String,
+    onGoogle: () -> Unit,
+    onTelegram: () -> Unit,
+    onWhatsApp: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.lookup_title)) },
+        text = {
+            Column {
+                Text(
+                    text = ltrIsolated(number),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                TextButton(onClick = onGoogle, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.lookup_google), modifier = Modifier.fillMaxWidth())
+                }
+                TextButton(onClick = onTelegram, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.lookup_telegram), modifier = Modifier.fillMaxWidth())
+                }
+                TextButton(onClick = onWhatsApp, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.lookup_whatsapp), modifier = Modifier.fillMaxWidth())
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.lookup_cancel)) }
+        },
+    )
 }

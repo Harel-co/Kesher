@@ -199,99 +199,6 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
             .build()
 }
 
-/** Favorites as a photo grid, keeping his order and the active label filter. */
-class CarFavoritesScreen(carContext: CarContext) : KesherCarScreen(carContext) {
-
-    override fun buildTemplate(): Template {
-        ensureLoaded()
-        if (!CarData.loaded) return loadingTemplate(str(R.string.car_favorites))
-
-        // No custom-titled action in the header: some hosts allow none at all, and the filter
-        // is reachable as the first tile instead.
-        val header = Header.Builder()
-            .setTitle(
-                CarData.selectedLabel?.let { str(R.string.car_favorites) + " · " + it } ?: str(R.string.car_favorites)
-            )
-            .setStartHeaderAction(backAction())
-            .build()
-
-        val visible = CarData.visibleFavorites().filter { it.numbers.isNotEmpty() }
-        val gridItems = ItemList.Builder()
-            .setNoItemsMessage(
-                if (CarData.favorites.isEmpty()) str(R.string.car_no_favorites)
-                else str(R.string.car_no_favorites_label)
-            )
-
-        val limit = gridLimit()
-
-        // Label chips, the way the phone has them: tiles across the top of the same grid, "All"
-        // first, the active one marked. They only appear when they fit without pushing a favorite
-        // off the screen - a chip row that hides people would be worse than no chip row, and the
-        // filter screen stays one press away on the action strip either way.
-        val labels = CarData.labelOrder
-        val showChips = labels.isNotEmpty() && visible.size + labels.size + 1 <= limit
-        if (showChips) {
-            gridItems.addItem(
-                GridItem.Builder()
-                    .setTitle(if (CarData.selectedLabel == null) "✓ " + str(R.string.labels_all) else str(R.string.labels_all))
-                    .setImage(CarIcons.letterTile("★"), GridItem.IMAGE_TYPE_ICON)
-                    .setOnClickListener { CarData.selectedLabel = null; invalidate() }
-                    .build()
-            )
-            for (label in labels) {
-                gridItems.addItem(
-                    GridItem.Builder()
-                        .setTitle(if (CarData.selectedLabel == label) "✓ $label" else label)
-                        .setImage(CarIcons.letterTile(label.take(1)), GridItem.IMAGE_TYPE_ICON)
-                        .setOnClickListener { CarData.selectedLabel = label; invalidate() }
-                        .build()
-                )
-            }
-        }
-
-        // Every favorite has to be reachable even when the host shows few tiles at once: the grid
-        // fills up to the host's limit and the last tile opens the paged list of the rest.
-        val shown = if (visible.size > limit) visible.take((limit - 1).coerceAtLeast(1)) else visible
-        for (contact in shown) {
-            if (contact.numbers.isEmpty()) continue
-            val builder = GridItem.Builder()
-                .setTitle(contact.name)
-                .setOnClickListener { callOrPick(contact) }
-            iconFor(carContext, contact)?.let { builder.setImage(it, GridItem.IMAGE_TYPE_LARGE) }
-            gridItems.addItem(builder.build())
-        }
-        if (visible.size > shown.size) {
-            gridItems.addItem(
-                GridItem.Builder()
-                    .setTitle(str(R.string.car_all_favorites))
-                    .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_people), GridItem.IMAGE_TYPE_LARGE)
-                    .setOnClickListener { screenManager.push(CarAllFavoritesScreen(carContext)) }
-                    .build()
-            )
-        }
-
-        return GridTemplate.Builder()
-            .setHeader(header)
-            .setSingleList(gridItems.build())
-            // Medium, not large: the host decides the column count from the item size, and large
-            // gave three across on his head unit where the native dialer shows five. Medium is the
-            // closest the library gets to that density.
-            .setItemSize(GridTemplate.ITEM_SIZE_MEDIUM)
-            .setItemImageShape(GridTemplate.ITEM_IMAGE_SHAPE_CIRCLE)
-            .setActionStrip(
-                androidx.car.app.model.ActionStrip.Builder()
-                    .addAction(
-                        Action.Builder()
-                            .setIcon(CarIcons.fromDrawable(carContext, R.drawable.ic_tune))
-                            .setOnClickListener { screenManager.push(CarFilterScreen(carContext)) }
-                            .build()
-                    )
-                    .build()
-            )
-            .build()
-    }
-}
-
 /**
  * Every favorite as a list row, in pages the size the host allows, so the list never silently
  * stops at the host's limit. The last row of the last page is the head unit's own numbers - the
@@ -406,18 +313,18 @@ class CarLetterGridScreen(carContext: CarContext) : KesherCarScreen(carContext) 
         ensureLoaded()
         if (!CarData.loaded) return loadingTemplate(str(R.string.car_letter_grid))
 
-        val names = CarData.contacts.map { it.name }
-        val letters = TextUtils.lettersWithMatches(names, TextUtils.hebrewLetters) +
-            TextUtils.lettersWithMatches(names, TextUtils.latinLetters) +
-            listOfNotNull("#".takeIf { names.any { name -> TextUtils.fold(name).firstOrNull()?.isLetter() != true } })
+        // "#" is the group of names that do not start with a letter, counted the same way the
+        // letters screen counts it. It used to be matched as a literal first character, so it
+        // always showed zero contacts.
+        val letters = CarData.letters + listOfNotNull("#".takeIf { CarData.otherCount > 0 })
 
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
         for (letter in letters) {
-            val count = CarData.contacts.count { TextUtils.startsWithLetter(it.name, letter) }
+            val count = if (letter == "#") CarData.otherCount else CarData.countFor(letter)
             items.addItem(
                 GridItem.Builder()
                     .setTitle(letter)
-                    .setImage(CarIcons.letterTile(letter), GridItem.IMAGE_TYPE_ICON)
+                    .setImage(CarIcons.glyphTile(letter), GridItem.IMAGE_TYPE_ICON)
                     .setText(plurals(R.plurals.car_contact_count, count))
                     .setOnClickListener { screenManager.push(CarLetterContactsScreen(carContext, letter)) }
                     .build()
@@ -440,7 +347,7 @@ class CarLetterContactsScreen(
     override fun buildTemplate(): Template {
         ensureLoaded()
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_letter_contacts))
-        for (contact in CarData.contacts.filter { TextUtils.startsWithLetter(it.name, letter) }) {
+        for (contact in CarData.contactsFor(letter)) {
             if (contact.numbers.isEmpty()) continue
             val row = Row.Builder()
                 .setTitle(contact.name)

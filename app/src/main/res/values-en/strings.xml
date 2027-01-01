@@ -96,6 +96,7 @@
     <string name="car_dialpad_sub">Dial a number</string>
     <string name="car_filter">Filter</string>
     <string name="car_filter_title">Filter by label</string>
+    <string name="car_filter_all">Filter · All</string>
     <string name="car_all_favorites">All favorites</string>
     <string name="car_no_favorites">No favorites yet. Add them on the phone.</string>
     <string name="car_no_favorites_label">No favorites with this label.</string>
@@ -172,6 +173,11 @@
     <string name="recents_filter_empty_body">Try another filter above.</string>
     <string name="recents_save_contact">Save as contact</string>
     <string name="recents_lookup">Look up on Google</string>
+    <string name="lookup_title">What to do with this number?</string>
+    <string name="lookup_google">Search Google</string>
+    <string name="lookup_telegram">Share to Telegram</string>
+    <string name="lookup_whatsapp">Share to WhatsApp</string>
+    <string name="lookup_cancel">Cancel</string>
     <string name="phone_type_mobile">Mobile</string>
     <string name="phone_type_home">Home</string>
     <string name="phone_type_work">Work</string>

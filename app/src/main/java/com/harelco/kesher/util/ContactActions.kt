@@ -109,15 +109,33 @@ object ContactActions {
 
     /** Shares a small vCard so the other side gets a contact, not just text. */
     /**
-     * "Lookup": hand the number to Google the way the Google dialer does, so he can see who
-     * called before saving anything.
+     * "Lookup" for a number that is not in the address book. Three routes, all of them plain URLs
+     * handed to the app that owns them, so the app itself still makes no network call:
+     * a Google search, and the two share URLs, which open the messenger's own chat picker so the
+     * number can go to a bot. Telegram has no t.me/<bot>?text form; its share URL is the only way
+     * in, and WhatsApp's equivalent is wa.me with a text parameter.
      */
-    fun lookup(context: Context, number: String) {
-        val query = Uri.encode(number)
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$query"))
+    fun googleSearchUrl(number: String): String =
+        "https://www.google.com/search?q=" + Uri.encode(number)
+
+    fun telegramShareUrl(number: String): String =
+        "https://t.me/share/url?url=" + Uri.encode(googleSearchUrl(number)) + "&text=" + Uri.encode(number)
+
+    fun whatsAppShareUrl(number: String): String =
+        "https://wa.me/?text=" + Uri.encode(number)
+
+    private fun openUrl(context: Context, url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
     }
+
+    /** Hand the number to Google the way the Google dialer does, before saving anything. */
+    fun lookup(context: Context, number: String) = openUrl(context, googleSearchUrl(number))
+
+    fun shareToTelegram(context: Context, number: String) = openUrl(context, telegramShareUrl(number))
+
+    fun shareToWhatsApp(context: Context, number: String) = openUrl(context, whatsAppShareUrl(number))
 
     /** Share several contacts at once as plain text he can paste anywhere. */
     fun shareContacts(context: Context, contacts: List<com.harelco.kesher.data.Contact>) {
