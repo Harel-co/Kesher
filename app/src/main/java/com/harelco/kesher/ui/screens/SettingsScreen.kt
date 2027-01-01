@@ -224,7 +224,9 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(24.dp))
             Text(
-                text = stringResource(R.string.settings_about),
+                // The version comes from the build, so it can never go stale the way a typed
+                // "0.4" did.
+                text = stringResource(R.string.settings_about, com.harelco.kesher.BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp),

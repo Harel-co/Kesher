@@ -54,7 +54,7 @@ private sealed interface RecentsRow {
 }
 
 /** The quick views above the log: everything, the ones he owes a call, known and unknown. */
-private enum class RecentsFilter { ALL, MISSED, CONTACTS, UNKNOWN }
+private enum class RecentsFilter { ALL, MISSED, INCOMING, CONTACTS, UNKNOWN }
 
 /** Call log grouped by day, with the contact card one tap away. */
 @Composable
@@ -89,6 +89,11 @@ fun RecentsScreen(
                 RecentsFilter.ALL -> true
                 RecentsFilter.MISSED -> call.type == android.provider.CallLog.Calls.MISSED_TYPE ||
                     call.type == android.provider.CallLog.Calls.REJECTED_TYPE
+                // Incoming means calls he actually took. A missed call is incoming too, but it has
+                // its own filter, so counting it here would make the two chips overlap and neither
+                // of them mean what the word says.
+                RecentsFilter.INCOMING -> call.type == android.provider.CallLog.Calls.INCOMING_TYPE &&
+                    call.durationSec > 0
                 RecentsFilter.CONTACTS -> call.contactId != null
                 RecentsFilter.UNKNOWN -> call.contactId == null
             }
@@ -146,6 +151,7 @@ fun RecentsScreen(
         ) {
             RecentsFilterChip(stringResource(R.string.recents_filter_all), filter == RecentsFilter.ALL) { filter = RecentsFilter.ALL }
             RecentsFilterChip(stringResource(R.string.recents_filter_missed), filter == RecentsFilter.MISSED) { filter = RecentsFilter.MISSED }
+            RecentsFilterChip(stringResource(R.string.recents_filter_incoming), filter == RecentsFilter.INCOMING) { filter = RecentsFilter.INCOMING }
             RecentsFilterChip(stringResource(R.string.recents_filter_contacts), filter == RecentsFilter.CONTACTS) { filter = RecentsFilter.CONTACTS }
             RecentsFilterChip(stringResource(R.string.recents_filter_unknown), filter == RecentsFilter.UNKNOWN) { filter = RecentsFilter.UNKNOWN }
         }

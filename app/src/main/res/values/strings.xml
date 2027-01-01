@@ -120,7 +120,7 @@
     <string name="settings_direct_call">לחיצה מחייגת מיד</string>
     <string name="settings_direct_call_body">כבוי: לחיצה פותחת את החייגן עם המספר מוכן.</string>
     <string name="settings_labels">תוויות</string>
-    <string name="settings_about">קשר 0.4 - אפליקציית אנשי קשר וחיוג. כל הנתונים נשארים במכשיר.</string>
+    <string name="settings_about">קשר %1$s - אפליקציית אנשי קשר וחיוג. כל הנתונים נשארים במכשיר.</string>
     <string name="settings_default_filters">מסנן פתיחה</string>
     <string name="settings_default_filter_phone">באפליקציה</string>
     <string name="settings_default_filter_car">ברכב</string>
@@ -231,4 +231,5 @@
     <string name="note_label">הערה</string>
     <string name="widget_title">מועדפים</string>
     <string name="widget_row">%1$s  ·  %2$s</string>
+    <string name="recents_filter_incoming">נכנסות</string>
 </resources>

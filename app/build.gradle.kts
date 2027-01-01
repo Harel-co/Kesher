@@ -16,7 +16,7 @@ android {
         minSdk = 28
         targetSdk = 36
         versionCode = 28
-        versionName = "1.2.4-test"
+        versionName = "1.2.4"
     }
 
     // Signing material never lives in the repository. It is read from keystore.properties,

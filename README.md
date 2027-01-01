@@ -6,6 +6,20 @@
 
 Kesher (קשר, "connection") is a dialer replacement for Android. It puts the people you call most on a photo grid you can reorder, labels them with your own tags, and keeps a per-contact call history. It is designed right-to-left from the start: Hebrew names, Hebrew search, Hebrew letter keys in the car, and phone numbers isolated so they never scramble inside a Hebrew sentence.
 
+## What is in 1.2.4
+
+- Callback reminders: long-press a call in Recents to be reminded in an hour, tonight at 20:00 or
+  tomorrow at 09:00, and cancel from the same sheet. A restart clears them.
+- Favorites three or four per row, his choice in Settings; avatars stay circular at both.
+- Call stats: the last seven days on Recents, all time on each contact card.
+- Notes and birthdays on the contact card, read-only from the address book.
+- The first four favorites as launcher shortcuts, and a home-screen widget showing them.
+- A Recents filter for incoming calls - the ones he answered, since missed has its own filter.
+- Release builds are shrunk with R8: about 3 MB instead of 26 MB.
+- Backup writes are read back before they are reported as saved.
+
+`main` is the only branch on the remote; the old `master` duplicate was removed in this release.
+
 ## Screenshots
 
 | Favorites | Contacts | Keypad | Recents |
@@ -44,7 +58,7 @@ All screenshots are rendered from the app's own test harness with fabricated con
 - Long-press delete clears the whole field.
 
 **Recents**
-- Call log with quick filters: all, not answered, contacts only, unknown only.
+- Call log with quick filters: all, not answered, incoming, contacts only, unknown only.
 - A summary line for the last seven days: calls, unanswered, minutes of talk. Each contact card shows the same numbers for that person, all time.
 - Unknown numbers offer to be saved as a contact or looked up with Google.
 
@@ -60,7 +74,8 @@ All screenshots are rendered from the app's own test harness with fabricated con
 
 - A home-screen widget shows your first four favorites, one tap from a call.
 - Dark theme follows the system.
-- Backup and restore of favorites, label order and per-surface defaults to a local file.
+- Backup and restore to a file you choose: favorites, label order and per-surface defaults, written
+  and then read back before the app says it saved, so a 0-byte backup cannot be reported as success.
 - Interface language can be Hebrew or English independently of your contacts' language.
 
 ## Dialing

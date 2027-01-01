@@ -170,7 +170,7 @@ showing results with no field to clear it.
 
 **Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
 
-**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
+**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
 
@@ -279,10 +279,16 @@ exists because a version string was once edited without git noticing it - same f
 stat cache reported a clean tree - and the pushed build file pinned a Kotlin version that could not
 compile the tests. Every local build passed; a clean clone could not build at all.
 
-The delivery route refuses an APK over 25 MiB, and the release build sits just under it, so the launcher
-mipmaps ship as lossless WebP rather than PNG (about 48 KB smaller, pixel-identical - lossless, not
-re-encoded). Converting them back to PNG puts the APK over the cap again. R8 shrinking is the real
-answer for size and stays off until a device can prove a shrunk build still works.
+**Size.** Release builds run R8 with resource shrinking, from v1.2.4 on. Measured on the 1.2.2 tree
+before it was switched on: 26.2 MB unminified, 3.0 MB with R8. That removed a whole class of trouble -
+before R8 the APK sat within a few KB of the 25 MiB delivery cap, which is why the launcher mipmaps are
+lossless WebP and why a 1.2.2 test build had to be post-processed to fit. With R8 on, the release is an
+ordinary signed Gradle build again.
+
+The keep rules in `proguard-rules.pro` cover what the platform instantiates by name and R8 cannot see:
+the app class, the activity, the car service, the call-screening service, the reminder receiver, the
+widget provider, and the general "keep subclasses of" rules for those platform base classes. A missing
+rule shows up as a crash on the screen that needs the removed code, so a crash report names the fix.
 
 On a small machine add `--max-workers=1`; a 1 GB Gradle heap is already set in `gradle.properties`. A single run of the whole suite needs
 more than this 1 GB build box gives it: the test JVM is killed (exit 137) once the Paparazzi

@@ -120,7 +120,7 @@
     <string name="settings_direct_call">A tap calls immediately</string>
     <string name="settings_direct_call_body">Off: a tap opens the dialer with the number ready.</string>
     <string name="settings_labels">Labels</string>
-    <string name="settings_about">Kesher 0.4 - contacts and calling interface. All data stays on the phone.</string>
+    <string name="settings_about">Kesher %1$s - a contacts and dialer app. All data stays on the device.</string>
     <string name="settings_default_filters">Opens on</string>
     <string name="settings_default_filter_phone">In the app</string>
     <string name="settings_default_filter_car">In the car</string>
@@ -227,4 +227,5 @@
     <string name="note_label">Note</string>
     <string name="widget_title">Favorites</string>
     <string name="widget_row">%1$s  ·  %2$s</string>
+    <string name="recents_filter_incoming">Incoming</string>
 </resources>
