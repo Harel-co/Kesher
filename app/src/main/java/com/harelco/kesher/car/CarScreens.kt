@@ -474,7 +474,13 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         return TelephoneKeypadTemplate.Builder(callAction) { number ->
             typed = number
         }
-            .setHeader(headerWithBack(str(R.string.car_dialpad)))
+            // The dial pad is a tab's content, not a pushed screen: a BACK action on a root tab has
+            // nothing to pop, and the host may reject the template for it.
+            .setHeader(
+                androidx.car.app.model.Header.Builder()
+                    .setTitle(str(R.string.car_dialpad))
+                    .build()
+            )
             .setPhoneNumber(typed)
             .setKeySecondaryTexts(secondary)
             .build()

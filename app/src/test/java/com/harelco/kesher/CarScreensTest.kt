@@ -196,6 +196,17 @@ class CarScreensTest {
         assertTrue(plain((favoritesGrid().singleList!!.items.first() as GridItem).title.toString()).endsWith("· עבודה"))
     }
 
+    /**
+     * The dial pad is a tab's content, not a pushed screen. A BACK action there has nothing to pop,
+     * and the host may reject the whole template for it.
+     */
+    @Test
+    fun theDialPadTabHasNoBackAction() {
+        val template = CarDialPadScreen(carContext).onGetTemplate()
+            as androidx.car.app.dialer.TelephoneKeypadTemplate
+        assertEquals(null, template.header?.startHeaderAction)
+    }
+
     @Test
     fun lettersOfferOnlyLettersThatHaveContacts() {
         val rows = rowTitles(CarLettersScreen(carContext).onGetTemplate() as ListTemplate)
@@ -335,7 +346,6 @@ class CarScreensTest {
             CarLetterContactsScreen(carContext, "ד"),
             com.harelco.kesher.car.CarContactNumbersScreen(carContext, 1),
             com.harelco.kesher.car.CarFilterScreen(carContext),
-            CarDialPadScreen(carContext),
         )
         val missing = mutableListOf<String>()
         for (screen in screens) {

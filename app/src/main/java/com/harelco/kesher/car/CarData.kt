@@ -65,6 +65,12 @@ object CarData {
         if (letter == "#") contacts.filter { TextUtils.fold(it.name).firstOrNull()?.isLetter() != true }
         else contacts.filter { TextUtils.startsWithLetter(it.name, letter) }
 
+    /** Forget the snapshot, so the next template load re-reads the phone. */
+    fun reset() {
+        loaded = false
+        pending.clear()
+    }
+
     fun load(context: Context, onLoaded: () -> Unit) {
         if (loaded) { onLoaded(); return }
         pending.add(onLoaded)

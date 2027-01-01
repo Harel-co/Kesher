@@ -238,7 +238,9 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   and shows the same count as the letters list. Matching a literal `#` found nobody.
   The `SearchTemplate` screen that used to serve search is gone: nothing routed to
   it once the letter grid took over, and dead screens are worse than missing ones because they look
-  like working features. `CarData.search` stays, because the letter screens use its matching.
+  like working features. `CarData.search` is currently reachable only from tests - the letter screens group by first letter,
+they do not search - and it does not index nicknames, so anything that starts using it again has to
+add them first.
 - The filter screen lists "All" and every label in his order, plus the head unit's numbers (car API
   level and the two content limits) at the end: that row is the only way to see what a given host
   actually permits, because the app can only ask, never decide.
