@@ -320,7 +320,9 @@ fun ContactDetailScreen(
                     }
                 }
             }
-            item {
+            // Only a real contact can be deleted. On the card for an unsaved number the button
+            // asked for confirmation and then did nothing, because there was nothing to delete.
+            if (isSavedContact) item {
                 TextButton(
                     onClick = { confirmDelete = true },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),

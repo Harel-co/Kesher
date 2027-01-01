@@ -121,7 +121,10 @@ class PrefsStore(context: Context) {
             for (number in numbers) {
                 byNumber[com.harelco.kesher.util.TextUtils.normalizeNumber(number)]?.let { return it }
             }
-            return fallbackId.takeIf { it in byId } ?: fallbackId.takeIf { contacts.isEmpty() }
+            // No bare-id fallback: a stored id means nothing on another phone, so accepting one
+            // that happens to exist restored a favorite as a stranger. Unresolved is better - the
+            // favorite is dropped and he can re-add the person.
+            return null
         }
 
         val resolvedFavorites = if (backup.favoriteRefs.isNotEmpty()) {

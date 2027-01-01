@@ -86,4 +86,15 @@ class TextUtilsTest {
         // a foreign number is left exactly as it is
         assertEquals("14155552671", TextUtils.toInternationalDigits("+1 415 555 2671"))
     }
+
+    /**
+     * A name or number with a newline would start a new vCard property in the shared card, and a
+     * bare ; or , splits a structured field. Both are escaped.
+     */
+    @Test
+    fun vcardEscapingStopsPropertyInjection() {
+        assertEquals("Cohen\\; the boss", com.harelco.kesher.util.ContactActions.vcardValue("Cohen; the boss"))
+        assertEquals("a\\nb", com.harelco.kesher.util.ContactActions.vcardValue("a\nb"))
+        assertEquals("C:\\\\path", com.harelco.kesher.util.ContactActions.vcardValue("C:\\path"))
+    }
 }

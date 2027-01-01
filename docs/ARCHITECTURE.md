@@ -141,6 +141,10 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Startup.** `MainActivity` checks `READ_CONTACTS`, `READ_CALL_LOG` and `CALL_PHONE`. Missing: a full-screen explanation with a grant button. Granted: `KesherRoot`.
 
+**Restore safety.** A favorite is resolved by lookup key, then by number. There is no bare-id fallback: a stored id means nothing on another phone, and accepting one that happened to exist restored a favorite as a stranger. Unresolved favorites are dropped instead.
+
+**Sharing.** vCard values are escaped (`\`, `;`, `,`, newlines), so a name or number cannot start a new property in the card that gets shared.
+
 **Numbers.** The address-book query sorts `IS_PRIMARY DESC`, so `Contact.primaryNumber` - the number a tile tap, a launcher shortcut and the card's call button use - is the number the phone itself treats as primary instead of whichever row the provider returned first.
 
 **Favorites.** Grid of three columns by default, four if `favorites_columns` says so (Settings has the choice); photo first. The avatar takes the cell's width whenever the cell is narrower than the standard 88dp, so it stays a circle at both column counts instead of being clipped into an oval. The car's grid is a separate surface and its per-row count is host-decided. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
