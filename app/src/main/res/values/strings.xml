@@ -179,6 +179,7 @@
     <string name="recents_lookup">חיפוש בגוגל</string>
     <string name="recents_lookup_actions">פעולות חיפוש למספר</string>
     <string name="lookup_title">מה לעשות עם המספר?</string>
+    <string name="lookup_disclosure">המספר יישלח לאפליקציה שתבחרו, לא נשמר אצלנו</string>
     <string name="lookup_google">חיפוש בגוגל</string>
     <string name="lookup_telegram">שיתוף לטלגרם</string>
     <string name="lookup_whatsapp">שיתוף לוואטסאפ</string>

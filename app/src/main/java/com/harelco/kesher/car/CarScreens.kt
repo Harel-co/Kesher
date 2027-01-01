@@ -402,7 +402,10 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         val list = ItemList.Builder()
             .addItem(
                 Row.Builder()
-                    .setTitle(str(R.string.labels_all))
+                    .setTitle(
+                        if (CarData.selectedLabel == null) "\u2713 " + str(R.string.labels_all)
+                        else str(R.string.labels_all)
+                    )
                     .setOnClickListener {
                         CarData.selectedLabel = null
                         screenManager.pop()
@@ -412,7 +415,9 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         for (label in CarData.labelOrder) {
             list.addItem(
                 Row.Builder()
-                    .setTitle(label)
+                    // The active label is ticked: a driver should not have to remember which
+                    // filter is on while looking at a list of them.
+                    .setTitle(if (CarData.selectedLabel == label) "\u2713 $label" else label)
                     .setOnClickListener {
                         CarData.selectedLabel = label
                         screenManager.pop()

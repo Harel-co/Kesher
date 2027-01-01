@@ -84,18 +84,19 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val callLog by viewModel.callLog.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    // Launcher shortcuts follow the favorites: first few people, rebuilt when the list changes.
-    androidx.compose.runtime.LaunchedEffect(favorites) {
-        com.harelco.kesher.util.FavoriteShortcuts.refresh(context, favorites)
+    val labels by viewModel.labels.collectAsStateWithLifecycle()
+    val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
+    val directCall by viewModel.directCall.collectAsStateWithLifecycle()
+    // Launcher shortcuts follow the favorites and the direct-call setting: a shortcut dials or
+    // opens the dialer with the number typed, exactly like the widget and the tiles.
+    LaunchedEffect(favorites, directCall) {
+        com.harelco.kesher.util.FavoriteShortcuts.refresh(context, favorites, directCall)
     }
 
     // The home-screen widget follows the favorites: redraw it when the list changes.
     LaunchedEffect(favorites) {
         com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(context)
     }
-    val labels by viewModel.labels.collectAsStateWithLifecycle()
-    val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
-    val directCall by viewModel.directCall.collectAsStateWithLifecycle()
     val missedBadges by viewModel.missedBadges.collectAsStateWithLifecycle()
     val favoritesColumns by viewModel.favoritesColumns.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()

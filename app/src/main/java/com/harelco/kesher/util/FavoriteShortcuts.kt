@@ -23,11 +23,15 @@ object FavoriteShortcuts {
 
     fun shortcutId(contactId: Long): String = ID_PREFIX + contactId
 
-    fun refresh(context: Context, favorites: List<Contact>) {
+    fun refresh(context: Context, favorites: List<Contact>, directCall: Boolean = true) {
         val manager = context.getSystemService(ShortcutManager::class.java) ?: return
+        // "Direct call" off means the dialer opens with the number typed, so the call is confirmed
+        // before it is placed. The widget always honoured that; the shortcuts dialed regardless,
+        // which made a pocket tap from the launcher an immediate call.
+        val action = if (directCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
         val wanted = favorites.take(MAX).mapNotNull { contact ->
             val number = contact.primaryNumber ?: return@mapNotNull null
-            val intent = Intent(Intent.ACTION_CALL, Uri.fromParts("tel", number, null)).apply {
+            val intent = Intent(action, Uri.fromParts("tel", number, null)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             ShortcutInfo.Builder(context, shortcutId(contact.id))

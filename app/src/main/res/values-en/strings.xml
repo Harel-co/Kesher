@@ -175,6 +175,7 @@
     <string name="recents_lookup">Look up on Google</string>
     <string name="recents_lookup_actions">Lookup options for this number</string>
     <string name="lookup_title">What to do with this number?</string>
+    <string name="lookup_disclosure">The number goes to the app you pick; Kesher keeps nothing</string>
     <string name="lookup_google">Search Google</string>
     <string name="lookup_telegram">Share to Telegram</string>
     <string name="lookup_whatsapp">Share to WhatsApp</string>

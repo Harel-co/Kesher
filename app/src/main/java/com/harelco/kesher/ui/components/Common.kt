@@ -358,7 +358,12 @@ fun NumberLookupDialog(
                 Text(
                     text = ltrIsolated(number),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                Text(
+                    text = stringResource(R.string.lookup_disclosure),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                 )
                 TextButton(onClick = onGoogle, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.lookup_google), modifier = Modifier.fillMaxWidth())
