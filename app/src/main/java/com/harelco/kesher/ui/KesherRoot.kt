@@ -83,6 +83,10 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val callLog by viewModel.callLog.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    // Launcher shortcuts follow the favorites: first few people, rebuilt when the list changes.
+    androidx.compose.runtime.LaunchedEffect(favorites) {
+        com.harelco.kesher.util.FavoriteShortcuts.refresh(context, favorites)
+    }
     val labels by viewModel.labels.collectAsStateWithLifecycle()
     val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()

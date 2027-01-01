@@ -54,6 +54,8 @@ app/src/test/           unit, screenshot and manifest tests
 | `util/CallStats.kt` | `statsOf(calls)` - calls, answered, missed and talk time - and `recentCalls(calls, now, days)` for the last-week window. Pure arithmetic over `CallEntry`, no Android calls, so the numbers are unit-tested without a device. |
 
 | `util/Birthdays.kt` | `nextBirthday`, `daysUntilBirthday` and `turningAge` - date arithmetic for the birthday line, with 29 February marked on 28 February in a plain year. |
+
+| `util/FavoriteShortcuts.kt` | Publishes the first four favorites as launcher shortcuts, rebuilt whenever the list changes. Each shortcut places a call to that person's primary number. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
 | `util/Reminders.kt` | Call-back reminders: schedule, list and cancel them, and the `ReminderReceiver` that posts the notification. An `AlarmManager` alarm per reminder, kept in the app's own storage; tapping the notification opens the dialer on that number. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
@@ -132,6 +134,10 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 **Startup.** `MainActivity` checks `READ_CONTACTS`, `READ_CALL_LOG` and `CALL_PHONE`. Missing: a full-screen explanation with a grant button. Granted: `KesherRoot`.
 
 **Favorites.** Grid of three columns by default, four if `favorites_columns` says so (Settings has the choice); photo first. The avatar takes the cell's width whenever the cell is narrower than the standard 88dp, so it stays a circle at both column counts instead of being clipped into an oval. The car's grid is a separate surface and its per-row count is host-decided. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
+
+**Launcher shortcuts.** The first four favorites are published as dynamic shortcuts, so a long-press on the Kesher icon calls them directly. They are rebuilt when the favorites list changes; the cap is deliberate, because a launcher only shows a handful.
+
+**Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
 **Missed-call badges.** A favorite whose latest call was missed or rejected and has not been
 answered since carries a dot on its tile, computed by `contactsWithUnreturnedMissedCall` from the

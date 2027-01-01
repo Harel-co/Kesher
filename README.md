@@ -55,6 +55,8 @@ All screenshots are rendered from the app's own test harness with fabricated con
 
 **Everything else**
 - Birthdays and notes from the address book show on the contact card: how many days to the birthday and the age being turned, and the note as it was written. Kesher shows them; editing stays in the contacts app.
+
+- Your first four favorites also live as launcher shortcuts: long-press the Kesher icon and call them straight away.
 - Dark theme follows the system.
 - Backup and restore of favorites, label order and per-surface defaults to a local file.
 - Interface language can be Hebrew or English independently of your contacts' language.
