@@ -145,7 +145,15 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Launcher shortcuts.** The first four favorites are published as dynamic shortcuts, so a long-press on the Kesher icon calls them directly. They are rebuilt when the favorites list changes; the cap is deliberate, because a launcher only shows a handful.
 
-**Home-screen widget.** A favorites widget shows the first four people, each row a tap from a call. It reads the address book on a background thread, so a redraw never blocks the launcher, and the app pushes a redraw when the favorites change instead of the widget waking on a timer. RemoteViews cannot add rows at runtime, so the layout carries four fixed rows and hides the ones it does not need.
+**Home-screen widget.** Nothing is published before the address book has loaded: favorites start as
+an empty list, so a cold start used to clear the shortcuts and the widget and republish them a
+moment later. The widget's `onUpdate` takes `goAsync()` and finishes it when the rows are
+written: without it the process can be killed the moment `onReceive` returns, leaving the widget
+blank. Its query asks for `IS_PRIMARY DESC` and lets a later primary row replace a non-primary one,
+so a contact with several numbers dials the number the phone treats as primary instead of whichever
+row the provider returned first - the same choice the tiles make.
+
+A favorites widget shows the first four people, each row a tap from a call. It reads the address book on a background thread, so a redraw never blocks the launcher, and the app pushes a redraw when the favorites change instead of the widget waking on a timer. RemoteViews cannot add rows at runtime, so the layout carries four fixed rows and hides the ones it does not need.
 
 **Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 

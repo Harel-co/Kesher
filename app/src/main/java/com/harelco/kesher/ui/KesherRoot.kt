@@ -89,12 +89,18 @@ fun KesherRoot(viewModel: KesherViewModel) {
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
     // Launcher shortcuts follow the favorites and the direct-call setting: a shortcut dials or
     // opens the dialer with the number typed, exactly like the widget and the tiles.
-    LaunchedEffect(favorites, directCall) {
+    //
+    // Nothing is published until the address book has actually loaded: favorites start as an empty
+    // list, so a cold start used to clear the shortcuts and the widget first and republish them a
+    // moment later - a flicker, and they stayed gone if the process died in between.
+    LaunchedEffect(favorites, directCall, loading) {
+        if (loading) return@LaunchedEffect
         com.harelco.kesher.util.FavoriteShortcuts.refresh(context, favorites, directCall)
     }
 
     // The home-screen widget follows the favorites: redraw it when the list changes.
-    LaunchedEffect(favorites) {
+    LaunchedEffect(favorites, loading) {
+        if (loading) return@LaunchedEffect
         com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(context)
     }
     val missedBadges by viewModel.missedBadges.collectAsStateWithLifecycle()
