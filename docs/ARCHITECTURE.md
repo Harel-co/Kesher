@@ -59,7 +59,6 @@ app/src/test/           unit, screenshot and manifest tests
 
 | `widget/FavoritesWidgetProvider.kt` | The home-screen widget: the first four favorites, each row a tap from a call (or the dialer, per `direct_call`). Reads the address book off the main thread and is redrawn when the favorites change, not on a timer. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
-| `util/Reminders.kt` | Call-back reminders: schedule, list and cancel them, and the `ReminderReceiver` that posts the notification. An `AlarmManager` alarm per reminder, kept in the app's own storage; tapping the notification opens the dialer on that number. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
 | `util/Locale.kt` | `Context.withLanguage(tag)`, the configuration context that drives the language switch. |
 
@@ -103,7 +102,7 @@ data class CallEntry(
 | `theme_mode` | `system`, `light`, `dark` | Theme |
 | `favorites_columns` | int, default `3` | How many favorites the phone grid puts in a row: 3 or 4, clamped to that range. The car grid ignores it - the car host decides its own column count. |
 
-Files in the app's private storage: `last-crash.txt` (last uncaught exception), `car-log.txt` (capped at 64 KB), and the `kesher_reminders` preferences file (scheduled call-back reminders).
+Files in the app's private storage: `last-crash.txt` (last uncaught exception) and `car-log.txt` (capped at 64 KB).
 
 **Writing a backup** (`data/BackupFile.kt`). The file is written with mode `wt` first and `w` as a
 fallback, then read back and compared before the app calls it saved. A document created through the
@@ -202,8 +201,7 @@ network call: `t.me/share/url?url=…&text=…` for Telegram (there is no `t.me/
 is why a bot cannot be deep-linked) and `wa.me/?text=…` for WhatsApp. The URL builders are pure
 functions on `ContactActions` and are covered by `LookupUrlsTest`.
 
-**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. The filter row scrolls sideways: five chips do not fit a phone's width, and without the scroll the last one ("Unknown") was squeezed to one letter per line at the edge instead of staying a readable pill. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. The sheet is rendered from `KesherRoot` next to the other overlays: it existed from v1.2.0 without being drawn anywhere, so long-press set state nothing read and the feature did nothing until 1.2.6 wired it. Setting a reminder also asks for `POST_NOTIFICATIONS` on Android 13+ and creates the channel, because a reminder whose notification is suppressed is a reminder that never arrives. Reminder request codes and notification ids come from a digest of the reminder id, not `String.hashCode()`: two ids could share a hash and overwrite each other's alarm and notification. `ReminderBootReceiver` re-arms every reminder still in the future on `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED`: alarms do not survive a restart, so without it a reminder set before a reboot was lost while the prefs file still listed it. `ReminderWiringTest` guards the wiring; it reads the source, since a screenshot test would render the sheet whether or not anything calls it. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
-
+**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. The filter row scrolls sideways: five chips do not fit a phone's width, and without the scroll the last one ("Unknown") was squeezed to one letter per line at the edge instead of staying a readable pill. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
 
 **Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history with the same all-time arithmetic (calls, unanswered, minutes) above it, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
@@ -350,7 +348,7 @@ lossless WebP and why a 1.2.2 test build had to be post-processed to fit. With R
 ordinary signed Gradle build again.
 
 The keep rules in `proguard-rules.pro` cover what the platform instantiates by name and R8 cannot see:
-the app class, the activity, the car service, the call-screening service, the reminder receiver, the
+the app class, the activity, the car service, the call-screening service, the
 widget provider, and the general "keep subclasses of" rules for those platform base classes. A missing
 rule shows up as a crash on the screen that needs the removed code, so a crash report names the fix.
 

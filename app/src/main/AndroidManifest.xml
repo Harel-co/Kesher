@@ -5,8 +5,6 @@
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
@@ -64,19 +62,6 @@
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
-        <receiver
-            android:name=".util.ReminderReceiver"
-            android:exported="false" />
-
-        <!-- Re-arms reminders after a restart: alarms do not survive a reboot. -->
-        <receiver
-            android:name=".util.ReminderBootReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
         <!-- The favorites widget: four rows, each one tap from a call. -->
         <receiver

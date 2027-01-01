@@ -20,6 +20,22 @@ Kesher (קשר, "connection") is a dialer replacement for Android. It puts the p
 
 `main` is the only branch on the remote; the old `master` duplicate was removed in this release.
 
+## What is in 1.2.6
+
+- Fifteen fixes from an outside review, each checked against the code before it was changed: the
+  widget no longer stays blank or dials a work number, a missed-call badge is cleared only by a call
+  that connected and a rejected call is never owed, call stats stop counting voicemail as talk time,
+  a cold start no longer wipes the widget and shortcuts, the car reloads per session and no longer
+  retries a failed load in a loop, birthdays without a year parse and impossible dates no longer
+  crash the card, backup import shows what the file holds before replacing anything, the permission
+  screen no longer dead-ends, shared vCards are escaped, the letter rail is a real touch target, and
+  a restored favorite can no longer attach itself to a stranger.
+- WhatsApp share works for numbers stored with a mixed `9720…` prefix or a foreign `00`.
+- Contacts dial the number the phone treats as primary, in the app and in the widget.
+- Settings gains a switch to hide phone numbers in the favorites widget.
+- The call line on a contact card says it covers the call log, which is what it does.
+- Call-back reminders are not in this release; that work lives on `feature/callback-reminders`.
+
 ## What is in 1.2.5
 
 - Car favorites: every favorite is reachable, not just the first six, and the label filter is a tile
