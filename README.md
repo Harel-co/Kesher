@@ -20,6 +20,13 @@ Kesher (קשר, "connection") is a dialer replacement for Android. It puts the p
 
 `main` is the only branch on the remote; the old `master` duplicate was removed in this release.
 
+## What is in 1.2.7
+
+- Keypad: the typed number can be selected and copied like text, a copy button sits opposite
+  add-contact at the same size, add-contact opens the form with the number filled in, and the delete
+  glyph sits on the pad's third column.
+- Recents filter chips hug their labels again instead of a minimum width stretching the short one.
+
 ## What is in 1.2.6
 
 - Fifteen fixes from an outside review, each checked against the code before it was changed: the

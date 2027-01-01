@@ -229,9 +229,8 @@ fun KeypadScreen(
                     modifier = Modifier
                         .size(68.dp)
                         .clip(CircleShape)
-                        // Same circle as the dial keys and the call button, so the row is one line
-                        // of equal targets instead of a bare glyph sitting beside a filled circle.
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        // Bare glyph, no circle behind it: the 68dp box is the touch target, it is
+                        // just not drawn.
                         .combinedClickable(
                             onClick = { typed = typed.dropLast(1) },
                             onLongClick = { typed = "" },
@@ -242,7 +241,6 @@ fun KeypadScreen(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_backspace),
                         contentDescription = stringResource(R.string.keypad_delete),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(28.dp),
                     )
                 }
