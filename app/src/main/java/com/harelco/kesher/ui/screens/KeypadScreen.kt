@@ -197,14 +197,17 @@ fun KeypadScreen(
                     }
                 }
             }
+            // Laid out exactly like a key row - three 68dp slots, SpaceEvenly - with the first
+            // slot empty. Centring a fixed-width row instead put the call button under the middle
+            // column by luck and the delete button 7dp off the right column, which is what he saw:
+            // the delete has to sit on the same centre line as 3, 6, 9 and #.
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Same circle as the dial keys, so the call button matches the pad.
+                // The slot the native dialer leaves empty.
                 Box(modifier = Modifier.size(68.dp))
-                Spacer(Modifier.width(20.dp))
                 Box(
                     modifier = Modifier
                         .size(68.dp)
@@ -220,7 +223,6 @@ fun KeypadScreen(
                         modifier = Modifier.size(28.dp),
                     )
                 }
-                Spacer(Modifier.width(20.dp))
                 // The whole circle is the target, not just the glyph inside it: a backspace that
                 // needs a precise tap is a backspace people miss.
                 Box(
