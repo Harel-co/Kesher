@@ -143,7 +143,7 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Permissions.** The gate asks for contacts, call log and phone together. If he has tapped "don't ask again" the system dialog never appears again, so the gate also offers a button into the app's own settings page - without it the app was a dead end.
 
-**Restore.** An import is parsed, then shown as a confirmation with what the file holds (favorites and labels) before anything is applied: the old flow replaced the whole arrangement the moment a file was picked.
+**Restore.** The file is read off the main thread and capped at 4 MB - a picked file is not trusted to be small, and a backup is a few kilobytes. An import is parsed, then shown as a confirmation with what the file holds (favorites and labels) before anything is applied: the old flow replaced the whole arrangement the moment a file was picked.
 
 **Restore safety.** A favorite is resolved by lookup key, then by number. There is no bare-id fallback: a stored id means nothing on another phone, and accepting one that happened to exist restored a favorite as a stranger. Unresolved favorites are dropped instead.
 

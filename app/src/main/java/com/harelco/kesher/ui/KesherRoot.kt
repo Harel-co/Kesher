@@ -33,6 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -75,11 +78,14 @@ private const val TAB_RECENTS = 1
 private const val TAB_CONTACTS = 2
 private const val TAB_KEYPAD = 3
 
-/** Phone UI shell: search on every page, three tabs, and the contact card on top. */
+private const val MAX_BACKUP_BYTES = 4 * 1024 * 1024
+
+/** Phone UI shell: search on every page, four tabs, and the contact card on top. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KesherRoot(viewModel: KesherViewModel) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val callLog by viewModel.callLog.collectAsStateWithLifecycle()
@@ -187,16 +193,31 @@ fun KesherRoot(viewModel: KesherViewModel) {
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            val text = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.getOrNull()
-            val backup = text?.let { KesherBackup.fromJson(it) }
-            if (backup == null) {
+            // Read off the main thread, and refuse anything absurd: a picked file is not trusted to
+            // be small, and a backup is a few kilobytes.
+            scope.launch {
+                val text: String? = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val buffer = ByteArray(MAX_BACKUP_BYTES + 1)
+                            var read = 0
+                            while (read < buffer.size) {
+                                val step = input.read(buffer, read, buffer.size - read)
+                                if (step <= 0) break
+                                read += step
+                            }
+                            if (read > MAX_BACKUP_BYTES) null else String(buffer, 0, read, Charsets.UTF_8)
+                        }
+                    }.getOrNull()
+                }
+                val backup: KesherBackup? = text?.let { KesherBackup.fromJson(it) }
+                if (backup == null) {
                 Toast.makeText(context, context.getString(R.string.backup_failed), Toast.LENGTH_LONG).show()
             } else {
                 // Nothing is applied until he has seen what the file holds: an import replaces the
                 // whole arrangement, and the old flow restored the moment a file was picked.
                 pendingRestore = backup
+                }
             }
         }
     }
