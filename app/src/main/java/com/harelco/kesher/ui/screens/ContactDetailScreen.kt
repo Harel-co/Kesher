@@ -272,6 +272,14 @@ fun ContactDetailScreen(
             }
             if (calls.isNotEmpty()) {
                 item {
+                    // The numbers come from the rows of the call log this card was built from, not
+                    // from the beginning of time: the label says so instead of leaving it implied.
+                    CaptionText(
+                        stringResource(R.string.stats_window_note),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                    )
+                }
+                item {
                     CallStatsLine(
                         stats = statsOf(calls),
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

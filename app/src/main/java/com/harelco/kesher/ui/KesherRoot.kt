@@ -110,6 +110,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
         com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(context)
     }
     val missedBadges by viewModel.missedBadges.collectAsStateWithLifecycle()
+    val widgetHideNumbers by viewModel.widgetHideNumbers.collectAsStateWithLifecycle()
     val favoritesColumns by viewModel.favoritesColumns.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -258,11 +259,13 @@ fun KesherRoot(viewModel: KesherViewModel) {
             language = language,
             directCall = directCall,
             missedBadges = missedBadges,
+            widgetHideNumbers = widgetHideNumbers,
             favoritesColumns = favoritesColumns,
             onThemeMode = viewModel::setThemeMode,
             onLanguage = viewModel::setLanguage,
             onDirectCall = viewModel::setDirectCall,
             onMissedBadges = viewModel::setMissedBadges,
+            onWidgetHideNumbers = viewModel::setWidgetHideNumbers,
             onFavoritesColumns = viewModel::setFavoritesColumns,
             onManageLabels = { showLabelSheet = true },
             labelOrder = labelOrder,

@@ -219,6 +219,9 @@
     <string name="a11y_missed_call_badge">שיחה שלא הוחזרה</string>
     <string name="settings_missed_badges">סימון שיחות שלא הוחזרו</string>
     <string name="settings_missed_badges_body">נקודה על מועדף שפספסת ממנו שיחה ועוד לא חזרת אליו</string>
+    <string name="settings_widget_hide_numbers">הסתרת מספרים בווידג׳ט</string>
+    <string name="settings_widget_hide_numbers_body">הווידג׳ט יציג שמות בלבד, בלי מספרי טלפון על מסך הבית.</string>
+    <string name="stats_window_note">מתוך יומן השיחות</string>
     <string name="settings_favorites_columns">מועדפים בשורה</string>
     <string name="settings_favorites_columns_body">שלושה אנשים בשורה, או ארבעה אם אתה מעדיף אריחים קטנים יותר</string>
     <string name="reminder_channel_name">תזכורות לחזור שיחה</string>

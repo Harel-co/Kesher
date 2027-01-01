@@ -44,6 +44,9 @@ class PrefsStore(context: Context) {
     private val _favoritesColumns = MutableStateFlow(prefs.getInt(KEY_FAVORITES_COLUMNS, 3).coerceIn(3, 4))
     val favoritesColumns: StateFlow<Int> = _favoritesColumns.asStateFlow()
 
+    private val _widgetHideNumbers = MutableStateFlow(prefs.getBoolean(KEY_WIDGET_HIDE_NUMBERS, false))
+    val widgetHideNumbers: StateFlow<Boolean> = _widgetHideNumbers.asStateFlow()
+
     private val _missedBadges = MutableStateFlow(prefs.getBoolean(KEY_MISSED_BADGES, true))
     val missedBadges: StateFlow<Boolean> = _missedBadges.asStateFlow()
 
@@ -164,6 +167,11 @@ class PrefsStore(context: Context) {
         prefs.edit().putBoolean(KEY_MISSED_BADGES, enabled).apply()
     }
 
+    fun setWidgetHideNumbers(hidden: Boolean) {
+        _widgetHideNumbers.value = hidden
+        prefs.edit().putBoolean(KEY_WIDGET_HIDE_NUMBERS, hidden).apply()
+    }
+
     fun setDirectCall(enabled: Boolean) {
         _directCall.value = enabled
         prefs.edit().putBoolean(KEY_DIRECT_CALL, enabled).apply()
@@ -277,6 +285,7 @@ class PrefsStore(context: Context) {
         private const val KEY_DEFAULT_FILTER_CAR = "default_filter_car"
         private const val KEY_DIRECT_CALL = "direct_call"
         private const val KEY_MISSED_BADGES = "missed_call_badges"
+        private const val KEY_WIDGET_HIDE_NUMBERS = "widget_hide_numbers"
         private const val KEY_FAVORITES_COLUMNS = "favorites_columns"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"

@@ -47,6 +47,7 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
     val defaultFilterCar: StateFlow<String?> = prefs.defaultFilterCar
     val directCall: StateFlow<Boolean> = prefs.directCall
     val missedBadges: StateFlow<Boolean> = prefs.missedBadges
+    val widgetHideNumbers: StateFlow<Boolean> = prefs.widgetHideNumbers
     val favoritesColumns: StateFlow<Int> = prefs.favoritesColumns
     val language: StateFlow<String> = prefs.language
     val themeMode: StateFlow<String> = prefs.themeMode
@@ -173,6 +174,11 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
         val moved = order.removeAt(from)
         order.add(to, moved)
         prefs.setLabelOrder(order)
+    }
+
+    fun setWidgetHideNumbers(hidden: Boolean) {
+        prefs.setWidgetHideNumbers(hidden)
+        com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(app)
     }
 
     fun setMissedBadges(enabled: Boolean) = prefs.setMissedBadges(enabled)

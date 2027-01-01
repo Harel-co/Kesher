@@ -28,6 +28,7 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
         val prefs = PrefsStore(appContext)
         val favoriteIds = prefs.favoriteIds.value.take(MAX_ROWS)
         val directCall = prefs.directCall.value
+        val hideNumbers = prefs.widgetHideNumbers.value
         // goAsync keeps the process alive until finish(): without it the process can be killed as
         // soon as onReceive returns, leaving the widget blank or showing yesterday's people.
         val pending = goAsync()
@@ -35,7 +36,7 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
             try {
                 val people = readPeople(appContext, favoriteIds)
                 for (id in appWidgetIds) {
-                    manager.updateAppWidget(id, build(appContext, people, directCall))
+                    manager.updateAppWidget(id, build(appContext, people, directCall, hideNumbers))
                 }
             } finally {
                 pending.finish()
@@ -86,7 +87,12 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
         return ids.mapNotNull { byId[it] }
     }
 
-    private fun build(context: Context, people: List<Person>, directCall: Boolean): RemoteViews {
+    private fun build(
+        context: Context,
+        people: List<Person>,
+        directCall: Boolean,
+        hideNumbers: Boolean = false,
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_favorites)
         views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_title))
         val rowIds = intArrayOf(
@@ -99,7 +105,10 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
                 continue
             }
             views.setViewVisibility(rowId, View.VISIBLE)
-            views.setTextViewText(rowId, context.getString(R.string.widget_row, person.name, person.number))
+            views.setTextViewText(
+                rowId,
+                if (hideNumbers) person.name else context.getString(R.string.widget_row, person.name, person.number),
+            )
             val action = if (directCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
             val intent = Intent(action, Uri.fromParts("tel", person.number, null)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

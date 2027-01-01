@@ -33,6 +33,18 @@ class MissedCallsTest {
      * A dial that never connected is an attempt, not a call back: it used to wipe the badge even
      * though he still owes the person a call.
      */
+    /**
+     * He declined the call on purpose, so nothing is owed and the badge must not appear. Rejected
+     * rows used to be treated exactly like a miss.
+     */
+    @Test
+    fun aRejectedCallIsNotOwed() {
+        val ids = contactsWithUnreturnedMissedCall(
+            listOf(call(9, CallLog.Calls.REJECTED_TYPE, 300, duration = 0L))
+        )
+        assertTrue(ids.isEmpty())
+    }
+
     @Test
     fun anAttemptThatNeverConnectedDoesNotClearTheMark() {
         val ids = contactsWithUnreturnedMissedCall(

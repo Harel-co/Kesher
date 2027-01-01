@@ -215,6 +215,9 @@
     <string name="a11y_missed_call_badge">Missed call not returned</string>
     <string name="settings_missed_badges">Mark unreturned missed calls</string>
     <string name="settings_missed_badges_body">A dot on a favorite whose missed call you have not returned</string>
+    <string name="settings_widget_hide_numbers">Hide numbers in the widget</string>
+    <string name="settings_widget_hide_numbers_body">The widget shows names only, with no phone numbers on the home screen.</string>
+    <string name="stats_window_note">within the call log</string>
     <string name="settings_favorites_columns">Favorites per row</string>
     <string name="settings_favorites_columns_body">Three people across, or four if you prefer smaller tiles</string>
     <string name="reminder_channel_name">Call-back reminders</string>

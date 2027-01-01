@@ -155,7 +155,7 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Launcher shortcuts.** The first four favorites are published as dynamic shortcuts, so a long-press on the Kesher icon calls them directly. They are rebuilt when the favorites list changes; the cap is deliberate, because a launcher only shows a handful.
 
-**Home-screen widget.** Nothing is published before the address book has loaded: favorites start as
+**Home-screen widget.** A Settings switch hides the numbers, so the widget shows names only; it is off by default and the widget redraws the moment it changes. Nothing is published before the address book has loaded: favorites start as
 an empty list, so a cold start used to clear the shortcuts and the widget and republish them a
 moment later. The widget's `onUpdate` takes `goAsync()` and finishes it when the rows are
 written: without it the process can be killed the moment `onReceive` returns, leaving the widget
@@ -168,7 +168,7 @@ A favorites widget shows the first four people, each row a tap from a call. It r
 **Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
 **Missed-call badges.** A favorite whose latest call was missed or rejected and has not been
-answered since carries a dot on its tile, computed by `contactsWithUnreturnedMissedCall` from the
+answered since carries a dot on its tile (a rejected call does not count as owed: he declined it, and only a real miss does), computed by `contactsWithUnreturnedMissedCall` from the
 call log. It is a setting (`missed_call_badges`, on by default): off means the favorites grid is
 exactly as it was before the feature existed.
 
@@ -210,7 +210,7 @@ functions on `ContactActions` and are covered by `LookupUrlsTest`.
 
 **Birthdays.** `ContactRepository.parseBirthday` takes the three shapes the address book stores - `YYYY-MM-DD`, the same with a time part, and the year-less `--MM-DD` Google Contacts writes when no year is set. The year-less form used to parse as nothing, so the commonest kind of birthday never appeared. Impossible dates (Feb 30, Apr 31, month 13) are rejected at parse time rather than reaching `MonthDay.of` during composition, where they threw and took the card down. `BirthdayParseTest` covers both.
 
-**Contact card.** A merged contact can carry several notes; they are joined rather than reduced to the first row the provider returned. The contact's nickname, birthday and note when the address book has them, read-only: the birthday line says how many days away it is and the age being turned, and the note is shown as written. Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
+**Contact card.** The call numbers above the history come from the rows of the call log the card was built from - the log is capped at 400 rows - so the line says "within the call log" rather than implying all time. A merged contact can carry several notes; they are joined rather than reduced to the first row the provider returned. The contact's nickname, birthday and note when the address book has them, read-only: the birthday line says how many days away it is and the age being turned, and the note is shown as written. Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
 **Settings.** Language, theme, direct call, per-surface default filter, manage labels, export/import backup, share the problem report.
 

@@ -11,7 +11,8 @@ fun contactsWithUnreturnedMissedCall(calls: List<CallEntry>): Set<Long> {
     val missed = mutableSetOf<Long>()
     for (call in calls.sortedByDescending { it.date }) {
         val id = call.contactId ?: continue
-        val isMissed = call.type == CallLog.Calls.MISSED_TYPE || call.type == CallLog.Calls.REJECTED_TYPE
+        // A rejected call is one he declined on purpose, so nothing is owed: only a real miss counts.
+        val isMissed = call.type == CallLog.Calls.MISSED_TYPE
         if (isMissed) {
             if (id !in answered) missed.add(id)
         } else if (call.durationSec > 0) {
