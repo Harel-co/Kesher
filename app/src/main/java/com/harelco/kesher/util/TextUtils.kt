@@ -59,7 +59,13 @@ object TextUtils {
         val digits = raw.filter { it.isDigit() }
         return when {
             digits.startsWith("00972") -> "972" + digits.removePrefix("00972")
+            // "972" followed by a local leading zero ("9720501234567") is the same number typed
+            // with both forms mixed; passing it through unchanged opened wa.me on nothing.
+            digits.startsWith("9720") -> "972" + digits.removePrefix("9720")
             digits.startsWith("972") -> digits
+            // A foreign number stored the international-prefix way ("0044..."): the "00" is not
+            // part of the number.
+            digits.startsWith("00") -> digits.removePrefix("00")
             digits.startsWith("0") -> "972" + digits.removePrefix("0")
             else -> digits
         }
