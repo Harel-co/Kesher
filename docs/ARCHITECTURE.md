@@ -51,6 +51,7 @@ app/src/test/           unit, screenshot and manifest tests
 | `data/PrefsStore.kt` | All app-owned state in `SharedPreferences` (`kesher.prefs`) plus the `StateFlow`s the UI collects. |
 | `data/Backup.kt` | The JSON backup format and its parser. |
 | `util/TextUtils.kt` | Hebrew folding, number normalization, T9, initials, name sorting, bidi-safe rendering helpers. |
+| `util/CallStats.kt` | `statsOf(calls)` - calls, answered, missed and talk time - and `recentCalls(calls, now, days)` for the last-week window. Pure arithmetic over `CallEntry`, no Android calls, so the numbers are unit-tested without a device. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
 | `util/Reminders.kt` | Call-back reminders: schedule, list and cancel them, and the `ReminderReceiver` that posts the notification. An `AlarmManager` alarm per reminder, kept in the app's own storage; tapping the notification opens the dialer on that number. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
@@ -151,7 +152,9 @@ showing results with no field to clear it.
 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
 
-**Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
+**Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
+
+**Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history with the same all-time arithmetic (calls, unanswered, minutes) above it, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
 **Settings.** Language, theme, direct call, per-surface default filter, manage labels, export/import backup, share the problem report.
 

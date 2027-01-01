@@ -215,4 +215,8 @@
     <string name="reminder_cancel">Cancel the reminder</string>
     <string name="reminder_set_for">Reminder for %1$s</string>
     <string name="reminder_sheet_title">Remind me to call back</string>
+    <string name="stats_calls">%1$s calls</string>
+    <string name="stats_missed">%1$s missed</string>
+    <string name="stats_talk">%1$s min of talk</string>
+    <string name="stats_recent">Last 7 days</string>
 </resources>

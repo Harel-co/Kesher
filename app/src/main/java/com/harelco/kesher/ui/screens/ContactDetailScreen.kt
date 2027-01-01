@@ -48,7 +48,9 @@ import com.harelco.kesher.R
 import com.harelco.kesher.util.ltrIsolated
 import androidx.compose.ui.unit.dp
 import com.harelco.kesher.data.CallEntry
+import com.harelco.kesher.util.statsOf
 import com.harelco.kesher.data.Contact
+import com.harelco.kesher.ui.components.CallStatsLine
 import com.harelco.kesher.ui.components.CaptionText
 import com.harelco.kesher.ui.components.ContactAvatar
 import com.harelco.kesher.ui.components.Format
@@ -212,6 +214,14 @@ fun ContactDetailScreen(
 
             item {
                 SectionHeader(stringResource(R.string.call_history_section), modifier = Modifier.padding(top = 16.dp))
+            }
+            if (calls.isNotEmpty()) {
+                item {
+                    CallStatsLine(
+                        stats = statsOf(calls),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    )
+                }
             }
             if (calls.isEmpty()) {
                 item {

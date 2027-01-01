@@ -219,4 +219,8 @@
     <string name="reminder_cancel">בטל את התזכורת</string>
     <string name="reminder_set_for">תזכורת ל%1$s</string>
     <string name="reminder_sheet_title">תזכורת לחזור שיחה</string>
+    <string name="stats_calls">%1$s שיחות</string>
+    <string name="stats_missed">%1$s שלא נענו</string>
+    <string name="stats_talk">%1$s דקות שיחה</string>
+    <string name="stats_recent">7 הימים האחרונים</string>
 </resources>
