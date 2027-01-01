@@ -26,10 +26,11 @@ fun statsOf(calls: List<CallEntry>): CallStats {
         when (call.type) {
             // A rejected call is one he refused: it counts as not answered, the same as a miss.
             CallLog.Calls.MISSED_TYPE, CallLog.Calls.REJECTED_TYPE -> missed++
+            // A voicemail row has a duration and a blocked one can too, but neither is a
+            // conversation: counting them as answered inflated both the count and the minutes.
+            CallLog.Calls.VOICEMAIL_TYPE, CallLog.Calls.BLOCKED_TYPE -> Unit
             else -> if (call.durationSec > 0) {
                 answered++
-                // Talk time is time spent talking. Adding every row's duration counted voicemail
-                // and blocked-call rows as conversation, which inflated the minutes.
                 talk += call.durationSec
             }
         }

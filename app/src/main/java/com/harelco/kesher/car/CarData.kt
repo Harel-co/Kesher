@@ -73,15 +73,21 @@ object CarData {
     }
 
     // A load that keeps failing used to be retried the moment the screen asked for a template
-    // again, which is an immediate loop on the head unit. Two retries are allowed per session.
-    private var failedAttempts = 0
+    // again, which is an immediate loop on the head unit. Two retries are allowed per session, and
+    // after that the screens show a failure instead of a spinner: calling back with "loaded" would
+    // invalidate the screen, which asks for a template, which loads again - a busy loop with a
+    // spinner that never resolves.
+    @Volatile private var failedAttempts = 0
     private const val MAX_FAILED_ATTEMPTS = 2
+
+    /** True once loading has been given up for this session. */
+    val givenUp: Boolean get() = !loaded && failedAttempts >= MAX_FAILED_ATTEMPTS
 
     fun load(context: Context, onLoaded: () -> Unit) {
         if (loaded) { onLoaded(); return }
-        // Give up after a couple of tries instead of reloading in a loop; the screen then shows
-        // its empty state until the next session resets the snapshot.
-        if (failedAttempts >= MAX_FAILED_ATTEMPTS) { onLoaded(); return }
+        // Given up: do not call back. A callback invalidates the screen, which asks for a template
+        // again, which comes straight back here - the loop this cap was meant to stop.
+        if (failedAttempts >= MAX_FAILED_ATTEMPTS) return
         pending.add(onLoaded)
         if (loading) return
         loading = true

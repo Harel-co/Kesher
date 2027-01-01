@@ -17,6 +17,9 @@ GRADLE="${GRADLE:-$HOME/tc/gradle-8.13/bin/gradle}"
 APK="app/build/outputs/apk/release/app-release.apk"
 
 attempts="${1:-6}"
+# Start from no APK at all: a leftover from an earlier build otherwise reports success for a build
+# that failed, which is how a stale artifact once looked like a fresh one.
+rm -f "$APK"
 for i in $(seq 1 "$attempts"); do
   echo "== attempt $i of $attempts"
   "$GRADLE" :app:assembleRelease --max-workers=1 --console=plain "$@" 2>&1 | grep -vE "^WARNING: R8" | tail -20

@@ -58,18 +58,18 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
                     ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
                     ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
                     ContactsContract.CommonDataKinds.Phone.NUMBER,
-                    ContactsContract.CommonDataKinds.Phone.IS_PRIMARY,
+                    ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
                 ),
                 selection,
                 null,
                 // Primary numbers first, so a contact with several numbers dials the one the phone
                 // treats as primary instead of whichever row the provider happened to return.
-                "${ContactsContract.CommonDataKinds.Phone.IS_PRIMARY} DESC",
+                "${ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY} DESC",
             )?.use { cursor ->
                 val idIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
                 val nameIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY)
                 val numberIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                val primaryIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY)
+                val primaryIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY)
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idIdx)
                     // Sorted primary-first, but a later primary row must still replace a non-primary

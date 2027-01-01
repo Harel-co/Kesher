@@ -139,8 +139,16 @@ abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
     protected fun listLimit(): Int = contentLimit(androidx.car.app.constraints.ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
 
     protected fun ensureLoaded() {
-        if (!CarData.loaded) CarData.load(carContext) { invalidate() }
+        if (!CarData.loaded && !CarData.givenUp) CarData.load(carContext) { invalidate() }
     }
+
+    /**
+     * What to show while the snapshot is not there yet: a spinner while a load is in flight, and a
+     * plain message once loading has been given up for this session.
+     */
+    protected fun loadingTemplate(titleRes: Int): Template =
+        if (CarData.givenUp) errorTemplate(IllegalStateException("load gave up"))
+        else loadingTemplate(str(titleRes))
 
     protected fun call(number: String) {
         if (number.isBlank()) return

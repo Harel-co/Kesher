@@ -35,10 +35,10 @@ class ContactRepository(private val context: Context) {
                 projection,
                 null,
                 null,
-                // The number the phone treats as primary comes first, so `primaryNumber` - what a
-                // tile tap, a shortcut and the card's call button use - is the number he would
-                // expect rather than whichever row the provider happened to return first.
-                "${Phone.IS_PRIMARY} DESC",
+                // IS_SUPER_PRIMARY, not IS_PRIMARY: the super-primary flag is the one the platform
+                // documents as "the default number for the contact", which is what a tile tap, a
+                // shortcut and the card's call button should use.
+                "${Phone.IS_SUPER_PRIMARY} DESC",
             )?.use { cursor ->
                 val idIdx = cursor.getColumnIndexOrThrow(Phone.CONTACT_ID)
                 val keyIdx = cursor.getColumnIndexOrThrow(Phone.LOOKUP_KEY)
