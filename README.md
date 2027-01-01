@@ -29,6 +29,7 @@ Kesher (קשר, "connection") is a dialer replacement for Android. It puts the p
 - Car letter keys: the letter is inside the tile image instead of a blank pale square, and "#"
   now holds the names that do not start with a letter instead of showing zero contacts.
 - Recents filter chips scroll sideways, so the last chip stays a readable pill.
+- Nicknames from the address book show on the contact card and are searchable in both search bars.
 - Looking up a number that is not a contact opens a popup: Google search, share to Telegram or
   share to WhatsApp, both through the messengers' own share URLs.
 

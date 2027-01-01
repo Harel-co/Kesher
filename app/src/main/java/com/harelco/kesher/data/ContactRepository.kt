@@ -98,10 +98,11 @@ class ContactRepository(private val context: Context) {
             ContactsContract.Data.DATA1,
             ContactsContract.Data.DATA2,
         )
-        val selection = "${ContactsContract.Data.MIMETYPE} IN (?, ?)"
+        val selection = "${ContactsContract.Data.MIMETYPE} IN (?, ?, ?)"
         val args = arrayOf(
             ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE,
             ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE,
         )
         try {
             context.contentResolver.query(
@@ -127,6 +128,9 @@ class ContactRepository(private val context: Context) {
                         }
                         ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE -> {
                             if (builder.note == null) builder.note = value
+                        }
+                        ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE -> {
+                            if (builder.nickname == null) builder.nickname = TextUtils.sanitizeName(value)
                         }
                     }
                 }
@@ -183,6 +187,7 @@ class ContactRepository(private val context: Context) {
         val numbers = mutableListOf<PhoneNumber>()
         var birthday: Birthday? = null
         var note: String? = null
+        var nickname: String? = null
 
         fun build() = Contact(
             id = id,
@@ -193,6 +198,7 @@ class ContactRepository(private val context: Context) {
             numbers = numbers.distinctBy { it.normalized },
             birthday = birthday,
             note = note,
+            nickname = nickname,
         )
     }
 }

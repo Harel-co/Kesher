@@ -25,6 +25,8 @@ data class Contact(
     val numbers: List<PhoneNumber>,
     val birthday: Birthday? = null,
     val note: String? = null,
+    /** The address book's nickname field. Shown on the card and matched by both search fields. */
+    val nickname: String? = null,
 ) {
     val primaryNumber: String? get() = numbers.firstOrNull()?.number
 

@@ -84,7 +84,9 @@ fun RecentsScreen(
         calls.filter { call ->
             val matchesQuery = query.isBlank() || run {
                 val name = call.displayName ?: call.contactId?.let { byId[it]?.name }
+                val nickname = call.contactId?.let { byId[it]?.nickname }
                 (name != null && TextUtils.nameMatches(name, query)) ||
+                    TextUtils.nameMatches(nickname.orEmpty(), query) ||
                     TextUtils.numberMatches(call.number, query)
             }
             if (!matchesQuery) return@filter false

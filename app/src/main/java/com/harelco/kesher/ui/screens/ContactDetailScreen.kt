@@ -188,7 +188,7 @@ fun ContactDetailScreen(
                 }
             }
 
-            if (contact.birthday != null || !contact.note.isNullOrBlank()) item {
+            if (contact.birthday != null || !contact.note.isNullOrBlank() || !contact.nickname.isNullOrBlank()) item {
                 // Read straight from the address book: Kesher shows these, it does not edit them.
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                     contact.birthday?.let { birthday ->
@@ -215,6 +215,17 @@ fun ContactDetailScreen(
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                             )
+                        }
+                    }
+                    if (!contact.nickname.isNullOrBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.nickname_label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(text = contact.nickname, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     if (!contact.note.isNullOrBlank()) {

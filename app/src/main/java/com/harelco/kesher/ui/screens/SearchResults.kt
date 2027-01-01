@@ -47,6 +47,7 @@ fun SearchResults(
         if (query.isBlank()) emptyList()
         else contacts.filter { contact ->
             TextUtils.nameMatches(contact.name, query) ||
+                TextUtils.nameMatches(contact.nickname.orEmpty(), query) ||
                 contact.numbers.any { TextUtils.numberMatches(it.number, query) }
         }.take(60)
     }

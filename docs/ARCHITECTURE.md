@@ -156,7 +156,10 @@ exactly as it was before the feature existed.
 
 **Contacts.** Alphabetical list with letter headers, search field focused and keyboard raised on entry. The letter rail is a Material fast scroller: a letter can be tapped to jump to that section, and dragging the rail scrolls through the sections with the current letter shown in a bubble beside it. The bubble is positioned from the rail's own measured top and height, so it follows the finger rather than an assumed origin, and each letter change ticks the haptic motor. The screenshot test cannot drag a rendered frame, so `ContactsScreen` takes a `previewDragLetter` parameter that seeds the drag state for the `contactsFastScroll` render and is null everywhere in the app. While the keyboard is up the bottom navigation bar is not drawn: it would sit behind the keyboard anyway, and Scaffold would keep reserving its height as an empty band above the keyboard. Long-press starts multi-select; the selection bar offers favorite, label add/remove, share and done. A floating button opens Google's own add-contact form.
 
-**Search.** Each tab that needs a search has its own. Contacts carries the field: typing replaces the
+**Search.** Both search fields match a contact's nickname as well as the name and the numbers: the
+nickname is a real field in the address book (`Nickname.CONTENT_ITEM_TYPE`, read in
+`ContactRepository.readExtras` with birthdays and notes), so it is matched with the same folding
+rules as a name. Each tab that needs a search has its own. Contacts carries the field: typing replaces the
 tab body with results across every contact - name tokens (all tokens must match, Hebrew folded,
 niqqud stripped) and digit matches against numbers. Recents carries a second field that searches
 the call log itself, and it matches by the same rules as contacts - `TextUtils.nameMatches` (Hebrew
@@ -183,7 +186,7 @@ functions on `ContactActions` and are covered by `LookupUrlsTest`.
 
 **Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history with the same all-time arithmetic (calls, unanswered, minutes) above it, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
-**Contact card.** The contact's birthday and note when the address book has them, read-only: the birthday line says how many days away it is and the age being turned, and the note is shown as written. Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
+**Contact card.** The contact's nickname, birthday and note when the address book has them, read-only: the birthday line says how many days away it is and the age being turned, and the note is shown as written. Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
 **Settings.** Language, theme, direct call, per-surface default filter, manage labels, export/import backup, share the problem report.
 
