@@ -145,11 +145,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
         if (uri != null) {
             // The toast follows the write, not the tap: a full or read-only destination used to
             // report a backup that never landed.
-            val saved = runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
-                    stream.write(viewModel.backupJson().toByteArray())
-                } != null
-            }.getOrDefault(false)
+            val saved = com.harelco.kesher.data.BackupFile.write(context, uri, viewModel.backupJson())
             Toast.makeText(
                 context,
                 context.getString(if (saved) R.string.backup_saved else R.string.backup_save_failed),

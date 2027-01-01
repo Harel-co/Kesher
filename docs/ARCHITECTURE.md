@@ -105,6 +105,12 @@ data class CallEntry(
 
 Files in the app's private storage: `last-crash.txt` (last uncaught exception), `car-log.txt` (capped at 64 KB), and the `kesher_reminders` preferences file (scheduled call-back reminders).
 
+**Writing a backup** (`data/BackupFile.kt`). The file is written with mode `wt` first and `w` as a
+fallback, then read back and compared before the app calls it saved. A document created through the
+system picker is not reliably truncated by `w`: the stream accepts the bytes and the file stays empty,
+which is exactly the 0-byte backup he hit. The read-back exists so a toast can never claim a save that
+did not land.
+
 **Backup format** (`data/Backup.kt`), the only thing the app exports. Version 2 describes each
 person by what actually identifies them, not only by the device's own id:
 
@@ -247,6 +253,7 @@ A render named "English" does not prove the English interface: Paparazzi resolve
 | `TextUtilsTest` | Folding, normalization, T9, initials, name matching |
 | `PrefsStoreTest` | Favorites, labels, chip order, defaults, rename and delete |
 | `BackupTest` | Round trip, foreign file rejection |
+| `BackupFileTest` | The backup write lands and is read back; a provider that writes nothing is reported as a failure; an empty backup is never written |
 | `LocaleTest` | Both resource sets exist and the language switch resolves |
 | `MainActivityLaunchTest` | Launches the real activity with and without permissions (a startup crash fails the build) |
 | `CarScreensTest` | Every car template renders, no screen sends a custom-titled action, every pushed screen has a back action, search matching, plus the manifest meta-data assertion |
