@@ -136,7 +136,9 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
 
     private fun recentsContent(): Template {
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
-        for (entry in CarData.recents.take(25)) {
+        // The host's own list limit, not a hard 25: a small host truncated the list anyway and a
+        // large one could show more than we sent.
+        for (entry in CarData.recents.take(listLimit())) {
             val contact = entry.contactId?.let { id -> CarData.byId[id] }
             val row = Row.Builder()
                 .setTitle(CarData.contactNameFor(entry))

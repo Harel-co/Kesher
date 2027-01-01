@@ -5,7 +5,6 @@
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
@@ -63,9 +62,6 @@
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
-        <receiver
-            android:name=".util.ReminderReceiver"
-            android:exported="false" />
 
         <!-- The favorites widget: four rows, each one tap from a call. -->
         <receiver

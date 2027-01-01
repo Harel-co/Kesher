@@ -15,8 +15,8 @@ android {
         applicationId = "com.harelco.kesher"
         minSdk = 28
         targetSdk = 36
-        versionCode = 29
-        versionName = "1.2.5"
+        versionCode = 30
+        versionName = "1.2.6"
     }
 
     // Signing material never lives in the repository. It is read from keystore.properties,
@@ -55,8 +55,8 @@ android {
     // The delivery route caps an uploaded APK at 25 MiB, and this build sits right on that line.
     // These files are not code: the baseline profile (a startup optimisation Android applies on
     // first install) and two pieces of build provenance. Dropping them keeps the download under
-    // the cap without touching a line the app runs. The real answer is R8, which stays off until
-    // a device can prove the shrunk build still works.
+    // the cap without touching a line the app runs. R8 is on for release builds (see the release
+    // build type above) and has shipped since v1.2.4.
     androidResources {
         ignoreAssetsPatterns += "!dexopt"
     }

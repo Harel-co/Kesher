@@ -28,10 +28,18 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
         val prefs = PrefsStore(appContext)
         val favoriteIds = prefs.favoriteIds.value.take(MAX_ROWS)
         val directCall = prefs.directCall.value
+        val hideNumbers = prefs.widgetHideNumbers.value
+        // goAsync keeps the process alive until finish(): without it the process can be killed as
+        // soon as onReceive returns, leaving the widget blank or showing yesterday's people.
+        val pending = goAsync()
         thread(name = "kesher-widget") {
-            val people = readPeople(appContext, favoriteIds)
-            for (id in appWidgetIds) {
-                manager.updateAppWidget(id, build(appContext, people, directCall))
+            try {
+                val people = readPeople(appContext, favoriteIds)
+                for (id in appWidgetIds) {
+                    manager.updateAppWidget(id, build(appContext, people, directCall, hideNumbers))
+                }
+            } finally {
+                pending.finish()
             }
         }
     }
@@ -50,17 +58,23 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
                     ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
                     ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
                     ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.IS_PRIMARY,
                 ),
                 selection,
                 null,
-                null,
+                // Primary numbers first, so a contact with several numbers dials the one the phone
+                // treats as primary instead of whichever row the provider happened to return.
+                "${ContactsContract.CommonDataKinds.Phone.IS_PRIMARY} DESC",
             )?.use { cursor ->
                 val idIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
                 val nameIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY)
                 val numberIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                val primaryIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY)
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idIdx)
-                    if (byId.containsKey(id)) continue
+                    // Sorted primary-first, but a later primary row must still replace a non-primary
+                    // one that was seen first.
+                    if (byId.containsKey(id) && cursor.getInt(primaryIdx) != 1) continue
                     val number = cursor.getString(numberIdx)?.trim().orEmpty()
                     if (number.isEmpty()) continue
                     val name = cursor.getString(nameIdx)?.trim().orEmpty().ifEmpty { number }
@@ -73,7 +87,12 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
         return ids.mapNotNull { byId[it] }
     }
 
-    private fun build(context: Context, people: List<Person>, directCall: Boolean): RemoteViews {
+    private fun build(
+        context: Context,
+        people: List<Person>,
+        directCall: Boolean,
+        hideNumbers: Boolean = false,
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_favorites)
         views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_title))
         val rowIds = intArrayOf(
@@ -86,7 +105,10 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
                 continue
             }
             views.setViewVisibility(rowId, View.VISIBLE)
-            views.setTextViewText(rowId, context.getString(R.string.widget_row, person.name, person.number))
+            views.setTextViewText(
+                rowId,
+                if (hideNumbers) person.name else context.getString(R.string.widget_row, person.name, person.number),
+            )
             val action = if (directCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
             val intent = Intent(action, Uri.fromParts("tel", person.number, null)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

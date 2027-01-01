@@ -319,7 +319,9 @@ class CarLetterGridScreen(carContext: CarContext) : KesherCarScreen(carContext) 
         val letters = CarData.letters + listOfNotNull("#".takeIf { CarData.otherCount > 0 })
 
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
-        for (letter in letters) {
+        // A host may accept fewer tiles than we have letters; sending everything and hoping is
+        // what made the grid's item count unpredictable across hosts.
+        for (letter in letters.take(gridLimit())) {
             val count = if (letter == "#") CarData.otherCount else CarData.countFor(letter)
             items.addItem(
                 GridItem.Builder()
@@ -347,7 +349,7 @@ class CarLetterContactsScreen(
     override fun buildTemplate(): Template {
         ensureLoaded()
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_letter_contacts))
-        for (contact in CarData.contactsFor(letter)) {
+        for (contact in CarData.contactsFor(letter).take(listLimit())) {
             if (contact.numbers.isEmpty()) continue
             val row = Row.Builder()
                 .setTitle(contact.name)
@@ -402,7 +404,10 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         val list = ItemList.Builder()
             .addItem(
                 Row.Builder()
-                    .setTitle(str(R.string.labels_all))
+                    .setTitle(
+                        if (CarData.selectedLabel == null) "\u2713 " + str(R.string.labels_all)
+                        else str(R.string.labels_all)
+                    )
                     .setOnClickListener {
                         CarData.selectedLabel = null
                         screenManager.pop()
@@ -412,7 +417,9 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         for (label in CarData.labelOrder) {
             list.addItem(
                 Row.Builder()
-                    .setTitle(label)
+                    // The active label is ticked: a driver should not have to remember which
+                    // filter is on while looking at a list of them.
+                    .setTitle(if (CarData.selectedLabel == label) "\u2713 $label" else label)
                     .setOnClickListener {
                         CarData.selectedLabel = label
                         screenManager.pop()
@@ -474,7 +481,13 @@ class CarDialPadScreen(carContext: CarContext) : KesherCarScreen(carContext) {
         return TelephoneKeypadTemplate.Builder(callAction) { number ->
             typed = number
         }
-            .setHeader(headerWithBack(str(R.string.car_dialpad)))
+            // The dial pad is a tab's content, not a pushed screen: a BACK action on a root tab has
+            // nothing to pop, and the host may reject the template for it.
+            .setHeader(
+                androidx.car.app.model.Header.Builder()
+                    .setTitle(str(R.string.car_dialpad))
+                    .build()
+            )
             .setPhoneNumber(typed)
             .setKeySecondaryTexts(secondary)
             .build()

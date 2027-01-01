@@ -59,7 +59,6 @@ app/src/test/           unit, screenshot and manifest tests
 
 | `widget/FavoritesWidgetProvider.kt` | The home-screen widget: the first four favorites, each row a tap from a call (or the dialer, per `direct_call`). Reads the address book off the main thread and is redrawn when the favorites change, not on a timer. |
 | `util/Calls.kt` | `ACTION_CALL` / `ACTION_DIAL`, add-contact, open contact. |
-| `util/Reminders.kt` | Call-back reminders: schedule, list and cancel them, and the `ReminderReceiver` that posts the notification. An `AlarmManager` alarm per reminder, kept in the app's own storage; tapping the notification opens the dialer on that number. |
 | `util/ContactActions.kt` | SMS, WhatsApp chat and WhatsApp calls, share as vCard, Google lookup, delete contact. |
 | `util/Locale.kt` | `Context.withLanguage(tag)`, the configuration context that drives the language switch. |
 
@@ -103,7 +102,7 @@ data class CallEntry(
 | `theme_mode` | `system`, `light`, `dark` | Theme |
 | `favorites_columns` | int, default `3` | How many favorites the phone grid puts in a row: 3 or 4, clamped to that range. The car grid ignores it - the car host decides its own column count. |
 
-Files in the app's private storage: `last-crash.txt` (last uncaught exception), `car-log.txt` (capped at 64 KB), and the `kesher_reminders` preferences file (scheduled call-back reminders).
+Files in the app's private storage: `last-crash.txt` (last uncaught exception) and `car-log.txt` (capped at 64 KB).
 
 **Writing a backup** (`data/BackupFile.kt`). The file is written with mode `wt` first and `w` as a
 fallback, then read back and compared before the app calls it saved. A document created through the
@@ -141,16 +140,34 @@ different. A version 1 file (ids only) still restores, which is right on the sam
 
 **Startup.** `MainActivity` checks `READ_CONTACTS`, `READ_CALL_LOG` and `CALL_PHONE`. Missing: a full-screen explanation with a grant button. Granted: `KesherRoot`.
 
+**Permissions.** The gate asks for contacts, call log and phone together. If he has tapped "don't ask again" the system dialog never appears again, so the gate also offers a button into the app's own settings page - without it the app was a dead end.
+
+**Restore.** The file is read off the main thread and capped at 4 MB - a picked file is not trusted to be small, and a backup is a few kilobytes. An import is parsed, then shown as a confirmation with what the file holds (favorites and labels) before anything is applied: the old flow replaced the whole arrangement the moment a file was picked.
+
+**Restore safety.** A favorite is resolved by lookup key, then by number. There is no bare-id fallback: a stored id means nothing on another phone, and accepting one that happened to exist restored a favorite as a stranger. Unresolved favorites are dropped instead.
+
+**Sharing.** vCard values are escaped (`\`, `;`, `,`, newlines), so a name or number cannot start a new property in the card that gets shared.
+
+**Numbers.** The address-book query sorts `IS_PRIMARY DESC`, so `Contact.primaryNumber` - the number a tile tap, a launcher shortcut and the card's call button use - is the number the phone itself treats as primary instead of whichever row the provider returned first.
+
 **Favorites.** Grid of three columns by default, four if `favorites_columns` says so (Settings has the choice); photo first. The avatar takes the cell's width whenever the cell is narrower than the standard 88dp, so it stays a circle at both column counts instead of being clipped into an oval. The car's grid is a separate surface and its per-row count is host-decided. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
 **Launcher shortcuts.** The first four favorites are published as dynamic shortcuts, so a long-press on the Kesher icon calls them directly. They are rebuilt when the favorites list changes; the cap is deliberate, because a launcher only shows a handful.
 
-**Home-screen widget.** A favorites widget shows the first four people, each row a tap from a call. It reads the address book on a background thread, so a redraw never blocks the launcher, and the app pushes a redraw when the favorites change instead of the widget waking on a timer. RemoteViews cannot add rows at runtime, so the layout carries four fixed rows and hides the ones it does not need.
+**Home-screen widget.** A Settings switch hides the numbers, so the widget shows names only; it is off by default and the widget redraws the moment it changes. Nothing is published before the address book has loaded: favorites start as
+an empty list, so a cold start used to clear the shortcuts and the widget and republish them a
+moment later. The widget's `onUpdate` takes `goAsync()` and finishes it when the rows are
+written: without it the process can be killed the moment `onReceive` returns, leaving the widget
+blank. Its query asks for `IS_PRIMARY DESC` and lets a later primary row replace a non-primary one,
+so a contact with several numbers dials the number the phone treats as primary instead of whichever
+row the provider returned first - the same choice the tiles make.
+
+A favorites widget shows the first four people, each row a tap from a call. It reads the address book on a background thread, so a redraw never blocks the launcher, and the app pushes a redraw when the favorites change instead of the widget waking on a timer. RemoteViews cannot add rows at runtime, so the layout carries four fixed rows and hides the ones it does not need.
 
 **Favorites.** Grid of three columns, photo first. Tap calls the primary number (or opens the dialer, per `direct_call`); long-press opens the contact card. Reorder is an explicit mode: drag to move, the new order is written to `favorites` immediately. Chips filter the grid by label; the chip order is the user's.
 
 **Missed-call badges.** A favorite whose latest call was missed or rejected and has not been
-answered since carries a dot on its tile, computed by `contactsWithUnreturnedMissedCall` from the
+answered since carries a dot on its tile (a rejected call does not count as owed: he declined it, and only a real miss does), computed by `contactsWithUnreturnedMissedCall` from the
 call log. It is a setting (`missed_call_badges`, on by default): off means the favorites grid is
 exactly as it was before the feature existed.
 
@@ -184,13 +201,14 @@ network call: `t.me/share/url?url=…&text=…` for Telegram (there is no `t.me/
 is why a bot cannot be deep-linked) and `wa.me/?text=…` for WhatsApp. The URL builders are pure
 functions on `ContactActions` and are covered by `LookupUrlsTest`.
 
-**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. The filter row scrolls sideways: five chips do not fit a phone's width, and without the scroll the last one ("Unknown") was squeezed to one letter per line at the edge instead of staying a readable pill. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. Long-press on a row offers a call-back reminder - in an hour, tonight at 20:00, or tomorrow at 09:00 - and the same sheet cancels one that is already set. Reminders are stored in their own `kesher_reminders` preferences file, are not part of the backup, and nothing re-registers the alarms after a reboot, so a reminder set before a restart does not fire.
-
+**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. The filter row scrolls sideways: five chips do not fit a phone's width, and without the scroll the last one ("Unknown") was squeezed to one letter per line at the edge instead of staying a readable pill. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
 
 **Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history with the same all-time arithmetic (calls, unanswered, minutes) above it, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
-**Contact card.** The contact's nickname, birthday and note when the address book has them, read-only: the birthday line says how many days away it is and the age being turned, and the note is shown as written. Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
+**Birthdays.** `ContactRepository.parseBirthday` takes the three shapes the address book stores - `YYYY-MM-DD`, the same with a time part, and the year-less `--MM-DD` Google Contacts writes when no year is set. The year-less form used to parse as nothing, so the commonest kind of birthday never appeared. Impossible dates (Feb 30, Apr 31, month 13) are rejected at parse time rather than reaching `MonthDay.of` during composition, where they threw and took the card down. `BirthdayParseTest` covers both.
+
+**Contact card.** The call numbers above the history come from the rows of the call log the card was built from - the log is capped at 400 rows - so the line says "within the call log" rather than implying all time. A merged contact can carry several notes; they are joined rather than reduced to the first row the provider returned. The contact's nickname, birthday and note when the address book has them, read-only: the birthday line says how many days away it is and the age being turned, and the note is shown as written. Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).
 
 **Settings.** Language, theme, direct call, per-surface default filter, manage labels, export/import backup, share the problem report.
 
@@ -203,7 +221,7 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
 - The car app's strings, plurals and dates follow the language chosen in the app, not the phone's locale: the host hands the app its own context, so the choice is applied in `KesherCarScreen` through `withLanguage`.
 - Placing a call from the car needs `CALL_PHONE`. Without it the app shows a notice on the car screen with a way back, instead of falling back to `ACTION_DIAL`, which would open a dialer on the phone's screen where a driver cannot see it. The phone's "direct call" setting is deliberately not consulted here: in the car, a call is always placed directly.
 - `CarMainScreen` shows a loading state, calls `CarData.load`, and rebuilds a `TabTemplate` with four tabs: favorites, recents, contacts, keypad.
-- `CarData` loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
+- `CarData` gives up after two failed loads per session rather than reloading on every template request, which was an immediate retry loop on the head unit when the failure was fast and persistent. It loads contacts, call log, favorites, labels and the car default filter once per session, off the main thread, and invalidates the screen when done. The load is single-flight, only a successful load counts as loaded, and every caller waiting on a load in flight is called back. It also builds the letter counts, the id map, the pre-folded search index, and warms the photos the first screens need.
 - Favorites tab: a grid whose first tile is the filter and whose people follow it. The filter tile
   carries the active label ("Filter · work", or "Filter · All") and opens the filter screen; it is
   a tile and not an action-strip icon because his host drew no action strip at all, which left the
@@ -221,7 +239,7 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   just does nothing. Telecom needs `CALL_PHONE`; without it, or if telecom refuses, the car pushes
   a notice screen instead of pretending the call happened.
 - Contacts tab: one alphabetical list with a search row at the top. Tapping a person calls them; a person with several numbers opens the number picker.
-- Recents tab: the call log, newest first, with the missed or blocked icon where that is the point of the row.
+- Every list a car screen sends is cut to the host's own limit - the recents list and the letter rows to the list limit, the letter grid to the grid limit - instead of a hardcoded count or an unbounded list. Sending more than the host accepts is what made the item count unpredictable across hosts.
 - Keypad tab: the host's keypad template with Hebrew letters as secondary key text. The typed number survives redraws and clears once the call is placed.
 - Search: the first row of Contacts opens `CarLetterGridScreen`, the letter keys, not the host's
   `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
@@ -236,8 +254,10 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   and shows the same count as the letters list. Matching a literal `#` found nobody.
   The `SearchTemplate` screen that used to serve search is gone: nothing routed to
   it once the letter grid took over, and dead screens are worse than missing ones because they look
-  like working features. `CarData.search` stays, because the letter screens use its matching.
-- The filter screen lists "All" and every label in his order, plus the head unit's numbers (car API
+  like working features. `CarData.search` is currently reachable only from tests - the letter screens group by first letter,
+they do not search - and it does not index nicknames, so anything that starts using it again has to
+add them first.
+- The filter screen ticks the label that is active, so a driver does not have to remember it, and lists "All" and every label in his order, plus the head unit's numbers (car API
   level and the two content limits) at the end: that row is the only way to see what a given host
   actually permits, because the app can only ask, never decide.
 - Every favorite stays reachable: the grid fills to the host's limit and its last tile opens the
@@ -308,7 +328,8 @@ Toolchain: **JDK 21**, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gr
 owns the JVM settings for that reason: `-Xmx1000m`, metaspace capped at 400 MB, no parallel workers,
 Kotlin compilation in-process (one JVM instead of two), no daemon. Never pass
 `-Dorg.gradle.jvmargs` on the command line - a bigger heap does not speed R8 up, it gets the whole
-container OOM-killed, which is what took the box down mid-build on 2026-01-01. Use
+container OOM-killed, which is what took the box down mid-build on 2026-01-01. Run the screenshot suite one method at a time (`--tests 'com.harelco.kesher.ScreenshotTest.recents'`):
+all twenty Paparazzi renders in one invocation have killed the box twice. Use
 `tools/build-release.sh [attempts]` instead: it runs `assembleRelease` and repeats it, because an
 invocation can be cut short while R8 is running and every step before R8 is up-to-date on the next
 run, so the build finishes without anyone changing flags. It stops as soon as
@@ -327,7 +348,7 @@ lossless WebP and why a 1.2.2 test build had to be post-processed to fit. With R
 ordinary signed Gradle build again.
 
 The keep rules in `proguard-rules.pro` cover what the platform instantiates by name and R8 cannot see:
-the app class, the activity, the car service, the call-screening service, the reminder receiver, the
+the app class, the activity, the car service, the call-screening service, the
 widget provider, and the general "keep subclasses of" rules for those platform base classes. A missing
 rule shows up as a crash on the screen that needs the removed code, so a crash report names the fix.
 

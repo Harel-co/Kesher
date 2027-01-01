@@ -14,6 +14,19 @@ class TextUtilsTest {
      * גסיקה and expects to find ג׳סיקה, and the same for O'Brien. Both Hebrew quote marks fold,
      * gershayim included, because leaving one in place is what makes a search feel broken.
      */
+    /**
+     * WhatsApp wants international digits with no plus. The mixed "972" + local leading zero form
+     * used to pass through unchanged, which opened wa.me on a number that does not exist.
+     */
+    @Test
+    fun whatsAppDigitsSurviveEveryPrefixForm() {
+        assertEquals("972501234567", TextUtils.toInternationalDigits("050-123-4567"))
+        assertEquals("972501234567", TextUtils.toInternationalDigits("+972 50-123-4567"))
+        assertEquals("972501234567", TextUtils.toInternationalDigits("00972 50-123-4567"))
+        assertEquals("972501234567", TextUtils.toInternationalDigits("9720501234567"))
+        assertEquals("442071234567", TextUtils.toInternationalDigits("0044 20 7123 4567"))
+    }
+
     @Test
     fun apostrophesAndHebrewQuotesFoldAway() {
         val target = TextUtils.fold("גסיקה")
@@ -72,5 +85,16 @@ class TextUtilsTest {
         assertEquals("972501234567", TextUtils.toInternationalDigits("972501234567"))
         // a foreign number is left exactly as it is
         assertEquals("14155552671", TextUtils.toInternationalDigits("+1 415 555 2671"))
+    }
+
+    /**
+     * A name or number with a newline would start a new vCard property in the shared card, and a
+     * bare ; or , splits a structured field. Both are escaped.
+     */
+    @Test
+    fun vcardEscapingStopsPropertyInjection() {
+        assertEquals("Cohen\\; the boss", com.harelco.kesher.util.ContactActions.vcardValue("Cohen; the boss"))
+        assertEquals("a\\nb", com.harelco.kesher.util.ContactActions.vcardValue("a\nb"))
+        assertEquals("C:\\\\path", com.harelco.kesher.util.ContactActions.vcardValue("C:\\path"))
     }
 }

@@ -272,6 +272,14 @@ fun ContactDetailScreen(
             }
             if (calls.isNotEmpty()) {
                 item {
+                    // The numbers come from the rows of the call log this card was built from, not
+                    // from the beginning of time: the label says so instead of leaving it implied.
+                    CaptionText(
+                        stringResource(R.string.stats_window_note),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                    )
+                }
+                item {
                     CallStatsLine(
                         stats = statsOf(calls),
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
@@ -320,7 +328,9 @@ fun ContactDetailScreen(
                     }
                 }
             }
-            item {
+            // Only a real contact can be deleted. On the card for an unsaved number the button
+            // asked for confirmation and then did nothing, because there was nothing to delete.
+            if (isSavedContact) item {
                 TextButton(
                     onClick = { confirmDelete = true },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),

@@ -33,6 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -64,8 +67,6 @@ import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.data.contactsWithUnreturnedMissedCall
 import com.harelco.kesher.util.TextUtils
-import com.harelco.kesher.util.Reminders
-import com.harelco.kesher.ui.screens.CallbackReminderSheet
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactActions
 import androidx.compose.ui.res.painterResource
@@ -75,28 +76,39 @@ private const val TAB_RECENTS = 1
 private const val TAB_CONTACTS = 2
 private const val TAB_KEYPAD = 3
 
-/** Phone UI shell: search on every page, three tabs, and the contact card on top. */
+private const val MAX_BACKUP_BYTES = 4 * 1024 * 1024
+
+/** Phone UI shell: search on every page, four tabs, and the contact card on top. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KesherRoot(viewModel: KesherViewModel) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val callLog by viewModel.callLog.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    // Launcher shortcuts follow the favorites: first few people, rebuilt when the list changes.
-    androidx.compose.runtime.LaunchedEffect(favorites) {
-        com.harelco.kesher.util.FavoriteShortcuts.refresh(context, favorites)
-    }
-
-    // The home-screen widget follows the favorites: redraw it when the list changes.
-    LaunchedEffect(favorites) {
-        com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(context)
-    }
     val labels by viewModel.labels.collectAsStateWithLifecycle()
     val labelOrder by viewModel.labelOrder.collectAsStateWithLifecycle()
     val directCall by viewModel.directCall.collectAsStateWithLifecycle()
+    // Launcher shortcuts follow the favorites and the direct-call setting: a shortcut dials or
+    // opens the dialer with the number typed, exactly like the widget and the tiles.
+    //
+    // Nothing is published until the address book has actually loaded: favorites start as an empty
+    // list, so a cold start used to clear the shortcuts and the widget first and republish them a
+    // moment later - a flicker, and they stayed gone if the process died in between.
+    LaunchedEffect(favorites, directCall, loading) {
+        if (loading) return@LaunchedEffect
+        com.harelco.kesher.util.FavoriteShortcuts.refresh(context, favorites, directCall)
+    }
+
+    // The home-screen widget follows the favorites: redraw it when the list changes.
+    LaunchedEffect(favorites, loading) {
+        if (loading) return@LaunchedEffect
+        com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(context)
+    }
     val missedBadges by viewModel.missedBadges.collectAsStateWithLifecycle()
+    val widgetHideNumbers by viewModel.widgetHideNumbers.collectAsStateWithLifecycle()
     val favoritesColumns by viewModel.favoritesColumns.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -116,11 +128,10 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // A number he never saved, shown in the same card a contact gets.
     var numberCard by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    // The call row whose reminder sheet is open: id, name, number.
-    var reminderTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     // A number that is not a contact, waiting for him to pick a lookup route in the popup.
     var lookupTarget by remember { mutableStateOf<String?>(null) }
-    var reminderVersion by remember { mutableIntStateOf(0) }
+    // A parsed backup waiting for his yes before it replaces the arrangement.
+    var pendingRestore by remember { mutableStateOf<com.harelco.kesher.data.KesherBackup?>(null) }
 
     // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
     // it up front would be a permission nobody uses. It is requested at the moment of the delete.
@@ -161,15 +172,31 @@ fun KesherRoot(viewModel: KesherViewModel) {
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            val text = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.getOrNull()
-            val backup = text?.let { KesherBackup.fromJson(it) }
-            if (backup == null) {
+            // Read off the main thread, and refuse anything absurd: a picked file is not trusted to
+            // be small, and a backup is a few kilobytes.
+            scope.launch {
+                val text: String? = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val buffer = ByteArray(MAX_BACKUP_BYTES + 1)
+                            var read = 0
+                            while (read < buffer.size) {
+                                val step = input.read(buffer, read, buffer.size - read)
+                                if (step <= 0) break
+                                read += step
+                            }
+                            if (read > MAX_BACKUP_BYTES) null else String(buffer, 0, read, Charsets.UTF_8)
+                        }
+                    }.getOrNull()
+                }
+                val backup: KesherBackup? = text?.let { KesherBackup.fromJson(it) }
+                if (backup == null) {
                 Toast.makeText(context, context.getString(R.string.backup_failed), Toast.LENGTH_LONG).show()
             } else {
-                viewModel.restoreBackup(backup)
-                Toast.makeText(context, context.getString(R.string.backup_restored), Toast.LENGTH_SHORT).show()
+                // Nothing is applied until he has seen what the file holds: an import replaces the
+                // whole arrangement, and the old flow restored the moment a file was picked.
+                pendingRestore = backup
+                }
             }
         }
     }
@@ -210,11 +237,13 @@ fun KesherRoot(viewModel: KesherViewModel) {
             language = language,
             directCall = directCall,
             missedBadges = missedBadges,
+            widgetHideNumbers = widgetHideNumbers,
             favoritesColumns = favoritesColumns,
             onThemeMode = viewModel::setThemeMode,
             onLanguage = viewModel::setLanguage,
             onDirectCall = viewModel::setDirectCall,
             onMissedBadges = viewModel::setMissedBadges,
+            onWidgetHideNumbers = viewModel::setWidgetHideNumbers,
             onFavoritesColumns = viewModel::setFavoritesColumns,
             onManageLabels = { showLabelSheet = true },
             labelOrder = labelOrder,
@@ -486,7 +515,6 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onOpenNumber = { number -> numberCard = number },
                             onSaveNumber = { number -> Calls.addContact(context, number) },
                             onLookupNumber = { number -> lookupTarget = number },
-                            onRemind = { id, name, number -> reminderTarget = Triple(id, name, number) },
                         )
                         TAB_CONTACTS -> ContactsScreen(
                             contacts = contacts,
@@ -518,6 +546,38 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onDelete = viewModel::deleteLabel,
             onAdd = viewModel::addLabel,
             onDismiss = { showLabelSheet = false },
+        )
+    }
+
+    pendingRestore?.let { backup ->
+        val favoritesInFile = backup.favoriteRefs.size.takeIf { it > 0 } ?: backup.favorites.size
+        val labelsInFile = backup.labelOrder.size
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text(stringResource(R.string.backup_restore_confirm)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.backup_restore_confirm_body,
+                        com.harelco.kesher.util.ltrIsolated(favoritesInFile.toString()),
+                        com.harelco.kesher.util.ltrIsolated(labelsInFile.toString()),
+                    )
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        pendingRestore = null
+                        viewModel.restoreBackup(backup)
+                        Toast.makeText(context, context.getString(R.string.backup_restored), Toast.LENGTH_SHORT).show()
+                    },
+                ) { Text(stringResource(R.string.backup_restore_yes)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingRestore = null }) {
+                    Text(stringResource(R.string.lookup_cancel))
+                }
+            },
         )
     }
 

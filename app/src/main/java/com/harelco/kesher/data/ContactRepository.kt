@@ -35,7 +35,10 @@ class ContactRepository(private val context: Context) {
                 projection,
                 null,
                 null,
-                null,
+                // The number the phone treats as primary comes first, so `primaryNumber` - what a
+                // tile tap, a shortcut and the card's call button use - is the number he would
+                // expect rather than whichever row the provider happened to return first.
+                "${Phone.IS_PRIMARY} DESC",
             )?.use { cursor ->
                 val idIdx = cursor.getColumnIndexOrThrow(Phone.CONTACT_ID)
                 val keyIdx = cursor.getColumnIndexOrThrow(Phone.LOOKUP_KEY)
@@ -127,7 +130,9 @@ class ContactRepository(private val context: Context) {
                             if (builder.birthday == null) builder.birthday = parseBirthday(value)
                         }
                         ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE -> {
-                            if (builder.note == null) builder.note = value
+                            // A merged contact can carry several notes; keeping only the first lost
+                            // the rest silently. They are joined in the order the provider returns.
+                            builder.note = builder.note?.let { it + "\n" + value } ?: value
                         }
                         ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE -> {
                             if (builder.nickname == null) builder.nickname = TextUtils.sanitizeName(value)
@@ -156,25 +161,21 @@ class ContactRepository(private val context: Context) {
     /** "1990-05-12", "1990-05-12T00:00:00" and "--05-12" are the shapes seen in the wild. */
     internal fun parseBirthday(raw: String): Birthday? {
         val datePart = raw.substringBefore('T').trim()
-        val pieces = datePart.split('-')
-        return when {
-            pieces.size == 3 && pieces[0].isNotEmpty() -> {
-                val year = pieces[0].toIntOrNull()
-                val month = pieces[1].toIntOrNull()
-                val day = pieces[2].toIntOrNull()
-                if (month != null && day != null && month in 1..12 && day in 1..31) {
-                    Birthday(month, day, year)
-                } else {
-                    null
-                }
-            }
-            datePart.startsWith("--") -> {
-                val month = pieces.getOrNull(1)?.toIntOrNull()
-                val day = pieces.getOrNull(2)?.toIntOrNull()
-                if (month != null && day != null && month in 1..12 && day in 1..31) Birthday(month, day) else null
-            }
-            else -> null
-        }
+        if (datePart.isEmpty()) return null
+        // Google Contacts writes a birthday without a year as "--MM-DD", which splits into four
+        // pieces with two empty ones in front; reading positions 1 and 2 from that found nothing,
+        // so every year-less birthday - the common case - silently never showed. Take the last two
+        // numbers as month and day, and a real year when one is in front of them.
+        val numbers = datePart.split('-').filter { it.isNotEmpty() }
+        if (numbers.size < 2) return null
+        val month = numbers[numbers.size - 2].toIntOrNull() ?: return null
+        val day = numbers[numbers.size - 1].toIntOrNull() ?: return null
+        val year = if (numbers.size >= 3) numbers[0].toIntOrNull()?.takeIf { it in 1..9999 } else null
+        if (numbers.size >= 3 && year == null) return null
+        // Feb 30 passes a 1..31 check and then throws inside MonthDay.of while the card composes,
+        // which is a crash from address-book data. Reject it here instead.
+        runCatching { java.time.MonthDay.of(month, day) }.getOrElse { return null }
+        return Birthday(month, day, year)
     }
 
     private class ContactBuilder(

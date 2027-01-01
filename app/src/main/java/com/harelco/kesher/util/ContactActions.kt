@@ -156,14 +156,26 @@ object ContactActions {
         }
     }
 
+    /**
+     * One vCard property value. A newline in a name would start a new property (CRLF injection
+     * into the card), and a bare `;` or `,` splits a structured field, so both are escaped.
+     */
+    internal fun vcardValue(raw: String): String =
+        raw.replace("\\", "\\\\")
+            .replace(";", "\\;")
+            .replace(",", "\\,")
+            .replace("\r\n", "\\n")
+            .replace("\n", "\\n")
+            .replace("\r", "\\n")
+
     fun shareContact(context: Context, contact: Contact) {
         val vcard = buildString {
             appendLine("BEGIN:VCARD")
             appendLine("VERSION:3.0")
-            appendLine("FN:${contact.name}")
-            appendLine("N:${contact.name};;;;")
+            appendLine("FN:${vcardValue(contact.name)}")
+            appendLine("N:${vcardValue(contact.name)};;;;")
             for (number in contact.numbers) {
-                appendLine("TEL;TYPE=${number.label}:${number.number}")
+                appendLine("TEL;TYPE=${vcardValue(number.label)}:${vcardValue(number.number)}")
             }
             append("END:VCARD")
         }

@@ -52,11 +52,13 @@ fun SettingsScreen(
     language: String,
     directCall: Boolean,
     missedBadges: Boolean = true,
+    widgetHideNumbers: Boolean = false,
     favoritesColumns: Int = 3,
     onThemeMode: (String) -> Unit,
     onLanguage: (String) -> Unit,
     onDirectCall: (Boolean) -> Unit,
     onMissedBadges: (Boolean) -> Unit = {},
+    onWidgetHideNumbers: (Boolean) -> Unit = {},
     onFavoritesColumns: (Int) -> Unit = {},
     onManageLabels: () -> Unit,
     labelOrder: List<String>,
@@ -154,6 +156,22 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.width(12.dp))
                 Switch(checked = missedBadges, onCheckedChange = onMissedBadges)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_widget_hide_numbers), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = stringResource(R.string.settings_widget_hide_numbers_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(checked = widgetHideNumbers, onCheckedChange = onWidgetHideNumbers)
             }
 
             Row(

@@ -38,7 +38,6 @@ import com.harelco.kesher.ui.components.Format
 import com.harelco.kesher.ui.components.SearchField
 import com.harelco.kesher.ui.components.SectionHeader
 import com.harelco.kesher.util.TextUtils
-import com.harelco.kesher.util.Reminder
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
@@ -69,9 +68,6 @@ fun RecentsScreen(
     onOpenNumber: (String) -> Unit,
     onSaveNumber: (String) -> Unit = {},
     onLookupNumber: (String) -> Unit = {},
-    // Long-press asks when to be reminded, instead of calling: a long-press that dials is the one
-    // gesture you cannot undo if it was meant to be a reminder.
-    onRemind: (String, String, String) -> Unit = { _, _, _ -> },
 ) {
     var filter by rememberSaveable { mutableStateOf(RecentsFilter.ALL) }
     // Search over the call history itself: a name, or any run of digits in the number. The app
@@ -193,13 +189,6 @@ fun RecentsScreen(
                     onCall = { onCallNumber(row.entry.number) },
                     onSave = { onSaveNumber(row.entry.number) },
                     onLookup = { onLookupNumber(row.entry.number) },
-                    onLongPress = {
-                        onRemind(
-                            row.entry.normalized.ifBlank { row.entry.number },
-                            row.contact?.name ?: row.entry.displayName.orEmpty(),
-                            row.entry.number,
-                        )
-                    },
                 )
             }
         }
@@ -226,17 +215,12 @@ private fun CallRow(
     onCall: () -> Unit,
     onSave: () -> Unit,
     onLookup: () -> Unit,
-    onLongPress: () -> Unit = {},
 ) {
     val name = contact?.name ?: entry.displayName ?: ltrIsolated(entry.number)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(
-                onClick = onOpen,
-                onLongClick = { onLongPress() },
-                onLongClickLabel = stringResource(R.string.reminder_sheet_title),
-            )
+            .clickable(onClick = onOpen)
             .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -278,7 +262,7 @@ private fun CallRow(
             IconButton(onClick = onLookup) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_search),
-                    contentDescription = stringResource(R.string.recents_lookup),
+                    contentDescription = stringResource(R.string.recents_lookup_actions),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -299,76 +283,4 @@ private fun CallRow(
         }
     }
     HorizontalDivider(modifier = Modifier.padding(start = 72.dp))
-}
-
-/**
- * When to be reminded about one person. Three answers cover what people actually want from a
- * call-back, and the same sheet is where an existing reminder is cancelled - a reminder you cannot
- * cancel from the same place you set it is a trap.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CallbackReminderSheet(
-    name: String,
-    number: String,
-    existing: Reminder?,
-    onPick: (Long) -> Unit,
-    onCancelReminder: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val now = System.currentTimeMillis()
-    val tonight = java.util.Calendar.getInstance().apply {
-        timeInMillis = now
-        set(java.util.Calendar.HOUR_OF_DAY, 20)
-        set(java.util.Calendar.MINUTE, 0)
-        set(java.util.Calendar.SECOND, 0)
-        if (timeInMillis <= now) add(java.util.Calendar.DAY_OF_YEAR, 1)
-    }.timeInMillis
-    val tomorrow = java.util.Calendar.getInstance().apply {
-        timeInMillis = now
-        add(java.util.Calendar.DAY_OF_YEAR, 1)
-        set(java.util.Calendar.HOUR_OF_DAY, 9)
-        set(java.util.Calendar.MINUTE, 0)
-        set(java.util.Calendar.SECOND, 0)
-    }.timeInMillis
-
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(
-                text = if (name.isBlank()) number else name,
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Spacer(Modifier.height(8.dp))
-            if (existing != null) {
-                Text(
-                    text = stringResource(R.string.reminder_set_for, Format.time(existing.atMillis, com.harelco.kesher.ui.components.Format.localeFor(com.harelco.kesher.util.LocalAppLanguage.current))),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            listOf(
-                R.string.reminder_in_hour to now + 60 * 60 * 1000L,
-                R.string.reminder_tonight to tonight,
-                R.string.reminder_tomorrow to tomorrow,
-            ).forEach { (label, at) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onPick(at) }
-                        .padding(vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(painterResource(id = R.drawable.ic_history), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            if (existing != null) {
-                TextButton(onClick = onCancelReminder, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.reminder_cancel))
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-    }
 }

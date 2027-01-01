@@ -44,6 +44,9 @@ class PrefsStore(context: Context) {
     private val _favoritesColumns = MutableStateFlow(prefs.getInt(KEY_FAVORITES_COLUMNS, 3).coerceIn(3, 4))
     val favoritesColumns: StateFlow<Int> = _favoritesColumns.asStateFlow()
 
+    private val _widgetHideNumbers = MutableStateFlow(prefs.getBoolean(KEY_WIDGET_HIDE_NUMBERS, false))
+    val widgetHideNumbers: StateFlow<Boolean> = _widgetHideNumbers.asStateFlow()
+
     private val _missedBadges = MutableStateFlow(prefs.getBoolean(KEY_MISSED_BADGES, true))
     val missedBadges: StateFlow<Boolean> = _missedBadges.asStateFlow()
 
@@ -121,7 +124,10 @@ class PrefsStore(context: Context) {
             for (number in numbers) {
                 byNumber[com.harelco.kesher.util.TextUtils.normalizeNumber(number)]?.let { return it }
             }
-            return fallbackId.takeIf { it in byId } ?: fallbackId.takeIf { contacts.isEmpty() }
+            // No bare-id fallback: a stored id means nothing on another phone, so accepting one
+            // that happens to exist restored a favorite as a stranger. Unresolved is better - the
+            // favorite is dropped and he can re-add the person.
+            return null
         }
 
         val resolvedFavorites = if (backup.favoriteRefs.isNotEmpty()) {
@@ -159,6 +165,11 @@ class PrefsStore(context: Context) {
     fun setMissedBadges(enabled: Boolean) {
         _missedBadges.value = enabled
         prefs.edit().putBoolean(KEY_MISSED_BADGES, enabled).apply()
+    }
+
+    fun setWidgetHideNumbers(hidden: Boolean) {
+        _widgetHideNumbers.value = hidden
+        prefs.edit().putBoolean(KEY_WIDGET_HIDE_NUMBERS, hidden).apply()
     }
 
     fun setDirectCall(enabled: Boolean) {
@@ -274,6 +285,7 @@ class PrefsStore(context: Context) {
         private const val KEY_DEFAULT_FILTER_CAR = "default_filter_car"
         private const val KEY_DIRECT_CALL = "direct_call"
         private const val KEY_MISSED_BADGES = "missed_call_badges"
+        private const val KEY_WIDGET_HIDE_NUMBERS = "widget_hide_numbers"
         private const val KEY_FAVORITES_COLUMNS = "favorites_columns"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"

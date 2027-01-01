@@ -11,10 +11,13 @@ fun contactsWithUnreturnedMissedCall(calls: List<CallEntry>): Set<Long> {
     val missed = mutableSetOf<Long>()
     for (call in calls.sortedByDescending { it.date }) {
         val id = call.contactId ?: continue
-        val isMissed = call.type == CallLog.Calls.MISSED_TYPE || call.type == CallLog.Calls.REJECTED_TYPE
+        // A rejected call is one he declined on purpose, so nothing is owed: only a real miss counts.
+        val isMissed = call.type == CallLog.Calls.MISSED_TYPE
         if (isMissed) {
             if (id !in answered) missed.add(id)
-        } else {
+        } else if (call.durationSec > 0) {
+            // Only a call that actually connected clears what he owes. A dial that never connected
+            // (duration 0) is an attempt, not a call back, and used to wipe the badge anyway.
             answered.add(id)
             missed.remove(id)
         }
