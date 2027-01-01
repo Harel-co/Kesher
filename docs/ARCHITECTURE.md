@@ -324,6 +324,9 @@ Toolchain: **JDK 21**, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gr
 ./gradlew :app:verifyPaparazziDebug   # compare against them
 ```
 
+**Version numbers and the way back.** Android refuses to install a lower `versionCode` over a higher one, whatever the signing key: a test build cannot be rolled back by installing the release APK again, only by uninstalling (which takes the app's data with it). So every test build handed out gets a recovery twin: the release code, built unchanged, with a `versionCode` above the highest one handed out and `versionName` suffixed `-recovery`. Installing it is an ordinary upgrade - same package, same key, higher code - so favorites, labels, columns and settings survive.
+Current numbering: 1.2.6 release = 30, 1.2.7-test (callback reminders) = 31, 1.2.6-recovery = 32. The next test build is 33, and its recovery twin 34. Keep the counter in this paragraph up to date whenever a build leaves the machine.
+
 **Build box limits.** This project is built on a 2 GB, 2 CPU machine with no swap. `gradle.properties`
 owns the JVM settings for that reason: `-Xmx1000m`, metaspace capped at 400 MB, no parallel workers,
 Kotlin compilation in-process (one JVM instead of two), no daemon. Never pass
