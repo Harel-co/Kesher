@@ -67,6 +67,8 @@ import com.harelco.kesher.data.PhoneNumber
 import com.harelco.kesher.data.PrefsStore
 import com.harelco.kesher.data.contactsWithUnreturnedMissedCall
 import com.harelco.kesher.util.TextUtils
+import com.harelco.kesher.util.Reminders
+import com.harelco.kesher.ui.screens.CallbackReminderSheet
 import com.harelco.kesher.util.Calls
 import com.harelco.kesher.util.ContactActions
 import androidx.compose.ui.res.painterResource
@@ -128,10 +130,30 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // A number he never saved, shown in the same card a contact gets.
     var numberCard by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // The call row whose reminder sheet is open: id, name, number.
+    var reminderTarget by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     // A number that is not a contact, waiting for him to pick a lookup route in the popup.
     var lookupTarget by remember { mutableStateOf<String?>(null) }
     // A parsed backup waiting for his yes before it replaces the arrangement.
     var pendingRestore by remember { mutableStateOf<com.harelco.kesher.data.KesherBackup?>(null) }
+    // Reminders arrive as a notification, and from Android 13 that needs the user's yes. Asking at
+    // the moment a reminder is set is the only point where the reason is obvious.
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+    val askNotificationPermissionIfNeeded: () -> Unit = {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                runCatching { notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+            }
+        }
+        Reminders.channel(context)
+    }
+    var reminderVersion by remember { mutableIntStateOf(0) }
 
     // Deleting a contact needs WRITE_CONTACTS, which is not part of the startup gate: asking for
     // it up front would be a permission nobody uses. It is requested at the moment of the delete.
@@ -515,6 +537,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             onOpenNumber = { number -> numberCard = number },
                             onSaveNumber = { number -> Calls.addContact(context, number) },
                             onLookupNumber = { number -> lookupTarget = number },
+                            onRemind = { id, name, number -> reminderTarget = Triple(id, name, number) },
                         )
                         TAB_CONTACTS -> ContactsScreen(
                             contacts = contacts,
@@ -546,6 +569,29 @@ fun KesherRoot(viewModel: KesherViewModel) {
             onDelete = viewModel::deleteLabel,
             onAdd = viewModel::addLabel,
             onDismiss = { showLabelSheet = false },
+        )
+    }
+
+    // The call-back reminder sheet. It existed and was never drawn, so long-press in Recents set
+    // state that nothing read: the feature shipped dead. Rendering it here is the whole fix.
+    reminderTarget?.let { (id, name, number) ->
+        val existing = remember(id, reminderVersion) { Reminders.pendingFor(context, id) }
+        CallbackReminderSheet(
+            name = name,
+            number = number,
+            existing = existing,
+            onPick = { at ->
+                reminderTarget = null
+                askNotificationPermissionIfNeeded()
+                Reminders.schedule(context, id, name, number, at)
+                reminderVersion++
+            },
+            onCancelReminder = {
+                reminderTarget = null
+                Reminders.cancel(context, id)
+                reminderVersion++
+            },
+            onDismiss = { reminderTarget = null },
         )
     }
 
