@@ -86,6 +86,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
     // Launcher shortcuts follow the favorites: first few people, rebuilt when the list changes.
     androidx.compose.runtime.LaunchedEffect(favorites) {
         com.harelco.kesher.util.FavoriteShortcuts.refresh(context, favorites)
+    }
 
     // The home-screen widget follows the favorites: redraw it when the list changes.
     LaunchedEffect(favorites) {
