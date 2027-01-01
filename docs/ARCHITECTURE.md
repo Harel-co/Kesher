@@ -304,6 +304,16 @@ Toolchain: **JDK 21**, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gr
 ./gradlew :app:verifyPaparazziDebug   # compare against them
 ```
 
+**Build box limits.** This project is built on a 2 GB, 2 CPU machine with no swap. `gradle.properties`
+owns the JVM settings for that reason: `-Xmx1000m`, metaspace capped at 400 MB, no parallel workers,
+Kotlin compilation in-process (one JVM instead of two), no daemon. Never pass
+`-Dorg.gradle.jvmargs` on the command line - a bigger heap does not speed R8 up, it gets the whole
+container OOM-killed, which is what took the box down mid-build on 2026-01-01. Use
+`tools/build-release.sh [attempts]` instead: it runs `assembleRelease` and repeats it, because an
+invocation can be cut short while R8 is running and every step before R8 is up-to-date on the next
+run, so the build finishes without anyone changing flags. It stops as soon as
+`app/build/outputs/apk/release/app-release.apk` exists.
+
 Before anything release-shaped, run `scripts/check-clean-clone.sh` (optionally with a branch name):
 it clones that branch into a temp directory and compiles the test sources from scratch. That check
 exists because a version string was once edited without git noticing it - same file size, so the
