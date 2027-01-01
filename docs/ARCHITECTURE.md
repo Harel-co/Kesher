@@ -372,3 +372,15 @@ favorites grid, and the car screens' announcements are unchecked.
 - Call log rows are joined to contacts by normalized number and then by the last seven digits, so two contacts whose numbers share a seven-digit tail can be confused in Recents.
 - Contact type labels (`נייד`, `בית`, `עבודה`) are hardcoded Hebrew in `ContactRepository`, so they stay Hebrew in the English interface. They should move to resources.
 - The car path reloads its snapshot per session, so a filter chosen in the car is not remembered across sessions; only the saved car default is.
+
+## Ideas, not built
+
+Things he asked to keep for later. Nothing here is a promise of behaviour.
+
+- **Relative time in Recents.** "23 min ago" instead of, or next to, the call's clock time. It
+  belongs to the Recents row formatting (`ui/components/Format.kt` and `RecentsScreen`), and the
+  call's own time has to stay readable - the row is also the record of when the call happened.
+- **Duplicate merge on import.** Not built; waiting on his rule for what counts as a duplicate
+  (same number only, or same name too).
+- **Unknown-number carrier and region.** Advised to skip: the number's carrier is not something
+  the address book or the call log can answer offline.
