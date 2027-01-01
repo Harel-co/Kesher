@@ -319,7 +319,9 @@ class CarLetterGridScreen(carContext: CarContext) : KesherCarScreen(carContext) 
         val letters = CarData.letters + listOfNotNull("#".takeIf { CarData.otherCount > 0 })
 
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_contacts))
-        for (letter in letters) {
+        // A host may accept fewer tiles than we have letters; sending everything and hoping is
+        // what made the grid's item count unpredictable across hosts.
+        for (letter in letters.take(gridLimit())) {
             val count = if (letter == "#") CarData.otherCount else CarData.countFor(letter)
             items.addItem(
                 GridItem.Builder()
@@ -347,7 +349,7 @@ class CarLetterContactsScreen(
     override fun buildTemplate(): Template {
         ensureLoaded()
         val list = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_letter_contacts))
-        for (contact in CarData.contactsFor(letter)) {
+        for (contact in CarData.contactsFor(letter).take(listLimit())) {
             if (contact.numbers.isEmpty()) continue
             val row = Row.Builder()
                 .setTitle(contact.name)

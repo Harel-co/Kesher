@@ -233,7 +233,7 @@ The car app is a templated app (`androidx.car.app`), category `CALLING`. The hos
   just does nothing. Telecom needs `CALL_PHONE`; without it, or if telecom refuses, the car pushes
   a notice screen instead of pretending the call happened.
 - Contacts tab: one alphabetical list with a search row at the top. Tapping a person calls them; a person with several numbers opens the number picker.
-- Recents tab: the call log, newest first, with the missed or blocked icon where that is the point of the row.
+- Every list a car screen sends is cut to the host's own limit - the recents list and the letter rows to the list limit, the letter grid to the grid limit - instead of a hardcoded count or an unbounded list. Sending more than the host accepts is what made the item count unpredictable across hosts.
 - Keypad tab: the host's keypad template with Hebrew letters as secondary key text. The typed number survives redraws and clears once the call is placed.
 - Search: the first row of Contacts opens `CarLetterGridScreen`, the letter keys, not the host's
   `SearchTemplate`. While the car is moving the host allows voice search only, so a typing field is
@@ -322,7 +322,8 @@ Toolchain: **JDK 21**, Android SDK 36, Gradle 8.13 (a wrapper is included: `./gr
 owns the JVM settings for that reason: `-Xmx1000m`, metaspace capped at 400 MB, no parallel workers,
 Kotlin compilation in-process (one JVM instead of two), no daemon. Never pass
 `-Dorg.gradle.jvmargs` on the command line - a bigger heap does not speed R8 up, it gets the whole
-container OOM-killed, which is what took the box down mid-build on 2026-01-01. Use
+container OOM-killed, which is what took the box down mid-build on 2026-01-01. Run the screenshot suite one method at a time (`--tests 'com.harelco.kesher.ScreenshotTest.recents'`):
+all twenty Paparazzi renders in one invocation have killed the box twice. Use
 `tools/build-release.sh [attempts]` instead: it runs `assembleRelease` and repeats it, because an
 invocation can be cut short while R8 is running and every step before R8 is up-to-date on the next
 run, so the build finishes without anyone changing flags. It stops as soon as
