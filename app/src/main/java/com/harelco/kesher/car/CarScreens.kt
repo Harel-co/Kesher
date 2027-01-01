@@ -26,6 +26,19 @@ import com.harelco.kesher.util.ContactPhotos
 import com.harelco.kesher.util.TextUtils
 import com.harelco.kesher.util.ltrIsolated
 
+/**
+ * How many rows a car list can show, and whether it has to say that it is cut.
+ *
+ * [hostLimit] is the host's own content limit for the template type, [fixedRows] the rows the
+ * screen always carries (a search row, a diagnostics row), and the "more" row takes one more place
+ * when there is anything left over. Returns the number of rows to draw and whether to draw it.
+ */
+internal fun carListWindow(total: Int, hostLimit: Int, fixedRows: Int): Pair<Int, Boolean> {
+    val room = (hostLimit - fixedRows).coerceAtLeast(1)
+    if (total <= room) return total to false
+    return (room - 1).coerceAtLeast(1) to true
+}
+
 /** Base for every car screen: shared data loading, calling and image helpers. */
 abstract class KesherCarScreen(carContext: CarContext) : Screen(carContext) {
 
@@ -422,7 +435,9 @@ class CarFilterScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                     }
                     .build()
             )
-        for (label in CarData.labelOrder) {
+        // "All" and the diagnostics row take two places; labels beyond what the host shows would
+        // be dropped by the host with no hint, so the list stops at its own limit knowingly.
+        for (label in CarData.labelOrder.take((listLimit() - 2).coerceAtLeast(1))) {
             list.addItem(
                 Row.Builder()
                     // The active label is ticked: a driver should not have to remember which

@@ -18,7 +18,27 @@ Kesher (קשר, "connection") is a dialer replacement for Android. It puts the p
 - Release builds are shrunk with R8: about 3 MB instead of 26 MB.
 - Backup writes are read back before they are reported as saved.
 
-`main` is the only branch on the remote; the old `master` duplicate was removed in this release.
+`main` is the released line; work in progress lives on its own branch (`feature/callback-reminders`
+for reminders, `fix/muse-review` for the second review's fixes) and merges only when Harel says so.
+The old `master` duplicate was removed in 1.2.4.
+
+## Unreleased (fix/muse-review)
+
+Fixes from a second outside review, each checked against the code before it was changed:
+
+- The car no longer spins forever after a load fails twice: giving up shows a failure screen
+  instead of invalidating the screen into another load.
+- Restore counts what will actually land on this phone, and refuses a file where nothing resolves
+  rather than wiping the arrangement. A backup whose sections are all empty is rejected outright.
+- Voicemail, blocked and answered-externally calls are neither talk time nor a call back: they no
+  longer inflate the Recents minutes or clear the owed-call dot.
+- The permission gate re-checks on return, so granting in Settings opens the app.
+- The car's contacts list drops numberless people before the host's limit and says when it is
+  showing a cut list; the recents list says so too, and the labels list obeys the host limit.
+- The widget and the shortcuts fill their slots with people who have a number, and the widget
+  refreshes when the direct-call setting changes.
+- `tools/build-release.sh` starts from no APK, reports Gradle's exit status, and no longer passes
+  its own attempt count to Gradle as a task.
 
 ## What is in 1.2.7
 
@@ -38,7 +58,8 @@ Kesher (קשר, "connection") is a dialer replacement for Android. It puts the p
   screen no longer dead-ends, shared vCards are escaped, the letter rail is a real touch target, and
   a restored favorite can no longer attach itself to a stranger.
 - WhatsApp share works for numbers stored with a mixed `9720…` prefix or a foreign `00`.
-- Contacts dial the number the phone treats as primary, in the app and in the widget.
+- Contacts dial the number the phone treats as the contact's default, in the app and in the widget
+  (`IS_SUPER_PRIMARY`, not `IS_PRIMARY`).
 - Settings gains a switch to hide phone numbers in the favorites widget.
 - The call line on a contact card says it covers the call log, which is what it does.
 - Call-back reminders are not in this release; that work lives on `feature/callback-reminders`.
@@ -143,6 +164,12 @@ Requirements: JDK 21, Android SDK 36, Gradle 8.13.
 ./gradlew :app:assembleRelease        # release APK
 ./gradlew :app:testDebugUnitTest      # unit and screenshot tests
 ```
+
+Debug builds are signed with the same `personal` key as release builds, deliberately: there is one
+phone and no computer in this workflow, so a debug build has to install over the release build he is
+carrying without an uninstall (which would take the app's data). The trade is that a debug APK is
+not distinguishable by its signature; the version name is. If that ever needs to change, both
+signing configs change together.
 
 Release builds are signed from `keystore.properties` in the repository root, which is not committed:
 

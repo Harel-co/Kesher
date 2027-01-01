@@ -380,4 +380,24 @@ class CarScreensTest {
         assertEquals(listOf("דנה כהן"), CarData.search("דנה כהן").map { it.name })
         assertEquals(emptyList<String>(), CarData.search("דנה מזרחי").map { it.name })
     }
+
+    @Test
+    fun aCutCarListLeavesRoomToSaySo() {
+        // Five people, a host that shows four rows, one fixed row: three rows are free, and one of
+        // them goes to the "more" row, so two people show. Before this the list took three and
+        // dropped the rest with no hint at all.
+        assertEquals(2 to true, com.harelco.kesher.car.carListWindow(5, 4, fixedRows = 1))
+    }
+
+    @Test
+    fun aListThatFitsIsNotCut() {
+        assertEquals(3 to false, com.harelco.kesher.car.carListWindow(3, 4, fixedRows = 1))
+        assertEquals(4 to false, com.harelco.kesher.car.carListWindow(4, 4, fixedRows = 0))
+    }
+
+    @Test
+    fun aTinyHostStillShowsOneRow() {
+        assertEquals(1 to true, com.harelco.kesher.car.carListWindow(9, 1, fixedRows = 1))
+        assertEquals(1 to false, com.harelco.kesher.car.carListWindow(1, 1, fixedRows = 1))
+    }
 }

@@ -217,6 +217,8 @@
     <string name="recents_search_empty_title">אין שיחות מתאימות</string>
     <string name="recents_search_empty_body">נסה שם אחר או ספרות מהמספר</string>
     <string name="car_more_favorites">עוד מועדפים</string>
+    <string name="car_more_contacts">עוד אנשי קשר</string>
+    <string name="car_more_recents">שיחות ישנות יותר נמצאות באפליקציה בטלפון.</string>
     <string name="car_diagnostics_body">מה שהרכב הזה מרשה להציג</string>
     <string name="a11y_missed_call_badge">שיחה שלא הוחזרה</string>
     <string name="settings_missed_badges">סימון שיחות שלא הוחזרו</string>

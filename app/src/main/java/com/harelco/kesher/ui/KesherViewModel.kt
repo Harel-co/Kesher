@@ -185,7 +185,13 @@ class KesherViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setFavoritesColumns(count: Int) = prefs.setFavoritesColumns(count)
 
-    fun setDirectCall(enabled: Boolean) = prefs.setDirectCall(enabled)
+    fun setDirectCall(enabled: Boolean) {
+        prefs.setDirectCall(enabled)
+        // The widget's tap action is baked into its pending intents: without a refresh a tap keeps
+        // doing what the old setting said until the next update.
+        // The shortcuts are rebuilt from the screen, which keys its refresh on this setting.
+        com.harelco.kesher.widget.FavoritesWidgetProvider.refresh(app)
+    }
 
     fun setLanguage(tag: String) = prefs.setLanguage(tag)
 

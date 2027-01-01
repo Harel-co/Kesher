@@ -26,7 +26,10 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         val appContext = context.applicationContext
         val prefs = PrefsStore(appContext)
-        val favoriteIds = prefs.favoriteIds.value.take(MAX_ROWS)
+        // Every favorite id is looked up and the rows are cut after the lookup: taking first meant
+        // a favorite whose contact was deleted kept a slot and the widget showed fewer people than
+        // it had room for.
+        val favoriteIds = prefs.favoriteIds.value
         val directCall = prefs.directCall.value
         val hideNumbers = prefs.widgetHideNumbers.value
         // goAsync keeps the process alive until finish(): without it the process can be killed as
@@ -84,7 +87,7 @@ class FavoritesWidgetProvider : AppWidgetProvider() {
         } catch (e: SecurityException) {
             return emptyList()
         }
-        return ids.mapNotNull { byId[it] }
+        return ids.mapNotNull { byId[it] }.take(MAX_ROWS)
     }
 
     private fun build(

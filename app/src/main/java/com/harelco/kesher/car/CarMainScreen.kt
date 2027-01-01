@@ -137,8 +137,11 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
     private fun recentsContent(): Template {
         val items = ItemList.Builder().setNoItemsMessage(str(R.string.car_no_recents))
         // The host's own list limit, not a hard 25: a small host truncated the list anyway and a
-        // large one could show more than we sent.
-        for (entry in CarData.recents.take(listLimit())) {
+        // large one could show more than we sent. When there are more calls than the host shows,
+        // the list says so instead of just stopping: a driver cannot tell a short list from a
+        // truncated one.
+        val (shown, truncated) = carListWindow(CarData.recents.size, listLimit(), fixedRows = 0)
+        for (entry in CarData.recents.take(shown)) {
             val contact = entry.contactId?.let { id -> CarData.byId[id] }
             val row = Row.Builder()
                 .setTitle(CarData.contactNameFor(entry))
@@ -147,8 +150,13 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                         Format.time(entry.date, appLocale())
                 )
                 .setOnClickListener { call(entry.number) }
+            // Missed and blocked calls get the call-type icon; every other call keeps the person's
+            // photo, because a face is what he looks for on a recent list.
             (callTypeIcon(entry.type) ?: iconFor(carContext, contact))?.let { row.setImage(it) }
             items.addItem(row.build())
+        }
+        if (truncated) {
+            items.addItem(Row.Builder().setTitle(str(R.string.car_more_recents)).build())
         }
         return ListTemplate.Builder().setSingleList(items.build()).build()
     }
@@ -169,14 +177,30 @@ class CarMainScreen(carContext: CarContext) : KesherCarScreen(carContext) {
                 .setOnClickListener { screenManager.push(CarLetterGridScreen(carContext)) }
                 .build()
         )
-        for (contact in CarData.contacts.take(listLimit())) {
-            if (contact.numbers.isEmpty()) continue
+        // Numberless contacts are dropped before the host's limit is applied, not after: taking
+        // first and skipping afterwards left rows of empty space and a list that claimed to hold
+        // more people than it showed.
+        val callable = CarData.contacts.filter { it.numbers.isNotEmpty() }
+        // The search row takes one place, so the window is one row smaller than the host's limit.
+        val (room, cut) = carListWindow(callable.size, listLimit(), fixedRows = 1)
+        val shown = callable.take(room)
+        for (contact in shown) {
             val row = Row.Builder()
                 .setTitle(contact.name)
                 .addText(contactSubtitle(contact))
                 .setOnClickListener { callOrPick(contact) }
             iconFor(carContext, contact)?.let { row.setImage(it) }
             items.addItem(row.build())
+        }
+        if (cut) {
+            items.addItem(
+                Row.Builder()
+                    .setTitle(str(R.string.car_more_contacts))
+                    .setImage(CarIcons.fromDrawable(carContext, R.drawable.ic_people), Row.IMAGE_TYPE_ICON)
+                    .setBrowsable(true)
+                    .setOnClickListener { screenManager.push(CarLetterGridScreen(carContext)) }
+                    .build()
+            )
         }
         return ListTemplate.Builder()
             .setTitle(str(R.string.car_contacts))

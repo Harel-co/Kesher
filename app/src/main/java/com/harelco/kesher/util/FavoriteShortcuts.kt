@@ -29,7 +29,9 @@ object FavoriteShortcuts {
         // before it is placed. The widget always honoured that; the shortcuts dialed regardless,
         // which made a pocket tap from the launcher an immediate call.
         val action = if (directCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
-        val wanted = favorites.take(MAX).mapNotNull { contact ->
+        // Numberless contacts are dropped before the cut, not after: taking first let a person
+        // with no number hold one of the four slots and left a shortcut missing.
+        val wanted = favorites.mapNotNull { contact ->
             val number = contact.primaryNumber ?: return@mapNotNull null
             val intent = Intent(action, Uri.fromParts("tel", number, null)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -40,7 +42,7 @@ object FavoriteShortcuts {
                 .setIcon(Icon.createWithResource(context, R.drawable.ic_people))
                 .setIntent(intent)
                 .build()
-        }
+        }.take(MAX)
         runCatching { manager.dynamicShortcuts = wanted }
     }
 
