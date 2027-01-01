@@ -78,6 +78,7 @@
     <string name="number_other">Other</string>
     <string name="keypad_hint">Enter a number</string>
     <string name="keypad_delete">Delete</string>
+    <string name="keypad_copy">Copy the number</string>
     <string name="menu_more">More</string>
     <string name="menu_dialer">System dialer</string>
     <string name="settings_direct_call_on">Tap calls immediately: on</string>

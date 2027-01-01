@@ -78,6 +78,7 @@
     <string name="number_other">אחר</string>
     <string name="keypad_hint">הקלד מספר</string>
     <string name="keypad_delete">מחיקה</string>
+    <string name="keypad_copy">העתקת המספר</string>
     <string name="menu_more">עוד</string>
     <string name="menu_dialer">חייגן המכשיר</string>
     <string name="settings_direct_call_on">לחיצה מחייגת מיד: פעיל</string>

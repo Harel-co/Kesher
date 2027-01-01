@@ -70,7 +70,7 @@ fun KeypadScreen(
     contacts: List<Contact>,
     onCall: (String) -> Unit,
     onOpenContact: (Contact) -> Unit,
-    onAddContact: () -> Unit = {},
+    onAddContact: (String) -> Unit = {},
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
 
@@ -87,19 +87,27 @@ fun KeypadScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = typed.ifEmpty { stringResource(R.string.keypad_hint) }.let { if (typed.isEmpty()) it else ltrIsolated(it) },
-                fontSize = 30.sp,
-                fontWeight = if (typed.isEmpty()) FontWeight.Normal else FontWeight.Medium,
-                color = if (typed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            // Selectable like any text: a number on this screen used to be readable and nothing
+            // else, so a number he wanted to paste elsewhere had to be retyped. Selection does not
+            // touch the dial pad itself - the keys, the call button and the backspace are unchanged.
+            androidx.compose.foundation.text.selection.SelectionContainer(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 56.dp),
-            )
+            ) {
+                Text(
+                    text = typed.ifEmpty { stringResource(R.string.keypad_hint) }.let { if (typed.isEmpty()) it else ltrIsolated(it) },
+                    fontSize = 30.sp,
+                    fontWeight = if (typed.isEmpty()) FontWeight.Normal else FontWeight.Medium,
+                    color = if (typed.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             // Adding a contact from here too, at the top of the screen, as he asked.
             FloatingActionButton(
-                onClick = onAddContact,
+                // The typed number goes with him: the contact form used to open empty.
+                onClick = { onAddContact(typed) },
                 modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.primary,
@@ -107,6 +115,26 @@ fun KeypadScreen(
                 Icon(
                     painter = painterResource(id = R.drawable.ic_person_add),
                     contentDescription = stringResource(R.string.search_add_contact),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            // The same button at the other end, so the row reads symmetrically even with nothing
+            // typed. It dims when there is nothing to copy rather than disappearing, which would
+            // leave the row lopsided in its normal state.
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            FloatingActionButton(
+                onClick = { if (typed.isNotEmpty()) clipboard.setText(androidx.compose.ui.text.AnnotatedString(typed)) },
+                modifier = Modifier.align(Alignment.CenterEnd).size(48.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if (typed.isEmpty()) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_copy),
+                    contentDescription = stringResource(R.string.keypad_copy),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -199,6 +227,9 @@ fun KeypadScreen(
                     modifier = Modifier
                         .size(68.dp)
                         .clip(CircleShape)
+                        // Same circle as the dial keys and the call button, so the row is one line
+                        // of equal targets instead of a bare glyph sitting beside a filled circle.
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .combinedClickable(
                             onClick = { typed = typed.dropLast(1) },
                             onLongClick = { typed = "" },
@@ -209,6 +240,7 @@ fun KeypadScreen(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_backspace),
                         contentDescription = stringResource(R.string.keypad_delete),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(28.dp),
                     )
                 }

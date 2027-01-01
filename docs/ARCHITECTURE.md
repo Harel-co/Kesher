@@ -36,7 +36,7 @@ app/src/test/           unit, screenshot and manifest tests
 | `ui/screens/FavoritesScreen.kt` | Photo grid (three or four per row, the user's choice), label chips, reorder mode (drag), empty states. |
 | `ui/screens/ContactsScreen.kt` | Full list with letter headers, selection, call and open actions. |
 | `ui/screens/ContactDetailScreen.kt` | The contact card: numbers, per-contact history, call/SMS/WhatsApp/edit/share/delete. |
-| `ui/screens/KeypadScreen.kt` | Dial pad; filters contacts by digits or T9 letters as you type. |
+| `ui/screens/KeypadScreen.kt` | Dial pad; filters contacts by digits or T9 letters as you type, with a selectable number, a copy button and add-contact prefilled from it. |
 | `ui/screens/RecentsScreen.kt` | Call log with quick filters and unknown-number actions. |
 | `ui/screens/SearchResults.kt` | Results for the contacts search, name and number matches. |
 | `ui/screens/SettingsScreen.kt` | Language, theme, direct-call toggle, favorites per row, per-surface default filter, backup/restore, crash report. |
@@ -192,7 +192,7 @@ field on purpose, because the label chips are the filter there, and the keypad n
 it filters as digits are typed. Switching tabs clears the query, so a search never leaves a tab
 showing results with no field to clear it.
 
-**Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it.
+**Keypad.** Digits typed build a query; contacts are filtered by number match and by T9 of the name. Long-press delete clears the field. The call button dials the typed number; when contacts match, tapping one opens it. The typed number sits in a `SelectionContainer`, so it can be selected in part or copied like any text, and the top row carries two buttons of the same 48dp size: add-contact on one side, copy on the other, which dims when there is nothing typed rather than disappearing and leaving the row lopsided. Add-contact hands the typed number to the contact form, so the form opens filled in. The delete button shares the pad's own circle and sits on the same line as the call button.
 
 **Unknown numbers.** The lookup button on a row that is not a contact opens `NumberLookupDialog`
 rather than jumping to Google: a Google search of the number, plus share-to-Telegram and
@@ -201,7 +201,7 @@ network call: `t.me/share/url?url=…&text=…` for Telegram (there is no `t.me/
 is why a bot cannot be deep-linked) and `wa.me/?text=…` for WhatsApp. The URL builders are pure
 functions on `ContactActions` and are covered by `LookupUrlsTest`.
 
-**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. The filter row scrolls sideways: five chips do not fit a phone's width, and without the scroll the last one ("Unknown") was squeezed to one letter per line at the edge instead of staying a readable pill. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. 
+**Recents.** Call log newest first, with filters for all / not answered / incoming / contacts only / unknown only. The chips are sized to their labels - a minimum width made the short one ("All") look stretched - and the row scrolls sideways: five chips do not fit a phone's width, and without the scroll the last one ("Unknown") was squeezed to one letter per line at the edge instead of staying a readable pill. Incoming means calls he answered - a missed call is incoming but it has its own filter, so counting it there would make both chips say something the word does not. Unknown rows offer save-as-contact, Google lookup, and open the number card. 
 **Recents.** Call log newest first, with filters for all / not answered / contacts only / unknown only. A one-line summary above the filters adds up the last seven days: calls, the ones that went unanswered, and minutes of talk. Unknown rows offer save-as-contact, Google lookup, and open the number card.
 
 **Contact card.** Numbers with labels, call and message actions, WhatsApp chat and call, per-contact call history with the same all-time arithmetic (calls, unanswered, minutes) above it, label toggles, favorite toggle, edit (system contact editor), share (vCard), delete (with confirmation; deletes every raw contact behind the aggregate).

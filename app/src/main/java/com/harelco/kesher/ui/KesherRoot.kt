@@ -528,7 +528,7 @@ fun KesherRoot(viewModel: KesherViewModel) {
                             contacts = contacts,
                             onCall = placeCall,
                             onOpenContact = { contact -> detailId = contact.id },
-                            onAddContact = { Calls.addContact(context) },
+                            onAddContact = { typedNumber -> Calls.addContact(context, typedNumber) },
                         )
                     }
                 }
