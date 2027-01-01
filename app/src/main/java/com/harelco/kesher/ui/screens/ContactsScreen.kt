@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -158,7 +159,9 @@ fun ContactsScreen(
             }
             Column(
                 modifier = Modifier
-                    .width(28.dp)
+                    // Wider than the letters need: the rail is a touch target, and a 28dp column
+                    // of 10sp letters was far below the 48dp minimum in both directions.
+                    .width(40.dp)
                     .fillMaxHeight()
                     // The add-contact button sits at the bottom of this same edge, so the index
                     // stops above it instead of running underneath it.
@@ -200,18 +203,28 @@ fun ContactsScreen(
                 )
                 for ((letter, index) in letterIndex) {
                     val active = letter == currentLetter
-                    Text(
-                        text = letter,
-                        fontSize = 10.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center,
+                    Box(
+                        // One touch target per letter, as tall as the rail allows and as wide as
+                        // the rail, with the letter centred inside it. TalkBack gets a label that
+                        // says what the tap does instead of a bare letter.
                         modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 22.dp)
                             .clip(CircleShape)
                             .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
-                            .clickable { scope.launch { listState.scrollToItem(index) } }
-                            .padding(horizontal = 4.dp),
-                    )
+                            .clickable(
+                                onClickLabel = stringResource(R.string.contacts_jump_to_letter, letter),
+                            ) { scope.launch { listState.scrollToItem(index) } },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = letter,
+                            fontSize = 10.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }

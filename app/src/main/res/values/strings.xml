@@ -4,6 +4,7 @@
     <string name="tab_favorites">מועדפים</string>
     <string name="tab_recents">שיחות</string>
     <string name="tab_contacts">אנשי קשר</string>
+    <string name="contacts_jump_to_letter">מעבר לאות %1$s</string>
     <string name="tab_keypad">חיוג</string>
     <string name="title_reorder">גרור כדי לשנות סדר</string>
     <string name="title_favorites">מועדפים</string>
