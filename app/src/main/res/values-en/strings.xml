@@ -86,6 +86,7 @@
     <string name="permission_title">Kesher needs access to your contacts and calls</string>
     <string name="permission_body">The app shows the contacts and calls on this phone. Nothing is sent anywhere.</string>
     <string name="permission_grant">Grant permissions</string>
+    <string name="permission_settings">Open app settings</string>
     <string name="car_root_title">Kesher</string>
     <string name="car_favorites">Favorites</string>
     <string name="car_favorites_sub">The people you marked, in your order</string>

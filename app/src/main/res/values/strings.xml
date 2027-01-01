@@ -86,6 +86,7 @@
     <string name="permission_title">קשר צריך גישה לאנשי הקשר ולשיחות</string>
     <string name="permission_body">האפליקציה מציגה את אנשי הקשר והשיחות מהמכשיר. שום דבר לא נשלח לשום מקום.</string>
     <string name="permission_grant">אישור הרשאות</string>
+    <string name="permission_settings">פתיחת הגדרות האפליקציה</string>
     <string name="car_root_title">קשר</string>
     <string name="car_favorites">מועדפים</string>
     <string name="car_favorites_sub">האנשים שסימנת, בסדר שקבעת</string>

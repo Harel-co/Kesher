@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
@@ -124,6 +125,20 @@ private fun KesherContent() {
             Spacer(Modifier.height(24.dp))
             Button(onClick = { launcher.launch(REQUIRED_PERMISSIONS) }) {
                 Text(stringResource(R.string.permission_grant))
+            }
+            // Once "don't ask again" has been tapped, the system dialog never appears again and
+            // the button above does nothing: the app used to be a dead end at that point.
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = {
+                    val intent = android.content.Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.fromParts("package", context.packageName, null),
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(intent) }
+                },
+            ) {
+                Text(stringResource(R.string.permission_settings))
             }
         }
     }
