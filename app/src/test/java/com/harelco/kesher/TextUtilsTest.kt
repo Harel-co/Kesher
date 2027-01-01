@@ -2,11 +2,29 @@ package com.harelco.kesher
 
 import com.harelco.kesher.util.TextUtils
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** Names and numbers coming out of a real address book, which is messier than the fixtures. */
 class TextUtilsTest {
+
+    /**
+     * A quote mark inside a name is a spelling of the same name, not a different one: he types
+     * גסיקה and expects to find ג׳סיקה, and the same for O'Brien. Both Hebrew quote marks fold,
+     * gershayim included, because leaving one in place is what makes a search feel broken.
+     */
+    @Test
+    fun apostrophesAndHebrewQuotesFoldAway() {
+        val target = TextUtils.fold("גסיקה")
+        assertEquals(target, TextUtils.fold("ג'סיקה"))
+        assertEquals(target, TextUtils.fold("ג׳סיקה"))
+        assertEquals(target, TextUtils.fold("ג`סיקה"))
+        assertEquals(TextUtils.fold("ראשל"), TextUtils.fold("ראש\u05F4ל"))
+        assertEquals(TextUtils.fold("ראשל"), TextUtils.fold("ראש\"ל"))
+        assertEquals(TextUtils.fold("obrien"), TextUtils.fold("O'Brien"))
+        assertTrue(TextUtils.nameMatches("ג׳סיקה כהן", "גסיקה"))
+    }
 
     @Test
     fun aNameMadeOnlyOfDirectionMarksSanitizesToBlank() {

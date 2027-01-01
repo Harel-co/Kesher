@@ -14,9 +14,17 @@ object TextUtils {
 
     private val niqqud = Regex("[\\u0591-\\u05C7]")
 
+    /**
+     * Apostrophe-like marks and both Hebrew quote marks. A name written "ג'סיקה", "ג׳סיקה" or
+     * "גסיקה" is the same name to a person typing, so they fold to the same string and any
+     * spelling finds the contact. Gershayim (״, as in ראש״ל) is folded with them: leaving one
+     * quote mark in place is the inconsistency that makes a search feel broken.
+     */
+    private val quoteMarks = Regex("[\\u0027\\u0060\\u00B4\\u0022\\u2018\\u2019\\u201B\\u02BC\\u05F3\\u05F4]")
+
     /** Lowercased, niqqud-free, final-letter-folded form used for matching and sorting. */
     fun fold(input: String): String {
-        val stripped = niqqud.replace(input, "").lowercase(Locale.ROOT)
+        val stripped = quoteMarks.replace(niqqud.replace(input, ""), "").lowercase(Locale.ROOT)
         val out = StringBuilder(stripped.length)
         for (ch in stripped) {
             out.append(

@@ -156,7 +156,11 @@ exactly as it was before the feature existed.
 
 **Contacts.** Alphabetical list with letter headers, search field focused and keyboard raised on entry. The letter rail is a Material fast scroller: a letter can be tapped to jump to that section, and dragging the rail scrolls through the sections with the current letter shown in a bubble beside it. The bubble is positioned from the rail's own measured top and height, so it follows the finger rather than an assumed origin, and each letter change ticks the haptic motor. The screenshot test cannot drag a rendered frame, so `ContactsScreen` takes a `previewDragLetter` parameter that seeds the drag state for the `contactsFastScroll` render and is null everywhere in the app. While the keyboard is up the bottom navigation bar is not drawn: it would sit behind the keyboard anyway, and Scaffold would keep reserving its height as an empty band above the keyboard. Long-press starts multi-select; the selection bar offers favorite, label add/remove, share and done. A floating button opens Google's own add-contact form.
 
-**Search.** Both search fields match a contact's nickname as well as the name and the numbers: the
+**Search.** Every search runs through `TextUtils.fold`, which strips niqqud, folds final letters
+and removes apostrophe-like marks and both Hebrew quote marks. So "גסיקה", "ג'סיקה", "ג׳סיקה" and
+"ג`סיקה" are the same query, and ראש״ל is found by ראשל. That is matching only: list order still
+comes from `compareNames` and its Collator, which the quote marks do not touch.
+Both search fields match a contact's nickname as well as the name and the numbers: the
 nickname is a real field in the address book (`Nickname.CONTENT_ITEM_TYPE`, read in
 `ContactRepository.readExtras` with birthdays and notes), so it is matched with the same folding
 rules as a name. Each tab that needs a search has its own. Contacts carries the field: typing replaces the
