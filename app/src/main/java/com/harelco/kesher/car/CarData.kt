@@ -68,11 +68,20 @@ object CarData {
     /** Forget the snapshot, so the next template load re-reads the phone. */
     fun reset() {
         loaded = false
+        failedAttempts = 0
         pending.clear()
     }
 
+    // A load that keeps failing used to be retried the moment the screen asked for a template
+    // again, which is an immediate loop on the head unit. Two retries are allowed per session.
+    private var failedAttempts = 0
+    private const val MAX_FAILED_ATTEMPTS = 2
+
     fun load(context: Context, onLoaded: () -> Unit) {
         if (loaded) { onLoaded(); return }
+        // Give up after a couple of tries instead of reloading in a loop; the screen then shows
+        // its empty state until the next session resets the snapshot.
+        if (failedAttempts >= MAX_FAILED_ATTEMPTS) { onLoaded(); return }
         pending.add(onLoaded)
         if (loading) return
         loading = true
@@ -92,6 +101,7 @@ object CarData {
                 favorites = app.prefs.favoriteIds.value.mapNotNull { map[it] }
                 buildLetters(loadedContacts)
                 loaded = true
+                failedAttempts = 0
                 // Decode the photos the first screens need here, on this thread: doing it inside
                 // a template put image decoding on the main thread and cost the host seconds.
                 runCatching {
@@ -101,7 +111,10 @@ object CarData {
                         CarIcons.forContact(appContext, contact.name, contact.initials, contact.photoUri)
                     }
                 }
-            }.onFailure { CarLog.error(appContext, "CarData.load", it) }
+            }.onFailure {
+                failedAttempts++
+                CarLog.error(appContext, "CarData.load", it)
+            }
             // Only a successful load counts: a failure has to be retryable, not a blank car
             // for the rest of the process.
             loading = false
